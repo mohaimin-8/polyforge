@@ -90,3 +90,21 @@ def test_arms_are_removed_from_the_registry_after_a_run():
 
     nc.run_cell(("crud_only", "crud_steady", "uniform", "small", 3, 1))
     assert cc.JOINT not in SYSTEMS and cc.DECOUPLED not in SYSTEMS
+
+
+def test_infeasible_anchors_the_controls_still_meet_are_counted():
+    """The full run's crud_active met 126 infeasible anchors (index undefined, outside Theorem 1)
+    while the report said only that the controls are built to exclude both exceptions."""
+    import pandas as pd
+
+    runs = pd.DataFrame([
+        {"control": "crud_only", "expect_zero": True, "decisions": 960, "index_defined": 960, "box_disagreements": 0},
+        {"control": "crud_active", "expect_zero": True, "decisions": 960, "index_defined": 900, "box_disagreements": 0},
+        {"control": "mode_a_published", "expect_zero": False, "decisions": 960, "index_defined": 950,
+         "box_disagreements": 3}])
+    line = nc.anchor_line(runs)
+    assert "60 of their 1,920 decisions met an infeasible anchor" in line
+    assert "in 1 run(s) of crud_active" in line and "differ in 0 decision(s)" in line
+    assert nc.anchor_line(runs.iloc[[0]]) == "The simulator controls are built to exclude both."
+    committed = (cc.HERE / "NEGATIVE_CONTROL.md").read_text(encoding="utf-8")
+    assert "126 of their 74,880 decisions met an infeasible anchor" in committed

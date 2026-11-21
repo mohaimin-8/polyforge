@@ -446,6 +446,22 @@ def caps_section(steps: int = 30) -> list[str]:
     return L
 
 
+def anchor_line(runs: pd.DataFrame) -> str:
+    """What the control runs show of the two exceptions: they are built to exclude both, and an
+    infeasible anchor they still meet (index undefined, outside Theorem 1) is counted, with the
+    disagreements in those runs. Until 2026-11-22 the report said only that the controls exclude
+    both, while the full run's crud_active met 126 infeasible anchors."""
+    ctrl = runs[runs.expect_zero]
+    undefined = ctrl.decisions - ctrl.index_defined
+    if not undefined.sum():
+        return "The simulator controls are built to exclude both."
+    hit = ctrl[undefined > 0]
+    return (f"The simulator controls are built to exclude both, yet {int(undefined.sum()):,} of their "
+            f"{int(ctrl.decisions.sum()):,} decisions met an infeasible anchor (index undefined, outside "
+            f"Theorem 1), in {len(hit)} run(s) of {', '.join(dict.fromkeys(hit.control))}; those runs' "
+            f"per-knob and joint choices differ in {int(hit.box_disagreements.sum())} decision(s).")
+
+
 def report(runs: pd.DataFrame, unit: dict, committed: pd.DataFrame, label: str) -> str:
     ok = runs.apply(cell_passes, axis=1)
     controls_ok = bool(ok[runs.expect_zero].all())
@@ -465,7 +481,7 @@ def report(runs: pd.DataFrame, unit: dict, committed: pd.DataFrame, label: str) 
          f"spends gives index {exc['budget'].oscillation:g} yet x^D = {exc['budget'].per_knob} is "
          f"infeasible (x^J = {exc['budget'].joint}); an infeasible anchor leaves the index undefined "
          f"({exc['anchor'].oscillation}) with x^D = {exc['anchor'].per_knob}, x^J = {exc['anchor'].joint}. "
-         "The simulator controls are built to exclude both.", "",
+         + anchor_line(runs), "",
          "## Committed campaigns (no new run)", "",
          "jcac_converged against jcac_decoupled, shared seeds, every design point and replication:", "",
          "| export | workload | pairs | bit-identical |", "|---|---|---:|---:|"]

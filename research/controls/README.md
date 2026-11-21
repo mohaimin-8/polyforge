@@ -83,8 +83,14 @@ is at most 1.4e-13 (relative 2e-14), with no disagreement at any level and
 bit-identical runs. The carrier knob moves in 2-73% of decisions. On the
 same pipeline, mode A as published shows a mean index of 0.36 (maximum 4.2).
 In the committed JOINTNESS export, all 120 CRUD-only pairs are bit-identical
-and every AI workload differs. The full run (`--workers 6`) is still to be
-made.
+and every AI workload differs.
+
+**Result (full run, 120 steps, `--workers 6`; `NEGATIVE_CONTROL.md`).** All 78
+control runs pass. The index is at most 1.4e-12 (relative 5.0e-14), with no
+disagreement at any level and bit-identical runs. `crud_active` met an
+infeasible anchor in 126 of its 15,360 decisions (2 of its 16 runs): the index
+is undefined there, outside Theorem 1, and the two arms still chose alike.
+Mode A as published shows a mean index of 0.42 (maximum 6.3).
 
 **Defect found: the convergence gates of the two arms are asymmetric.**
 `cap_binding_probe` uses a cluster replica cap that binds from the first plan
