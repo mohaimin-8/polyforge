@@ -127,8 +127,10 @@ What is left is the author's, in this order (each step names the file that prepa
    before the round is due at 2026-11-22T13:30:21Z (`research/registration/facts.py --tag wp14-c` prints them); then
    `git tag wp14-round-34183619 wp14-c && git push origin wp14-round-34183619` starts the `confirmatory` workflow,
    which scores WP14 in about 15 minutes.
-2. The deposit: built from C into `research/out/zenodo-23b718e/` (zip sha256 019f921e072e84a2817a5068a6c46118f39f58af935899c1db7a442a65a10238,
-   checked against its manifest and C's tree, rebuilt byte for byte); as for any later commit, rebuild into a new folder
+2. The deposit: built from 898816c (after both freezes, the record's licence MIT as the author chose) into
+   `research/out/zenodo-898816c/` (zip sha256 4009c6f02fcbe4d4ddae64c413a623ab34cfc4585580d10788c8bf074530d1aa,
+   checked against its manifest and the commit's tree, both protocols' digests inside, rebuilt byte for byte;
+   `research/out/zenodo-23b718e/`, built from C, still says cc-by-4.0); as for any later commit, rebuild into a new folder
    (`python scripts/bundle_programme2.py --audit ../PolyForge_Audit_2026-11-11_scripts --out research/out/zenodo-<commit>`:
    `research/out/zenodo/` holds the zip built from e172c25, whose reproduction predates its fix of 2026-11-20,
    which read a run outside a git checkout as identical; the bundler refuses a folder holding another
