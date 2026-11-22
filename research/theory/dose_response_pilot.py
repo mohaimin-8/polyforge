@@ -132,6 +132,23 @@ def slope(x, y) -> float:
     return float(np.polyfit(np.log(x[ok]), np.log(y[ok]), 1)[0]) if ok.sum() >= 2 else math.nan
 
 
+def slope_cell(x, y, what: str = "gain") -> str:
+    """The slope as the report prints it, naming the widths it leaves out: a quantity at or below
+    zero has no logarithm, so that width is not in the fit. Until 2026-11-22 the table printed the
+    bare slope, which for kappa 0.5 and 1 (gain negative at widths 1 and 2, positive from 4) hid
+    the sign change."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    out = (x <= 0) | (y <= 0)
+    kept = int((~out).sum())
+    if kept < 2:
+        return "n/a (one positive width)" if kept == 1 else "n/a (no positive width)"
+    cell = f"{slope(x, y):.2f}"
+    if out.any():
+        dropped = [f"{w:g}" for w in x[out]]
+        cell += f"; width{'s' if len(dropped) > 1 else ''} {', '.join(dropped)} left out ({what} <= 0)"
+    return cell
+
+
 def report(runs: pd.DataFrame) -> str:
     keys = ["kappa", "width", "workload", "tenant_mix"]
     joint = runs[runs.search == "joint"].set_index(keys)
@@ -183,11 +200,13 @@ def report(runs: pd.DataFrame) -> str:
             cells.append("—" if r.empty else f"{r['index'].iloc[0]:.3f} / {r.loss.iloc[0]:.5f}")
         L.append(f"| {k:g} | " + " | ".join(cells) + " |")
     L += ["", "## Scaling with width (log-log slope over widths, per kappa)", "",
+          "Least squares of log(quantity) on log(width) over the widths where the quantity is positive; "
+          "a width left out is named.", "",
           "| kappa | gain | mean index | mean one-step loss |", "|---|---:|---:|---:|"]
     for k in KAPPAS:
         s = reg[reg.kappa == k]
-        L.append(f"| {k:g} | {slope(s.width, s.gain):.2f} | {slope(s.width, s['index']):.2f} | "
-                 f"{slope(s.width, s.loss):.2f} |")
+        L.append(f"| {k:g} | {slope_cell(s.width, s.gain)} | {slope_cell(s.width, s['index'], 'index')} | "
+                 f"{slope_cell(s.width, s.loss, 'loss')} |")
     L += ["", "## Which quantity predicts the regime's gain? (25 regimes, Spearman)", "",
           "| candidate | rank correlation with gain | span (max / min) |", "|---|---:|---:|"]
     for col, label in (("index", "worst-case index"), ("quantile_index", "quantile index"),

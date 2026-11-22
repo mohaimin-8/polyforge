@@ -26,12 +26,14 @@ Theorem 1 over all 480,000 logged decisions: it applies (anchor, per-knob and jo
 
 ## Scaling with width (log-log slope over widths, per kappa)
 
+Least squares of log(quantity) on log(width) over the widths where the quantity is positive; a width left out is named.
+
 | kappa | gain | mean index | mean one-step loss |
 |---|---:|---:|---:|
 | 0 | -0.54 | 0.58 | -0.87 |
-| 0.25 | -0.05 | 0.74 | 1.12 |
-| 0.5 | 0.30 | 0.88 | 1.13 |
-| 1 | 0.16 | 0.96 | 1.30 |
+| 0.25 | -0.05; width 1 left out (gain <= 0) | 0.74 | 1.12 |
+| 0.5 | 0.30; widths 1, 2 left out (gain <= 0) | 0.88 | 1.13 |
+| 1 | 0.16; widths 1, 2 left out (gain <= 0) | 0.96 | 1.30 |
 | 2 | 1.34 | 1.14 | 1.26 |
 
 ## Which quantity predicts the regime's gain? (25 regimes, Spearman)
