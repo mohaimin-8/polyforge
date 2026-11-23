@@ -35,6 +35,8 @@ KEYS = ["workload", "tenant_mix", "cluster_size", "rep"]
 # Obey the planner's move limits, except when the infeasible-lattice fallback
 # jumps straight to the floor (counted separately below).
 JOINT = ["jcac_level_ratchet", "jcac_level_ratchet_decoupled"]
+# The registered static arm: equal cluster share, cheapest tier, never adapts.
+STATIC_ARM = "static_share"
 
 
 def jobs() -> list:
@@ -73,6 +75,23 @@ def regret(arm: pd.Series, lb: pd.Series, ref: pd.Series) -> float:
     return (arm.mean() - lb.mean()) / den if den > 0 else float("nan")
 
 
+def _static_line(df: pd.DataFrame) -> str:
+    """How often the registered static arm beats the hindsight static, and why it can: the
+    reference picks each tenant's state on that tenant's own terms, so the fairness term, which
+    couples the tenants, is scored but never optimised (in LEVEL2 the arm won 5 worlds that way)."""
+    st = df[df.system == STATIC_ARM]
+    under = st[st.beats_static]
+    line = (f"- Registered static arm (`{STATIC_ARM}`: equal share, cheapest tier) below the hindsight "
+            f"static: {int(len(under))} of {len(st)}")
+    if under.empty:
+        return line + "."
+    return (line + f" ({', '.join(sorted(under.workload.unique()))}; "
+            f"{', '.join(sorted(under.cluster_size.unique()))}; by at most "
+            f"{(under.static - under.J_L).max():.4f}): the reference picks each tenant's state on that "
+            "tenant's own terms, so the fairness term, which couples the tenants, is scored but not "
+            "optimised, and a static plan can beat it on fairness.")
+
+
 def _checks(df: pd.DataFrame, w: pd.DataFrame) -> list[str]:
     order = (w.lb0 <= w.lb1 + 1e-12) & (w.lb1 <= w.lb2 + 1e-12) & (w.lb2 <= w.ub + 1e-12)
     joint = df[df.system.isin(JOINT)]
@@ -86,6 +105,7 @@ def _checks(df: pd.DataFrame, w: pd.DataFrame) -> list[str]:
         f"{int(joint[joint.plan_fallback_share.fillna(0) == 0].below_lb1.sum())}.",
         f"- Arm runs below UB (a registered arm did better than the best plan found): "
         f"{int(df.beats_ub.sum())} of {len(df)}.",
+        _static_line(df),
         f"- Bound gap (UB - LB2) / (static - LB2): median {w.gap.median():.1%}, worlds under 10%: "
         f"{(w.gap < 0.10).mean():.0%} (the plan asks for at least 80%). Without the fairness term in UB "
         f"(the term LB2 cannot see): median {w.gap_nofair.median():.1%}, under 10%: "

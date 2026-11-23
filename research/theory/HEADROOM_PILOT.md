@@ -17,6 +17,7 @@ Both references are clairvoyant: they know each world's realised demand, Poisson
 - Arm runs below LB0 (impossible unless the arrays are wrong): 0 of 2100.
 - Joint-controller runs below LB1: 0 of 600; of those, runs that never used the move-breaking fallback (where it would be impossible): 0.
 - Arm runs below UB (a registered arm did better than the best plan found): 70 of 2100.
+- Registered static arm (`static_share`: equal share, cheapest tier) below the hindsight static: 5 of 300 (agentic; small; by at most 0.0023): the reference picks each tenant's state on that tenant's own terms, so the fairness term, which couples the tenants, is scored but not optimised, and a static plan can beat it on fairness.
 - Bound gap (UB - LB2) / (static - LB2): median 11.6%, worlds under 10%: 43% (the plan asks for at least 80%). Without the fairness term in UB (the term LB2 cannot see): median 4.5%, under 10%: 66%.
 
 ## Headroom
