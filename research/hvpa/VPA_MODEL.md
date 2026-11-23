@@ -19,7 +19,7 @@ Source: `vertical-pod-autoscaler/docs/flags.md`, `pkg/recommender/logic/recommen
 | histogram decay | exponential | half-life 24 h |
 
 With h hours of history at one sample a minute, c = h / 24. After 1 h the upper bound is
-p95 x 1.15 x 25 and the lower bound p50 x 1.15 x 0.954; after 2 h, x 13 and x 0.977.
+p95 x 1.15 x 25 and the lower bound p50 x 1.15 x 0.954; after 2 h, x 13 and x 0.976.
 
 ## Updater
 
