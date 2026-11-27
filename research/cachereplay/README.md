@@ -23,7 +23,7 @@ Exploratory until a registration says otherwise.
 | `run_all.py` | every stage in one command |
 | `estimate.py` | the runtime estimate below, from CPU-time measurements on the smoke data |
 | `replay_report.py` | markdown for the outputs |
-| `test_*.py` | 41 tests (below) |
+| `test_*.py` | 44 tests (below) |
 
 ## The Go semantics mirrored
 
@@ -42,15 +42,16 @@ within 1e-5 of the best is re-scored in float64 before the threshold test.
 ```bash
 cd research/cachereplay
 python run_all.py --preset smoke                 # every stage on <= 2,000 texts each (gomem needs Go)
-python run_all.py --preset full --workers 6      # the full run (not run yet)
-python -m pytest -q                              # 41 tests, about 15 s
+python run_all.py --preset full --workers 6      # the full run (done: out/full/)
+python replay.py --preset full --report-only     # REPLAY.md again from out/full/summary.csv and replay.json
+python -m pytest -q                              # 44 tests, about 15 s
 ```
 
 From the repository root, to regenerate the Go traces the tests compare against:
 `go run -tags cachereplay ./research/cachereplay/gocheck parity > research/cachereplay/testdata/go_parity.json`.
 
 `full` = all first turns (about 1,000,000), classes `all`, `conversation`,
-`code`, tenant streams of 32,768 prompts (30, 27 and 3 tenants), C = 64 x 2^0..8
+`code`, tenant streams of 32,768 prompts (30, 26 and 3 tenants), C = 64 x 2^0..8
 (64 to 16,384) and unbounded, tau 0.75-0.95 in steps of 0.05, both policies,
 QQP train + validation (404,276 labelled pairs, about 537,000 questions), the
 old 200,000-turn reservoir. Stages can be skipped (`--skip precision,oldcheck`)
@@ -93,13 +94,14 @@ its memory cost is cache_mb x price; `knob_mb`: MiB of completion bytes, the
 unit the live knob `cache_size_mb` enforces through `SetTenantBudgetBytes`;
 `entries`) and the measured points (the lookup table: C, entries, MB, hit
 rate, filled); `wrong_hit_rate` holds QQP and LMSYS-proxy wrong-hit rates per
-tau. `research/plant2/plant.py` is not edited: wiring it in is a one-line read
-of `plant2` that replaces the 0.285 / 19.25 MB constants.
+tau. `research/plant2/plant.py` reads `plant2` for its `cache_hit_max` and
+`cache_half_mb`, and takes their ranges from class `all`'s curves (every tau,
+both policies).
 
 ## Smoke results (2,000 first turns; 8 tenants of 250 prompts; not for plant 2)
 
 - Warm-half hit rate, class `all`, unbounded: 0.146 / 0.125 / 0.094 / 0.063 / 0.048 at tau 0.75 / 0.80 / 0.85 / 0.90 / 0.95.
-- Cost-aware hits less often than LRU at most capacities (tau 0.85, C = 64: 0.027 vs 0.064; tau 0.95, C <= 64: 0.000 vs up to 0.031) while serving a similar or larger share of completion bytes at small C: it evicts cheap and dense (near-duplicate) entries first. To be confirmed at full scale.
+- Cost-aware hits less often than LRU at most capacities (tau 0.85, C = 64: 0.027 vs 0.064; tau 0.95, C <= 64: 0.000 vs up to 0.031) while serving a similar or larger share of completion bytes at small C: it evicts cheap and dense (near-duplicate) entries first. At full scale (`out/full/REPLAY.md`, class `all`) the smallest capacity goes the other way: cost-aware hits more often at C = 64 at every tau (tau 0.85: 0.068 vs 0.054), up to C = 512 at tau 0.75, and less often at every larger bounded capacity; it serves an equal or larger share of completion bytes at every capacity.
 - Bytes per entry (Go 1.26 heap, real `Store` path): 2,384 B beyond key and completion bytes (1,536 B of it the vector); LMSYS first turns average 326 B of key and 774 B of completion, so about 3.48 KB per entry (the old constant assumed 3 KB). The live knob counts only completion bytes, 4.5 times fewer.
 - QQP (500 validation pairs, gateway key text): precision 0.62 / 0.66 / 0.73 / 0.72 / 0.84 at tau 0.75-0.95, average precision 0.73; LMSYS proxy wrong-hit rate 0.73 / 0.71 / 0.69 / 0.67 / 0.66.
 - Old protocol: the engine equals the old functions on a 600-turn reservoir (largest score difference 1.7e-15, no hit-count difference); the published numbers are compared by `--preset full`.
@@ -115,10 +117,8 @@ of `plant2` that replaces the 0.285 / 19.25 MB constants.
 
 ## Not done
 
-- The full run (needs about 9 h of an idle machine; command above).
 - Wrong-hit rates on LMSYS are the published proxy (all turns, raw text, unbounded static cache), not re-measured on first turns with the gateway key text.
 - Byte-budget capacities (the engine mirrors them and the tests cover them; the grid is in entries, as the plan says).
-- The tests are not in CI (`.github/workflows/ci.yml` lists test directories explicitly) and plant 2 does not read `plant2_cache.json` yet.
 - MiniLM is an English encoder; 22% of the smoke sample is not English, and those similarities are less meaningful (`--classes all,conversation,code,english,other_language` reports them at full scale).
 
 Data: LMSYS-Chat-1M's licence forbids redistributing its text, so nothing here

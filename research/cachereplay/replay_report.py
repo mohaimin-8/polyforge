@@ -14,6 +14,15 @@ def _cell(rate: float, lo: float, hi: float) -> str:
     return f"{rate:.3f} [{lo:.3f}, {hi:.3f}]"
 
 
+def _over_tau(values: pd.Series, fmt: str) -> str:
+    """One value when every tau prints the same, otherwise the range over tau
+    (a higher tau misses more, so it inserts more entries)."""
+    texts = {format(v, fmt) for v in values}
+    if len(texts) == 1:
+        return texts.pop()
+    return f"{format(values.min(), fmt)}-{format(values.max(), fmt)}"
+
+
 def hit_table(summary: pd.DataFrame, cls: str, policy: str) -> list[str]:
     g = summary[(summary["class"] == cls) & (summary.policy == policy)]
     if g.empty:
@@ -26,9 +35,10 @@ def hit_table(summary: pd.DataFrame, cls: str, policy: str) -> list[str]:
         rows = g[g.capacity == cap].set_index("tau")
         cells = [_cell(rows.loc[t, "warm_hit_rate"], rows.loc[t, "warm_ci_lo"], rows.loc[t, "warm_ci_hi"])
                  for t in taus]
-        first = rows.iloc[0]
+        filled = _over_tau(rows.loc[taus, "filled_share"], ".0%")
+        resident = _over_tau(rows.loc[taus, "mean_resident"], ".0f")
         lines.append(f"| {'unbounded' if cap == 0 else cap} | " + " | ".join(cells)
-                     + f" | {first.filled_share:.0%} | {first.mean_resident:.0f} |")
+                     + f" | {filled} | {resident} |")
     return lines
 
 
@@ -104,8 +114,10 @@ def replay_markdown(meta: dict, summary: pd.DataFrame) -> str:
          "Hit rate on the warm half of each tenant stream (requests after the first half), pooled over "
          "tenants, with a 95% bootstrap interval over tenants. `filled` is the share of tenants whose "
          "cache was full when the warm half began (otherwise the point is not a steady state); "
-         "`resident` is the mean number of entries during the warm half. The gateway's defaults are "
-         "tau 0.95 and C 10,000 per tenant; its eviction policy is cost-aware (W28)."]
+         "`resident` is the mean number of entries during the warm half. Both are one value when every "
+         "tau gives the same, otherwise the range over the row's tau: a higher tau misses more, so it "
+         "inserts more entries. The gateway's defaults are tau 0.95 and C 10,000 per tenant; its eviction "
+         "policy is cost-aware (W28)."]
     L += policy_comparison(summary)
     for cls in meta["tenants"]:
         for policy in meta["policies"]:

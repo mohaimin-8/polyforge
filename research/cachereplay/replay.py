@@ -4,6 +4,7 @@ gateway's semantic cache and record hit rates over a grid of capacity C
 
     python replay.py --preset smoke                 # <= 2,000 prompts, minutes
     python replay.py --preset full --workers 6      # every first turn; see README
+    python replay.py --preset full --report-only    # REPLAY.md again from out/full; no replay
 
 Streams: first user turns in file order (the files are shuffled, see
 streams.py), split per workload class into contiguous tenant streams of
@@ -188,7 +189,7 @@ def _encoder_factory(threads):
     return make
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--preset", choices=sorted(PRESETS), default="smoke")
     ap.add_argument("--limit", type=int, help="first N first turns (default: preset)")
@@ -203,7 +204,9 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--workers", type=int)
     ap.add_argument("--threads", type=int, help="torch threads for the encoder")
     ap.add_argument("--out", help="output directory (default out/<preset>)")
-    return ap.parse_args()
+    ap.add_argument("--report-only", action="store_true",
+                    help="write REPLAY.md from the summary.csv and replay.json already in --out; replay nothing")
+    return ap.parse_args(argv)
 
 
 def resolve(args: argparse.Namespace) -> dict:
@@ -224,9 +227,24 @@ def resolve(args: argparse.Namespace) -> dict:
     return p
 
 
-def main() -> None:
-    args = parse_args()
+def write_report(out: Path) -> Path:
+    """REPLAY.md from the pooled summary and the run description in `out`; the
+    replay writes its report this way too, so --report-only rebuilds it exactly."""
+    meta = json.loads((out / "replay.json").read_text(encoding="utf-8"))
+    path = out / "REPLAY.md"
+    path.write_text(replay_markdown(meta, pd.read_csv(out / "summary.csv")), encoding="utf-8", newline="\n")
+    return path
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
     cfg = resolve(args)
+    if args.report_only:
+        missing = [n for n in ("summary.csv", "replay.json") if not (cfg["out"] / n).is_file()]
+        if missing:
+            raise SystemExit(f"{cfg['out']}: no {' or '.join(missing)} to build REPLAY.md from; run the replay first")
+        print(f"wrote {write_report(cfg['out'])}", flush=True)
+        return
     cfg["out"].mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
     stream = load_stream(cfg["key_format"], cfg["limit"], _encoder_factory(cfg["threads"]))
@@ -247,7 +265,7 @@ def main() -> None:
     write_lengths(stream, cfg)
     meta = describe(stream, cfg, tasks, timings)
     (cfg["out"] / "replay.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
-    (cfg["out"] / "REPLAY.md").write_text(replay_markdown(meta, summary), encoding="utf-8")
+    write_report(cfg["out"])
     print(f"wrote {cfg['out']}: replay {t_replay:.1f}s", flush=True)
 
 

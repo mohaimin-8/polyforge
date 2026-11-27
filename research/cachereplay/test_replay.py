@@ -4,12 +4,18 @@ pooling with bootstrap intervals, presets."""
 from __future__ import annotations
 
 import argparse
+import shutil
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import replay
+import replay_report
 from streams import Stream
+
+HERE = Path(__file__).resolve().parent
 
 
 def toy_stream(n=240, seed=4) -> Stream:
@@ -51,3 +57,36 @@ def test_resolve_presets_and_overrides():
     assert cfg["taus"] == (0.85,) and cfg["policies"] == ("lru",) and cfg["key_format"] == "raw"
     full = replay.PRESETS["full"]
     assert full["stream_length"] == 32768 and full["capacities"][-2:] == (16384, 0)
+
+
+def _summary_row(tau, cap, filled, resident):
+    return {"class": "all", "policy": "lru", "tau": tau, "capacity": cap, "warm_hit_rate": 0.1,
+            "warm_ci_lo": 0.09, "warm_ci_hi": 0.11, "filled_share": filled, "mean_resident": resident}
+
+
+def test_hit_table_gives_the_range_over_tau_when_filled_or_resident_differ():
+    # A higher tau misses more, so it inserts more: an unbounded cache holds more
+    # entries at tau 0.95 than at 0.75, and the row must not show 0.75's value alone.
+    summary = pd.DataFrame([_summary_row(0.75, 64, 1.0, 64.0), _summary_row(0.95, 64, 1.0, 64.0),
+                            _summary_row(0.75, 128, 0.5, 120.2), _summary_row(0.95, 128, 1.0, 128.0),
+                            _summary_row(0.75, 0, 0.0, 16038.3), _summary_row(0.95, 0, 0.0, 20736.4)])
+    body = replay_report.hit_table(summary, "all", "lru")[2:]
+    assert body[0].endswith("| 100% | 64 |")
+    assert body[1].endswith("| 50%-100% | 120-128 |")
+    assert body[2].endswith("| 0% | 16038-20736 |")
+
+
+def test_report_only_rebuilds_the_committed_reports(tmp_path):
+    for preset in ("full", "smoke"):
+        src, out = HERE / "out" / preset, tmp_path / preset
+        out.mkdir()
+        for name in ("summary.csv", "replay.json"):
+            shutil.copyfile(src / name, out / name)
+        replay.main(["--preset", preset, "--report-only", "--out", str(out)])
+        assert (out / "REPLAY.md").read_text(encoding="utf-8") == (src / "REPLAY.md").read_text(encoding="utf-8")
+
+
+def test_report_only_refuses_a_folder_without_replay_outputs(tmp_path):
+    with pytest.raises(SystemExit, match="summary.csv or replay.json"):
+        replay.main(["--preset", "smoke", "--report-only", "--out", str(tmp_path)])
+    assert not (tmp_path / "REPLAY.md").exists()
