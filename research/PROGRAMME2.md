@@ -108,11 +108,11 @@ Status at the deadline (2026-11-20 14:00), one line per work package of the plan
 | WP10 | done | the testbed, built and up on kind (2026-11-14) |
 | WP11 | done, target missed | attainment error 65 % (WP11) and 29.8 % (WP11b) against 25 %; rank correlation 0.89 met in WP11b |
 | WP12 | done, gate G3 not met | `PILOT.md` |
-| WP13 | protocol frozen, not yet registered | seeds and the CI campaign built, tested and rehearsed; `PROTOCOL.md` frozen at C = 23b718e (tag `wp14-c`, pushed 2026-11-21, with the choices `PROTOCOL_NOTES.md` recommends); T0 2026-11-21T13:30:20Z names drand round 34183619; registering it on OSF before that round is due (2026-11-22T13:30:21Z) is the author's |
-| WP14 | built, not run | 2,360 + c runs in 16 shards (c: drawn workloads of class `conversation`; 2,420 at c = 60), rehearsed on GitHub; frozen at C; starts when round 34183619 is due (2026-11-22T13:30:21Z), on the push of the tag `wp14-round-34183619` at `wp14-c` |
+| WP13 | protocol frozen, registration late | seeds and the CI campaign built, tested and rehearsed; `PROTOCOL.md` frozen at C = 23b718e (tag `wp14-c`, pushed 2026-11-21, with the choices `PROTOCOL_NOTES.md` recommends); T0 2026-11-21T13:30:20Z names drand round 34183619, due 2026-11-22T13:30:21Z, before any OSF registration; the author registers it late with the same C, D, T0 and round, as section 7 allows no other round (`research/registration/DEVIATIONS.md`, 2026-12-20) |
+| WP14 | built, not run | 2,360 + c runs in 16 shards (c: drawn workloads of class `conversation`; 2,420 at c = 60), rehearsed on GitHub; frozen at C; starts once the late registration is made, on the push of the tag `wp14-round-34183619` at `wp14-c` |
 | WP15 | done | `REPORT.md`, `RESULTS.md` |
 | WP16 | done but the DOI | the benchmark harness, one-command reproduction (39 steps; on 2026-11-20 each of the 31 it then had rebuilt its report identically on the laptop, line ends aside, none skipped, and on 2026-11-21 so did the 8 added (WP1, WP3, WP4 pilot reports, WP9's campaign reports, WP22's negative control and adversarial search); on Linux with `research/requirements-campaigns.txt`, from a clone and from the deposit's archive committed once, 34 reproduce, 7 of them in the last digits within 1e-6, and the 5 needing unshipped inputs skip), `DATA_LICENCES.md`, the deposit builder; publishing is the author's |
-| WP17 | pilot done | 54 live runs, none invalid (`PILOT_LIVE.md`); the main runs (H8): frozen, not yet registered; protocol `research/registration/PROTOCOL_H8.md` and `testbed/hvpa/main_design.json` frozen in C8 = 925337b (tag `wp17-c`, pushed 2026-11-21 18:16 UTC, with the recommendations of `PROTOCOL_H8_NOTES.md`: run orders that cross the demand shapes, sizes 72/42/48 for power 0.9 after Holm, about 488 laptop-hours); T0 2026-11-21T18:16:01Z names drand round 34189333; registering it on OSF before that round is due (2026-11-22T18:16:03Z) is the author's; not run: then the round's draw, the plan and the testbed (`main_score.py` scores them) |
+| WP17 | pilot done | 54 live runs, none invalid (`PILOT_LIVE.md`); the main runs (H8): frozen, registration late; protocol `research/registration/PROTOCOL_H8.md` and `testbed/hvpa/main_design.json` frozen in C8 = 925337b (tag `wp17-c`, pushed 2026-11-21 18:16 UTC, with the recommendations of `PROTOCOL_H8_NOTES.md`: run orders that cross the demand shapes, sizes 72/42/48 for power 0.9 after Holm, about 488 laptop-hours); T0 2026-11-21T18:16:01Z names drand round 34189333, due 2026-11-22T18:16:03Z, before any OSF registration; the author registers it late with the same C8, D8, T0 and round (`testbed/hvpa/DEVIATIONS.md`, 2026-12-20); not run: after WP14, the round's draw, the plan and the testbed (`main_score.py` scores them) |
 | WP19 | not started | needs GPU access |
 | WP20 | both levels prepared | level 1: `codecheck.yml`, the manifest a codechecker works from (its `paper` fields are the author's); level 2: `testbed/REPLICATION.md`, drafted for site B (WP11b's cells and WP12's pilot, expected values, tolerances proposed from our bootstrap and prediction intervals: the author declares them); requesting the check after the DOI and finding site B are the author's |
 | WP21 | the author's decision | |
@@ -123,19 +123,20 @@ Status at the deadline (2026-11-20 14:00), one line per work package of the plan
 What is left is the author's, in this order (each step names the file that prepares it):
 
 1. The protocol, frozen at C = 23b718e289ee2821a2ea99a8fa71dc3559b36281 (tag `wp14-c`, pushed 2026-11-21): register
-   it on OSF with the file, D = 9067e19dac41dffae7f1b1f191078baf1ff28b5fce2e9e42dd2178908bf11642, C, T0 = 2026-11-21T13:30:20Z and round 34183619,
-   before the round is due at 2026-11-22T13:30:21Z (`research/registration/facts.py --tag wp14-c` prints them); then
+   it on OSF with the file, D = 9067e19dac41dffae7f1b1f191078baf1ff28b5fce2e9e42dd2178908bf11642, C, T0 = 2026-11-21T13:30:20Z and round 34183619
+   (`research/registration/facts.py --tag wp14-c` prints them). The round was due at 2026-11-22T13:30:21Z, before any
+   registration, so the registration is late and says so (`research/registration/DEVIATIONS.md`, 2026-12-20); then
    `git tag wp14-round-34183619 wp14-c && git push origin wp14-round-34183619` starts the `confirmatory` workflow,
    which scores WP14 in about 15 minutes.
-2. The deposit: built from 898816c (after both freezes, the record's licence MIT as the author chose) into
-   `research/out/zenodo-898816c/` (zip sha256 4009c6f02fcbe4d4ddae64c413a623ab34cfc4585580d10788c8bf074530d1aa,
-   checked against its manifest and the commit's tree, both protocols' digests inside, rebuilt byte for byte;
-   `research/out/zenodo-23b718e/`, built from C, still says cc-by-4.0); as for any later commit, rebuild into a new folder
-   (`python scripts/bundle_programme2.py --audit ../PolyForge_Audit_2026-11-11_scripts --out research/out/zenodo-<commit>`:
-   `research/out/zenodo/` holds the zip built from e172c25, whose reproduction predates its fix of 2026-11-20,
-   which read a run outside a git checkout as identical; the bundler refuses a folder holding another
-   deposit), then publish that folder's zip on Zenodo (its `deposit.json` holds the metadata); after WP14, a
-   new version with `--confirmatory`, into a folder of its own again.
+2. The deposit: rebuild it from the latest pushed commit into a folder of its own
+   (`python scripts/bundle_programme2.py --audit ../PolyForge_Audit_2026-11-11_scripts --out research/out/zenodo-<commit>`;
+   the bundler refuses a folder holding another deposit), check it against its manifest and the commit's tree,
+   then publish that zip on Zenodo (its `deposit.json` holds the metadata, licence MIT as the author chose).
+   Older folders are superseded and not to be published: `research/out/zenodo/` (built from e172c25, whose
+   reproduction predates its fix of 2026-11-20, which read a run outside a git checkout as identical),
+   `research/out/zenodo-23b718e/` (built from C, cc-by-4.0) and `research/out/zenodo-898816c/` (before the report
+   fixes of 2026-11-22 to 27 and the late registrations' entries). After WP14, a new version with
+   `--confirmatory`, into a folder of its own again.
 3. WP20: fill `codecheck.yml`'s `paper` fields and request a CODECHECK; declare the tolerances in
    `testbed/REPLICATION.md` and send it to a site B. Part A's proposal is our own 95% interval, which a
    site whose true values equal ours misses about one time in six per metric;
@@ -145,9 +146,10 @@ What is left is the author's, in this order (each step names the file that prepa
    table (plan B1 and B5, read in full).
 5. WP17's main runs: H8's protocol is frozen in C8 = 925337bde50ba91c53865d36a0f5653f151ed00d (tag `wp17-c`): register it
    on OSF with the file `research/registration/PROTOCOL_H8.md`, D8 = 312957bce885bdbd7a876e28797aaebe92a6fb252d1337f684220f52351a3105,
-   C8, T0 = 2026-11-21T18:16:01Z and round 34189333, before the round is due at 2026-11-22T18:16:03Z (`python
+   C8, T0 = 2026-11-21T18:16:01Z and round 34189333 (`python
    research/registration/facts.py --tag wp17-c --protocol research/registration/PROTOCOL_H8.md --design
-   testbed/hvpa/main_design.json` prints them); then draw it (`seeds.py draw`), plan
-   (`main_runs.py plan`), restart the testbed and run about 488 laptop-hours (`PROTOCOL_H8_NOTES.md`, freezing and
-   running). WP19 needs GPU access; WP24 the preprint and outside readers.
+   testbed/hvpa/main_design.json` prints them). The round was due at 2026-11-22T18:16:03Z, before any registration,
+   so the registration is late and says so (`testbed/hvpa/DEVIATIONS.md`, 2026-12-20); then, after WP14, draw it
+   (`seeds.py draw`), plan (`main_runs.py plan`), restart the testbed and run about 488 laptop-hours
+   (`PROTOCOL_H8_NOTES.md`, freezing and running). WP19 needs GPU access; WP24 the preprint and outside readers.
 6. Merging `research-v2` into `main`, and the writing.
