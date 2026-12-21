@@ -336,10 +336,132 @@ SYSTEMS: dict[str, SystemSpec] = {
                     "joint controller obeys (baselines.CapEnforced), "
                     "target_rho re-tuned per size under those caps",
     ),
+    # Reviewer follow-up (PREREG_REVIEWER_FOLLOWUP): hpa_fair_capped with
+    # Kubernetes' default scaling behavior instead of the +-2 clamp; reuses
+    # hpa_fair_capped's tuned target (not re-tuned for the new policy).
+    "hpa_k8s_capped": SystemSpec(
+        "hpa_capped", static_cache_mb=512, tuned_from="hpa", tuned_arm="hpa_fair_capped",
+        params={"policy": "k8s_default"},
+        description="hpa_fair_capped with Kubernetes' default HPA behavior "
+                    "(scale up by max(100%, 4 pods) per interval, scale down "
+                    "after a 300 s stabilization window)",
+    ),
     "keda_fair_capped": SystemSpec(
         "keda_capped", static_cache_mb=512, tuned_from="keda", tuned_arm="keda_fair_capped",
         description="keda_fair inside the cluster caps (baselines.CapEnforced), "
                     "rps_per_replica re-tuned per size under those caps",
+    ),
+    # Budget-matched comparators (PREREG_BUDGET_MATCHED, 2026-11-09): the
+    # audited arms above under the per-tenant budget filter the joint
+    # controller obeys (baselines.BudgetFiltered, the controller's own per-step
+    # cap), at their registered tuning -- not re-tuned under the filter. The
+    # capped pair filters first, then caps (CapEnforced(BudgetFiltered(...))),
+    # so the caps can only lower an affordable plan's bill.
+    "hpa_budget_capped": SystemSpec(
+        "hpa_budget_capped", static_cache_mb=512, tuned_from="hpa", tuned_arm="hpa_fair_capped",
+        description="hpa_fair_capped under the joint controller's per-tenant "
+                    "budget filter (hpa_fair_capped's tuned target_rho)",
+    ),
+    "keda_budget_capped": SystemSpec(
+        "keda_budget_capped", static_cache_mb=512, tuned_from="keda", tuned_arm="keda_fair_capped",
+        description="keda_fair_capped under the joint controller's per-tenant "
+                    "budget filter (keda_fair_capped's tuned rps_per_replica)",
+    ),
+    "layered_small_budget": SystemSpec(
+        "layered_small_budget", tuned_from="hpa", tuned_arm="layered_small_tuned",
+        description="layered_small_tuned under the joint controller's per-tenant "
+                    "budget filter (layered_small_tuned's tuned replica layer)",
+    ),
+    # --- Level-playing-field campaign (PREREG_LEVEL, 2026-11-09) -------------
+    # The final audit's leaks, removed on both sides. Every comparator obeys
+    # the cluster caps and is re-tuned per size AS RUN under the LEVEL
+    # objective (J plus an outage price; tune_arms.py --level); the gated
+    # stack may refuse AI calls when over budget, as the joint controller
+    # may; the treatment pays the same outage price in its own objective and
+    # degrades to the cheapest affordable tier before it sheds.
+    # Treatment = variant V3 of select_level_treatment.py, chosen on the
+    # tuning slice by the pre-declared rule (lowest mean LEVEL objective over
+    # the three sizes). switch_penalty is controller.SWITCH_PENALTY_HALF_REPLICA
+    # (asserted equal in eval/tests/test_level.py).
+    "jcac_level": SystemSpec(
+        "jcac", params={"anchor_moves": True, "converge_sweeps": True,
+                        "shed_price_tier": "small", "degrade_gracefully": True,
+                        "switch_penalty": 0.006666666666666667, "forecast_method": "holt"},
+        description="jcac_converged that pays, in its objective, the small-tier "
+                    "price for every request it would refuse (tier none); whose "
+                    "infeasible-lattice fallback serves on the cheapest affordable "
+                    "tier before it sheds; with the corrected half-replica "
+                    "hysteresis and the damped-Holt forecaster",
+    ),
+    "jcac_level_decoupled": SystemSpec(
+        "jcac", params={"anchor_moves": True, "converge_sweeps": True,
+                        "shed_price_tier": "small", "degrade_gracefully": True,
+                        "switch_penalty": 0.006666666666666667, "forecast_method": "holt",
+                        "knob_search": "decoupled"},
+        description="jcac_level searching each knob on its own (the RQ2 ablation)",
+    ),
+    # PREREG_LEVEL_GPU (2026-11-10): LEVEL under the measured GPU price ladder
+    # (1 : 1.475 : 1.518), the one construct assumption LEVEL did not vary.
+    # With nearly flat prices a stack pinned to the cheapest tier is a straw
+    # man, so the main comparators carry the cost-aware tier rule (the cheapest
+    # tier whose projected AI p95 meets the target); all capped, the gated ones
+    # with LEVEL's gateway budget gate, every one re-tuned per size under J_L
+    # at that economy (tune_arms.py --level-gpu).
+    "layered_costaware_gpu_gated": SystemSpec(
+        "layered_costaware_gated_capped", tuned_from="hpa", tuned_arm="layered_costaware_gpu_gated",
+        description="cost-aware layered stack inside the caps with the gateway budget "
+                    "gate, re-tuned under J_L at the GPU price ladder",
+    ),
+    "layered_costaware_gpu_capped": SystemSpec(
+        "layered_costaware_capped", tuned_from="hpa", tuned_arm="layered_costaware_gpu_capped",
+        description="cost-aware layered stack inside the caps, re-tuned under J_L at "
+                    "the GPU price ladder",
+    ),
+    "layered_small_gpu_gated": SystemSpec(
+        "layered_small_gated_capped", tuned_from="hpa", tuned_arm="layered_small_gpu_gated",
+        description="LEVEL's gated cheapest-tier stack re-tuned under J_L at the GPU "
+                    "price ladder",
+    ),
+    "hpa_gpu_capped": SystemSpec(
+        "hpa_capped", static_cache_mb=512, tuned_from="hpa", tuned_arm="hpa_gpu_capped",
+        description="capped HPA re-tuned under J_L at the GPU price ladder",
+    ),
+    # PREREG_LEVEL_LAG (2026-11-10): one changed factor. LEVEL's treatment lost
+    # under one-interval lag (LV-L1/L2) while the published controller barely
+    # moved; the diagnosis is the corrected half-replica hysteresis. This arm is
+    # jcac_level with the published switching penalty (0.05) and nothing else.
+    "jcac_level_ratchet": SystemSpec(
+        "jcac", params={"anchor_moves": True, "converge_sweeps": True,
+                        "shed_price_tier": "small", "degrade_gracefully": True,
+                        "forecast_method": "holt"},
+        description="jcac_level with the published switching penalty (0.05 per "
+                    "changed knob) instead of the half-replica one",
+    ),
+    "jcac_level_ratchet_decoupled": SystemSpec(
+        "jcac", params={"anchor_moves": True, "converge_sweeps": True,
+                        "shed_price_tier": "small", "degrade_gracefully": True,
+                        "forecast_method": "holt", "knob_search": "decoupled"},
+        description="jcac_level_ratchet searching each knob on its own (RQ2 ablation, PREREG_LEVEL2)",
+    ),
+    "layered_small_level_capped": SystemSpec(
+        "layered_small_capped", tuned_from="hpa", tuned_arm="layered_small_level_capped",
+        description="the cheapest-tier stack inside the cluster caps, replica "
+                    "layer re-tuned per size under the caps and the LEVEL objective",
+    ),
+    "layered_small_level_gated": SystemSpec(
+        "layered_small_gated_capped", tuned_from="hpa", tuned_arm="layered_small_level_gated",
+        description="the cheapest-tier stack inside the cluster caps whose gateway "
+                    "refuses AI model calls in any interval the tenant's budget "
+                    "cannot pay for (baselines.BudgetGated); re-tuned per size "
+                    "under the caps and the LEVEL objective",
+    ),
+    "hpa_level_capped": SystemSpec(
+        "hpa_capped", static_cache_mb=512, tuned_from="hpa", tuned_arm="hpa_level_capped",
+        description="hpa_fair_capped re-tuned per size under the LEVEL objective",
+    ),
+    "keda_level_capped": SystemSpec(
+        "keda_capped", static_cache_mb=512, tuned_from="keda", tuned_arm="keda_level_capped",
+        description="keda_fair_capped re-tuned per size under the LEVEL objective",
     ),
     # --- Quality follow-up (PREREG_QUALITY, 2026-10-16) ---------------------
     # J priced with the answer-quality loss at 2.0 (model.TIER_QUALITY), under

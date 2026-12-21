@@ -91,6 +91,9 @@ def _apply_economy(economy: tuple) -> None:
         tier_cost_usd_per_req=tier_cost or None,
         cache_hit_max=e.get("cache_hit_max"),
         cache_half_mb=e.get("cache_half_mb"),
+        replica_cost_usd_hr=e.get("replica_cost_usd_hr"),
+        tier_quality={tier: e[f"tier_quality_{tier}"] for tier in ("small", "mid", "large")
+                      if f"tier_quality_{tier}" in e} or None,
     )
 
 
@@ -118,6 +121,12 @@ def _apply_model_form(form: tuple) -> None:
         cacheable_uniform=bool(f.get("cacheable_uniform", 0)),
         tier_latency_ms=({t: f[f"tier_latency_{t}"] for t in ("small", "mid", "large")}
                          if "tier_latency_small" in f else None),
+        agent_latency_ms=({t: f[f"agent_latency_{t}"] for t in ("small", "mid", "large")}
+                          if "agent_latency_small" in f else None),
+        wu_crud_scale=f.get("wu_crud_scale"),
+        admission_gate=bool(f.get("admission_gate", 0)),
+        attainment_slo=bool(f.get("attainment_slo", 0)),
+        replica_scaling_exponent=f.get("replica_scaling_exponent"),
     )
 
 
@@ -203,6 +212,10 @@ def execute(run: RunSpec) -> dict:
             "capped_cycle_share": result.capped_cycle_share,
             "mean_quality_loss": result.mean_quality_loss,
             "coordination_disagreement_share": result.coordination_disagreement_share,
+            # Request accounting (shed audit): reporting-only, nullable.
+            "ai_shed_request_share": result.ai_shed_request_share,
+            "shed_request_share": result.shed_request_share,
+            "cost_per_served_request": result.cost_per_served_request,
             "steps": result.steps,
         },
         "timeseries": result.rows,

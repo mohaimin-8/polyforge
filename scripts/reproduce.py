@@ -129,6 +129,39 @@ CAMPAIGN_RECORDS = [
     # PREREG_WIDTH (2026-10-21): coordination vs actuation width, three plants,
     # from metrics_matrix_width_{published,coupled,live}.csv.gz.
     ("analysis_width.py", [], "RESULTS_WIDTH.md"),
+    # PREREG_REVIEWER_FOLLOWUP (2026-10-28): wide-step joint control vs default
+    # HPA, and the main comparisons on the live-fitted plant, from
+    # metrics_reviewer_{wide,live}.csv.gz (+ the JOINTNESS export for kappa*).
+    ("analysis_reviewer.py", [], "RESULTS_REVIEWER_FOLLOWUP.md"),
+    # PREREG_TRACE_AUDITED (2026-10-31): the 96 BurstGPT windows of TRACE2
+    # against the audited arms, from metrics_trace_audited.csv.gz.
+    ("analysis_trace_audited.py", [], "RESULTS_TRACE_AUDITED.md"),
+    # EXPLORATORY (2026-11-09): the registered tests re-scored with cost per
+    # scored tenant-step over 120 steps (the scorers divide by 119 x 8).
+    ("analysis_cost_normalisation.py", [], "COST_NORMALISATION.md"),
+    # PREREG_CACHE_SENSITIVITY (2026-11-09): coordination and the practical
+    # comparisons under three cache-hit curves, from metrics_cache_*.csv.gz.
+    ("analysis_cache_sensitivity.py", [], "RESULTS_CACHE_SENSITIVITY.md"),
+    # PREREG_BUDGET_MATCHED (2026-11-09): the audited comparators under the
+    # joint controller's budget filter, from metrics_budget_*.csv.gz paired
+    # with the committed JOINTNESS and TRACE_AUDITED exports.
+    ("analysis_budget_matched.py", [], "RESULTS_BUDGET_MATCHED.md"),
+    # PREREG_SHED_ACCOUNTING (2026-11-09, descriptive): request-level shed
+    # accounting on the JN and TA runs, from metrics_shed_*.csv.gz, after the
+    # bit-identity gate against the registered exports.
+    ("analysis_shed_accounting.py", [], "RESULTS_SHED_ACCOUNTING.md"),
+    # EXPLORATORY (2026-11-09): the same counts pooled over requests.
+    ("analysis_shed_pooled.py", [], "SHED_POOLED.md"),
+    # PREREG_LEVEL (2026-11-09): the joint controller against comparators with
+    # every audited leak removed, five experiments, from
+    # metrics_matrix_level{,_mono,_lag,_heldout,_trace}.csv.gz.
+    ("analysis_level.py", [], "RESULTS_LEVEL.md"),
+    # PREREG_LEVEL_LAG (2026-11-10): one changed factor after LEVEL's lag failure,
+    # from metrics_matrix_level_{lag2,inst2}.csv.gz.
+    ("analysis_level_lag.py", [], "RESULTS_LEVEL_LAG.md"),
+    # PREREG_LEVEL2 (2026-11-10): the best joint controller found, re-tested against
+    # every level comparator, from metrics_matrix_level2*.csv.gz.
+    ("analysis_level2.py", [], "RESULTS_LEVEL2.md"),
     # fig22 / fig23 (2026-10-22): the adjudication chain and the width mechanism,
     # each drawn through the frozen scorers from the committed exports.
     ("fig_adjudication_chain.py", [], "FIGURE_ADJUDICATION_CHAIN.md"),
@@ -585,6 +618,10 @@ UNGATED = {
     "PLANNER_SCALING.md":
         "as PLANNER_CELLS.md: wall-clock planner latency, machine-dependent "
         "by construction",
+    "PLANNER_TIMING_SOLVERS.md":
+        "as PLANNER_CELLS.md: wall-clock latency of the two solver "
+        "configurations on the machine that ran it; only their ratio carries "
+        "over to another machine",
     "CACHE_PRECISION.md":
         "cache_hit_precision.py requires --conversations, the licence-gated "
         "LMSYS-Chat-1M parquet",

@@ -10,9 +10,9 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 
 | | |
 |---|---:|
-| records | 93 |
-| regenerated and compared | 78 |
-| outside the gate, reason stated | 15 |
+| records | 104 |
+| regenerated and compared | 88 |
+| outside the gate, reason stated | 16 |
 | outside the gate, no entry | 0 |
 
 | record | hypotheses it names | reproduced |
@@ -25,6 +25,7 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | `CHURN_WAVE4_CALIBRATED.md` | WL-H2 | yes |
 | `COORD_GAP.md` | CG-H1 | no, reason stated |
 | `COORD_GAP_ANCHORED.md` | CG-H1 | yes |
+| `COST_NORMALISATION.md` | - | yes |
 | `DEGRADE_PROBE.md` | DG-H1, DG-H2 | yes |
 | `EFFECT_SIZES.md` | - | yes |
 | `EQUIVALENCE_FAIR.md` | FJ-H1, FJ-H2, FJ-H3, RT-H1, RT-H2, RT-H3 | yes |
@@ -37,20 +38,23 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | `FORECAST_MR.md` | - | no, reason stated |
 | `FORECAST_TRACE.md` | - | no, reason stated |
 | `FORECAST_TRACE_REAL.md` | - | no, reason stated |
-| `HYPOTHESIS_LEDGER.md` | AC-H1, AC-H2, AC-H3, AC-H4, BP-H1a, BP-H1b, BP-H2a, BP-H2b, CQ-H1, CQ-H2, EP-H1a, EP-H1b, EP-H3, EP-H4, FJ-H1, FJ-H2, FJ-H3, LF-H1, LF-H2, LR-H1, LR-H2, MM-H1, MM-H2, RB-H1, RB-H3, RQ-H2, RT-H1, RT-H2, RT-H3, SK-H1, SM-H1, SM-H2, TP-H1a, TP-H1b, TP-H3a, TP-H3b, TS-H1a, TS-H1b, WD-H1, WD-H2, WD-H5 | yes |
+| `HYPOTHESIS_LEDGER.md` | AC-H1, AC-H2, AC-H3, AC-H4, BM-H1, BM-H2, BM-H3, BP-H1a, BP-H1b, BP-H2a, BP-H2b, CQ-H1, CQ-H2, CS-H1, CS-H2, EP-H1a, EP-H1b, EP-H3, EP-H4, FJ-H1, FJ-H2, FJ-H3, LF-H1, LF-H2, LL-H1, LL-H2, LL-H3, LL-H4, LL-H5, LR-H1, LR-H2, MM-H1, MM-H2, RB-H1, RB-H3, RQ-H2, RT-H1, RT-H2, RT-H3, SK-H1, SM-H1, SM-H2, TA-H1, TA-H2, TA-H3, TA-H4, TP-H1a, TP-H1b, TP-H3a, TP-H3b, TS-H1a, TS-H1b, WD-H1, WD-H2, WD-H5 | yes |
 | `OBJECTIVE_FORM.md` | - | yes |
 | `PHASE7_ORDINAL.md` | - | yes |
 | `PLANNER_CELLS.md` | PS-H1, PS-H2, PS-H3 | no, reason stated |
 | `PLANNER_CELLS_DEALIAS.md` | PF-H1, PF-H2, PS-H1, PS-H2 | yes |
 | `PLANNER_CELLS_PAIRED.md` | - | yes |
 | `PLANNER_SCALING.md` | - | no, reason stated |
+| `PLANNER_TIMING_SOLVERS.md` | - | no, reason stated |
 | `PSEUDO_TENANT.md` | PT-H1, PT-H2, PT-H3 | no, reason stated |
 | `REANALYSIS_MATRIX.md` | - | yes |
 | `REANALYSIS_NONINFERIORITY.md` | BP-H2, BP-H2a, BP-H2b, EP-H3, MM-H2, TP-H3, TP-H3a, TP-H3b | yes |
 | `RESULTS.md` | - | yes |
 | `RESULTS_ACTUATION.md` | AC-H1, AC-H2, AC-H3, AC-H4 | yes |
+| `RESULTS_BUDGET_MATCHED.md` | BM-H1, BM-H2, BM-H3 | yes |
 | `RESULTS_BUDGET_PARITY.md` | BP-H1, BP-H1a, BP-H1b, BP-H2, BP-H2a, BP-H2b, BP-H3 | yes |
 | `RESULTS_CACHE_CEILING.md` | - | no, reason stated |
+| `RESULTS_CACHE_SENSITIVITY.md` | CS-H1, CS-H2 | yes |
 | `RESULTS_CHAOS_SIM.md` | CH-H1, CH-H2, CH-H3, CH-H4 | yes |
 | `RESULTS_CONCURRENCY.md` | CQ-H1, CQ-H2 | yes |
 | `RESULTS_DOMINANCE.md` | - | yes |
@@ -61,6 +65,9 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | `RESULTS_JOINTNESS.md` | RT-H1, RT-H3 | yes |
 | `RESULTS_LAYERED_FIX.md` | LF-H1, LF-H2 | yes |
 | `RESULTS_LEARNED.md` | LR-H1, LR-H2 | yes |
+| `RESULTS_LEVEL.md` | - | yes |
+| `RESULTS_LEVEL2.md` | - | yes |
+| `RESULTS_LEVEL_LAG.md` | LL-H1, LL-H2, LL-H3, LL-H4, LL-H5 | yes |
 | `RESULTS_LIVE_CHAOS_P99.md` | LC-H1 | yes |
 | `RESULTS_LIVE_SOAK.md` | RB-H1, SK-H1, SK-H2, SK-H3, SK-H4 | yes |
 | `RESULTS_LIVE_SOAK_V2.md` | SK-H1, SK-H2, SK-H3, SK-H4, SK-H5 | yes |
@@ -77,12 +84,14 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | `RESULTS_ORDER_PERMUTATION.md` | OP-H1, OP-H2, OP-H3 | yes |
 | `RESULTS_QUALITY.md` | - | yes |
 | `RESULTS_RETUNED.md` | RT-H1, RT-H2, RT-H3 | yes |
+| `RESULTS_REVIEWER_FOLLOWUP.md` | - | yes |
 | `RESULTS_RISK.md` | RQ-H1, RQ-H2 | yes |
 | `RESULTS_RISK_BUDGET.md` | RB-H1, RB-H2, RB-H3 | yes |
 | `RESULTS_SEPARATION.md` | - | yes |
 | `RESULTS_SEPARATION_MT.md` | - | yes |
 | `RESULTS_SEPARATION_MT_V2.md` | - | yes |
 | `RESULTS_SEPARATION_MT_V3.md` | - | yes |
+| `RESULTS_SHED_ACCOUNTING.md` | - | yes |
 | `RESULTS_SKH1_DISCRIMINABILITY.md` | SK-H1 | yes |
 | `RESULTS_STRUCTREAL.md` | - | no, reason stated |
 | `RESULTS_STRUCTURAL_MISMATCH.md` | SM-H1, SM-H2 | yes |
@@ -92,6 +101,7 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | `RESULTS_TIER_WU.md` | TW-H1, TW-H2 | yes |
 | `RESULTS_TRACE.md` | - | yes |
 | `RESULTS_TRACE2.md` | - | yes |
+| `RESULTS_TRACE_AUDITED.md` | TA-H1, TA-H2, TA-H3, TA-H4 | yes |
 | `RESULTS_TRACE_AZURE.md` | - | yes |
 | `RESULTS_TRACE_LIVE.md` | TL-H1, TL-H2, TL-H3, TL-H4 | yes |
 | `RESULTS_TRACE_PARITY.md` | TP-H1, TP-H1a, TP-H1b, TP-H2, TP-H3a, TP-H3b | yes |
@@ -107,6 +117,7 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | `SENSITIVITY_FAIR.md` | FJ-H1, FJ-H2, FJ-H3, RT-H1, RT-H2, RT-H3 | yes |
 | `SENSITIVITY_J.md` | - | yes |
 | `SENSITIVITY_WAVE4_CALIBRATED.md` | WL-H1, WL-H4, WL-H5 | yes |
+| `SHED_POOLED.md` | - | yes |
 | `TUNING_EXTENDED.md` | - | yes |
 | `VTC_FAIRNESS.md` | - | yes |
 | `RESULTS_WIRE_ATTACK.md` | WA-H1, WA-H2, WA-H3 | no, reason stated |

@@ -181,21 +181,75 @@ CACHE_LEVELS_MB = (0, 64, 128, 256, 512, 1024)
 _DEFAULT_TIER_COST_USD_PER_REQ = dict(TIER_COST_USD_PER_REQ)
 _DEFAULT_CACHE_HIT_MAX = CACHE_HIT_MAX
 _DEFAULT_CACHE_HALF_MB = CACHE_HALF_MB
+_DEFAULT_REPLICA_COST_USD_HR = REPLICA_COST_USD_HR
+_DEFAULT_TIER_QUALITY = dict(TIER_QUALITY)
 
 
 def set_economy(
     tier_cost_usd_per_req: dict | None = None,
     cache_hit_max: float | None = None,
     cache_half_mb: float | None = None,
+    replica_cost_usd_hr: float | None = None,
+    tier_quality: dict | None = None,
 ) -> None:
     """Reset the economy to the published defaults, then apply overrides.
 
     Always resets first so a worker process is stateless across runs: calling
     with no arguments restores the frozen constants exactly. The price table
     is mutated in place (never rebound) so `from model import` aliases keep
-    seeing the active economy.
+    seeing the active economy. A rejected argument raises and changes
+    nothing: the economy active before the call stays active.
+
+    `replica_cost_usd_hr` (programme 2, plant 2) prices a replica-hour; in a
+    self-hosted plant a replica is a model server. Modules that copied the
+    published price at import (controller.SWITCH_PENALTY_HALF_REPLICA,
+    eval/baselines/isocost.py) keep the published value: an arm meant for a
+    repriced plant sets its own switch penalty.
+
+    `tier_quality` (programme 2, plant 2) replaces a tier's answer quality,
+    a share in (0, 1]; quality_shortfall reads the table at call time, so the
+    world and the planner's quality term move together. The table is
+    mutated in place, like the price table.
     """
-    global CACHE_HIT_MAX, CACHE_HALF_MB
+    global CACHE_HIT_MAX, CACHE_HALF_MB, REPLICA_COST_USD_HR
+    prices, hit_max, half_mb = dict(TIER_COST_USD_PER_REQ), CACHE_HIT_MAX, CACHE_HALF_MB
+    replica_price = REPLICA_COST_USD_HR
+    quality = dict(TIER_QUALITY)
+    try:
+        _set_economy(tier_cost_usd_per_req, cache_hit_max, cache_half_mb, replica_cost_usd_hr, tier_quality)
+    except Exception:
+        # The body resets and validates knob by knob (and assigns the cache
+        # curve before testing it), so a failure would otherwise leave a
+        # half-reset economy, or an invalid curve, active.
+        TIER_COST_USD_PER_REQ.clear()
+        TIER_COST_USD_PER_REQ.update(prices)
+        CACHE_HIT_MAX, CACHE_HALF_MB = hit_max, half_mb
+        REPLICA_COST_USD_HR = replica_price
+        TIER_QUALITY.clear()
+        TIER_QUALITY.update(quality)
+        raise
+
+
+def _set_economy(tier_cost_usd_per_req: dict | None, cache_hit_max: float | None,
+                 cache_half_mb: float | None, replica_cost_usd_hr: float | None = None,
+                 tier_quality: dict | None = None) -> None:
+    global CACHE_HIT_MAX, CACHE_HALF_MB, REPLICA_COST_USD_HR
+    TIER_QUALITY.clear()
+    TIER_QUALITY.update(_DEFAULT_TIER_QUALITY)
+    if tier_quality:
+        unknown = set(tier_quality) - {"small", "mid", "large"}
+        if unknown:
+            raise ValueError(f"unknown tiers in tier_quality: {sorted(unknown)}")
+        if any(not 0.0 < float(v) <= 1.0 for v in tier_quality.values()):
+            raise ValueError("tier quality must be in (0, 1]")
+        TIER_QUALITY.update({k: float(v) for k, v in tier_quality.items()})
+        if max(TIER_QUALITY[t] for t in ("small", "mid")) > TIER_QUALITY["large"]:
+            raise ValueError("quality_shortfall is relative to `large`: no tier may exceed it")
+    REPLICA_COST_USD_HR = _DEFAULT_REPLICA_COST_USD_HR
+    if replica_cost_usd_hr is not None:
+        if not float(replica_cost_usd_hr) >= 0.0:  # also refuses NaN
+            raise ValueError("replica_cost_usd_hr must be non-negative")
+        REPLICA_COST_USD_HR = float(replica_cost_usd_hr)
     TIER_COST_USD_PER_REQ.clear()
     TIER_COST_USD_PER_REQ.update(_DEFAULT_TIER_COST_USD_PER_REQ)
     if tier_cost_usd_per_req:
@@ -240,6 +294,7 @@ _DEFAULT_WU_TIER_FACTOR = dict(WU_TIER_FACTOR)
 # let a pre-registered rerun put the measured plant under every arm at
 # once. Defaults are the published constants, bit-identical.
 _DEFAULT_REPLICA_CAPACITY_WU = REPLICA_CAPACITY_WU
+REPLICA_SCALING_EXPONENT = 1.0  # plant 2: pool capacity grows as replicas ** this (1.0 = linear, published)
 WU_AI_SCALE = 1.0          # multiplier on AI kinds' work units (0 = off the replicas)
 CRUD_BASE_SCALE = 1.0      # multiplier on demand.crud_base_ms
 CACHEABLE_UNIFORM = False  # True: every AI kind is fully cacheable; the ceiling is CACHE_HIT_MAX
@@ -249,6 +304,31 @@ CACHEABLE_UNIFORM = False  # True: every AI kind is fully cacheable; the ceiling
 # the B1' knob preflight), where the published table makes `agent` degrade
 # on `small` (6000 ms) so that tier choice is non-trivial.
 TIER_LATENCY_FLAT: dict | None = None
+# Per-tier base latency of `agent` requests only (ms), None = the published
+# row. The published row (small 6000 > large 3500 > mid 2500) is an
+# unmeasured assumption -- tool-loop retries on a weak model -- on which the
+# final audit (2026-11-09) found the directional coordination gain to depend.
+# PREREG_LEVEL runs a monotone row beside it as a robustness plant.
+AGENT_LATENCY: dict | None = None
+
+# --- plant 2 (programme 2, WP2; research/plant2) ---------------------------
+# Three mechanics of the measured plant, each off by default and guarded in
+# evaluate_step, so the published expressions run unchanged.
+# WU_CRUD_SCALE: CRUD work on the replicas (0 = CRUD never reaches a pool of
+#   model servers). ADMISSION_GATE: a token bucket in dollars per tenant;
+#   per-request (tier) spend beyond the budget left after infrastructure is
+#   refused. Refused requests load nothing, cost nothing and count as
+#   unserved; in the p95 signal the planner's objective reads (`excess`) they
+#   are charged the outage latency NO_TIER_LATENCY_MS, as shed AI is, so that
+#   refusing service never looks faster than serving it (the 2026-11-11
+#   audit found the published model rewarding refusals that way).
+#   ATTAINMENT_SLO: the bounded `violation` becomes the
+#   share of requests NOT answered within target (unserved ones included),
+#   read off the latency mixture's distribution function; `excess` stays the
+#   unbounded p95 overshoot the planner's objective uses.
+WU_CRUD_SCALE = 1.0
+ADMISSION_GATE = False
+ATTAINMENT_SLO = False
 
 _Z95 = 1.6448536269514722  # standard-normal 95th-percentile z
 
@@ -266,17 +346,67 @@ def set_model_form(
     crud_base_scale: float | None = None,
     cacheable_uniform: bool | None = None,
     tier_latency_ms: dict | None = None,
+    agent_latency_ms: dict | None = None,
+    wu_crud_scale: float | None = None,
+    admission_gate: bool | None = None,
+    attainment_slo: bool | None = None,
+    replica_scaling_exponent: float | None = None,
 ) -> None:
     """Reset the model form to the published defaults, then apply overrides.
 
     Same contract as set_economy: always resets first so a pooled worker
     process is stateless across runs; calling with no arguments restores
     the published forms exactly. The factor table is mutated in place so
-    `from model import` aliases keep seeing the active form.
+    `from model import` aliases keep seeing the active form. A rejected
+    argument raises and changes nothing: the form active before the call
+    stays active (the body resets and validates knob by knob).
     """
-    global CONGESTION_EXPONENT, P95_TAIL, MIXTURE_P95
+    before = form_snapshot()
+    try:
+        _set_model_form(congestion_exponent, p95_tail, mixture_p95, wu_tier_factor, replica_capacity_wu,
+                        wu_ai_scale, crud_base_scale, cacheable_uniform, tier_latency_ms, agent_latency_ms,
+                        wu_crud_scale, admission_gate, attainment_slo, replica_scaling_exponent)
+    except Exception:
+        _restore_form(before)
+        raise
+
+
+def _set_model_form(
+    congestion_exponent: float | None,
+    p95_tail: tuple | None,
+    mixture_p95: bool | None,
+    wu_tier_factor: dict | None,
+    replica_capacity_wu: float | None,
+    wu_ai_scale: float | None,
+    crud_base_scale: float | None,
+    cacheable_uniform: bool | None,
+    tier_latency_ms: dict | None,
+    agent_latency_ms: dict | None,
+    wu_crud_scale: float | None = None,
+    admission_gate: bool | None = None,
+    attainment_slo: bool | None = None,
+    replica_scaling_exponent: float | None = None,
+) -> None:
+    global CONGESTION_EXPONENT, P95_TAIL, MIXTURE_P95, REPLICA_SCALING_EXPONENT
     global REPLICA_CAPACITY_WU, WU_AI_SCALE, CRUD_BASE_SCALE, CACHEABLE_UNIFORM, TIER_LATENCY_FLAT
+    global AGENT_LATENCY, WU_CRUD_SCALE, ADMISSION_GATE, ATTAINMENT_SLO
     TIER_LATENCY_FLAT = None
+    AGENT_LATENCY = None
+    WU_CRUD_SCALE = 1.0
+    if wu_crud_scale is not None:
+        if not float(wu_crud_scale) >= 0.0:  # also refuses NaN
+            raise ValueError("wu_crud_scale must be non-negative")
+        WU_CRUD_SCALE = float(wu_crud_scale)
+    ADMISSION_GATE = bool(admission_gate) if admission_gate is not None else False
+    ATTAINMENT_SLO = bool(attainment_slo) if attainment_slo is not None else False
+    if agent_latency_ms:
+        if set(agent_latency_ms) != {"small", "mid", "large"}:
+            raise ValueError("agent_latency_ms needs exactly small, mid and large")
+        if any(float(v) <= 0.0 for v in agent_latency_ms.values()):
+            raise ValueError("agent latencies must be positive")
+        if tier_latency_ms:
+            raise ValueError("agent_latency_ms and tier_latency_ms are exclusive")
+        AGENT_LATENCY = {k: float(v) for k, v in agent_latency_ms.items()}
     if tier_latency_ms:
         unknown = set(tier_latency_ms) - {"small", "mid", "large"}
         if unknown or set(tier_latency_ms) != {"small", "mid", "large"}:
@@ -284,6 +414,12 @@ def set_model_form(
         if any(float(v) <= 0.0 for v in tier_latency_ms.values()):
             raise ValueError("tier latencies must be positive")
         TIER_LATENCY_FLAT = {k: float(v) for k, v in tier_latency_ms.items()}
+    REPLICA_SCALING_EXPONENT = 1.0
+    if replica_scaling_exponent is not None:
+        beta = float(replica_scaling_exponent)
+        if not 0.0 < beta <= 1.0:  # also refuses NaN
+            raise ValueError("replica_scaling_exponent must be in (0, 1]")
+        REPLICA_SCALING_EXPONENT = beta
     REPLICA_CAPACITY_WU = _DEFAULT_REPLICA_CAPACITY_WU
     if replica_capacity_wu is not None:
         if float(replica_capacity_wu) <= 0.0:
@@ -332,7 +468,9 @@ def set_model_form(
 # Every global set_model_form controls. A snapshot of these is a complete
 # description of the structural form evaluate_step computes with.
 _FORM_GLOBALS = ("CONGESTION_EXPONENT", "P95_TAIL", "MIXTURE_P95", "REPLICA_CAPACITY_WU",
-                 "WU_AI_SCALE", "CRUD_BASE_SCALE", "CACHEABLE_UNIFORM", "TIER_LATENCY_FLAT")
+                 "WU_AI_SCALE", "CRUD_BASE_SCALE", "CACHEABLE_UNIFORM", "TIER_LATENCY_FLAT",
+                 "AGENT_LATENCY", "WU_CRUD_SCALE", "ADMISSION_GATE", "ATTAINMENT_SLO",
+                 "REPLICA_SCALING_EXPONENT")
 
 
 def form_snapshot() -> tuple:
@@ -453,7 +591,7 @@ class Demand:
     rps: dict = field(default_factory=dict)  # kind -> requests/second
     crud_base_ms: float = 50.0  # mean expected latency of CRUD requests
 
-    def work_units(self, cache_mb: int, tier: str = "small") -> float:
+    def work_units(self, cache_mb: int, tier: str = "small", ai_admitted: float = 1.0) -> float:
         """Effective wu/s after the semantic cache absorbs its hits.
 
         `tier` matters only under the Wave 5 tier-scaled capacity form
@@ -461,6 +599,10 @@ class Demand:
         serving capacity per AI request. Under the published defaults
         (all factors 1.0) the argument is inert and the arithmetic is
         bit-identical to the original form.
+
+        `ai_admitted` (plant 2's admission gate) is the share of AI misses
+        admitted; refused ones load nothing. 1.0, the default, leaves the
+        arithmetic untouched, as does WU_CRUD_SCALE at 1.0.
         """
         total = 0.0
         hit = hit_rate(cache_mb)
@@ -473,10 +615,14 @@ class Demand:
             if kind in AI_KINDS:
                 cacheable = 1.0 if CACHEABLE_UNIFORM else CACHEABLE_FRACTION[kind]
                 served = rate * (1.0 - hit * cacheable)
+                if ai_admitted != 1.0:
+                    served = served * ai_admitted
                 if ai_factor != 1.0:
                     wu = wu * ai_factor
                 if WU_AI_SCALE != 1.0:
                     wu = wu * WU_AI_SCALE
+            elif WU_CRUD_SCALE != 1.0:
+                wu = wu * WU_CRUD_SCALE
             total += served * wu
         return total
 
@@ -489,6 +635,8 @@ def tier_base_latency_ms(kind: str, tier: str) -> float:
     table, or the flat live table when a pre-registered rerun set one."""
     if TIER_LATENCY_FLAT is not None and tier in TIER_LATENCY_FLAT:
         return TIER_LATENCY_FLAT[tier]
+    if AGENT_LATENCY is not None and kind == "agent" and tier in AGENT_LATENCY:
+        return AGENT_LATENCY[tier]
     return TIER_BASE_LATENCY_MS[kind][tier]
 
 
@@ -498,6 +646,17 @@ def hit_rate(cache_mb: int) -> float:
     return CACHE_HIT_MAX * cache_mb / (cache_mb + CACHE_HALF_MB)
 
 
+def pool_capacity_wu(replicas: int) -> float:
+    """Work units per second a pool of `replicas` serves: linear in replicas in
+    the published form; replicas ** REPLICA_SCALING_EXPONENT under plant 2's
+    measured scaling (programme 2, WP11: on one CPU host the replicas share
+    memory bandwidth, and the testbed's small tier at 2 and 3 pods served 78 %
+    and 63 % of linear). The exponent 1.0 keeps the published arithmetic."""
+    if REPLICA_SCALING_EXPONENT == 1.0:
+        return replicas * REPLICA_CAPACITY_WU
+    return REPLICA_CAPACITY_WU * replicas ** REPLICA_SCALING_EXPONENT
+
+
 def congestion(demand_wu: float, replicas: int) -> float:
     """Latency inflation from utilization: 1/(1-ρ) below saturation, then
     quadratic growth in overload (capped). Overload must stay *graded* —
@@ -505,7 +664,7 @@ def congestion(demand_wu: float, replicas: int) -> float:
     overload would see no reason to add the first replicas."""
     if replicas <= 0:
         return MAX_CONGESTION
-    rho = demand_wu / (replicas * REPLICA_CAPACITY_WU)
+    rho = demand_wu / pool_capacity_wu(replicas)
     a = CONGESTION_EXPONENT
     if rho < SATURATION_RHO:
         if a == 1.0:
@@ -545,6 +704,13 @@ class StepMetrics:
     # cache at its relative precision), weighted like `violation` by the AI
     # share of traffic. Reporting-only unless an arm opts in to pricing it.
     quality_loss: float = 0.0
+    # Request accounting (shed audit, 2026-11-09). Requests offered in this
+    # tenant-step, AI requests among them, and AI requests answered by no
+    # model: the cache misses of a step whose tier is "none". Reporting-only;
+    # they enter no objective and change no other field.
+    requests: float = 0.0
+    ai_requests: float = 0.0
+    ai_shed_requests: float = 0.0
 
 
 def _mixture_p95_ms(branches: list[tuple[float, float, bool]], tail: float) -> float:
@@ -616,13 +782,16 @@ def evaluate_step(
     a controller must not be able to plan around its own bookkeeping cost.
     """
     factor = SLO_CLASS_FACTOR[config.slo_class]
-    wu = demand.work_units(state.cache_mb, state.tier)
+    # Plant 2's admission gate: the share of AI misses the dollar budget
+    # admits; 1.0 (every published path) leaves all arithmetic below as is.
+    admitted = _admitted_share(config, state, demand) if ADMISSION_GATE else 1.0
+    wu = demand.work_units(state.cache_mb, state.tier, admitted)
     inflate = congestion(wu, state.replicas)
     hit = hit_rate(state.cache_mb)
     if P95_TAIL is None:
         tail = P95_FACTOR
     else:
-        rho = wu / (state.replicas * REPLICA_CAPACITY_WU) if state.replicas > 0 else 1.0
+        rho = wu / pool_capacity_wu(state.replicas) if state.replicas > 0 else 1.0
         tail = p95_factor(rho)
 
     crud_rps = sum(demand.rps.get(k, 0.0) for k in CRUD_KINDS)
@@ -634,6 +803,11 @@ def evaluate_step(
     ai_p95 = 0.0
     miss_rps = 0.0
     quality_lost = 0.0
+    refused_rps = 0.0   # plant 2: misses the dollar gate refused
+    ai_within = 0.0     # plant 2: AI requests answered within target
+    if ATTAINMENT_SLO:
+        sigma = _lognormal_sigma(tail)
+        ai_target_eff = SLO_BASE_MS["ai"] * factor - extra_ai_latency_ms
     if ai_rps > 0.0:
         weighted_ms = 0.0
         # A miss is answered by the serving tier; a hit by a stored answer,
@@ -654,9 +828,24 @@ def evaluate_step(
             weighted_ms += rate * (hit_share * CACHE_HIT_LATENCY_MS + (1.0 - hit_share) * miss_ms)
             miss_rps += rate * (1.0 - hit_share)
             quality_lost += rate * (hit_share * hit_loss + (1.0 - hit_share) * miss_loss)
+            refused = rate * (1.0 - hit_share) * (1.0 - admitted) if admitted != 1.0 else 0.0
+            if refused:
+                # Plant 2: refused misses fail fast, unanswered and unbilled.
+                weighted_ms += refused * (NO_TIER_LATENCY_MS - miss_ms)
+                miss_rps -= refused
+                quality_lost += refused * (1.0 - miss_loss)
+                refused_rps += refused
             if MIXTURE_P95:
                 branches.append((rate * hit_share, CACHE_HIT_LATENCY_MS, True))
-                branches.append((rate * (1.0 - hit_share), miss_ms, False))
+                branches.append((rate * (1.0 - hit_share) - refused, miss_ms, False))
+                if refused:
+                    branches.append((refused, NO_TIER_LATENCY_MS, True))
+            if ATTAINMENT_SLO:
+                hit_ms = CACHE_HIT_LATENCY_MS
+                ai_within += rate * hit_share * (1.0 if hit_ms <= ai_target_eff else 0.0)
+                if state.tier != "none":
+                    ai_within += ((rate * (1.0 - hit_share) - refused)
+                                  * _lognormal_cdf(ai_target_eff, miss_ms, sigma))
         if MIXTURE_P95:
             # True percentile of the hit/miss mixture: a cache hit only
             # moves p95 once hits cross the quantile — the mean-based form
@@ -684,6 +873,13 @@ def evaluate_step(
             over = max(0.0, ai_p95 / ai_target - 1.0)
             violation += (ai_rps / total_rps) * min(1.0, over)
             excess += (ai_rps / total_rps) * over
+        if ATTAINMENT_SLO:
+            # Plant 2: the share of requests NOT answered within target.
+            within = ai_within
+            if crud_rps > 0.0:
+                crud_mean = demand.crud_base_ms * CRUD_BASE_SCALE * inflate
+                within += crud_rps * _lognormal_cdf(crud_target, crud_mean, sigma)
+            violation = min(1.0, max(0.0, 1.0 - within / total_rps))
 
     interval_hr = CONTROL_INTERVAL_S / 3600.0
     cost_infra = state.replicas * REPLICA_COST_USD_HR * interval_hr
@@ -698,6 +894,10 @@ def evaluate_step(
     energy_kwh += (state.cache_mb / 1024.0) * MEM_POWER_W_PER_GB / 1000.0 * interval_hr
     energy_kwh += miss_rps * CONTROL_INTERVAL_S * TIER_ENERGY_WH_PER_REQ[state.tier] / 1000.0
 
+    ai_shed = (miss_rps * CONTROL_INTERVAL_S) if state.tier == "none" else 0.0
+    if refused_rps:
+        ai_shed += refused_rps * CONTROL_INTERVAL_S
+
     return StepMetrics(
         cost_usd=cost_infra + cost_tier,
         violation=violation,
@@ -710,7 +910,56 @@ def evaluate_step(
         energy_kwh=energy_kwh,
         carbon_g=energy_kwh * CARBON_INTENSITY_G_PER_KWH,
         quality_loss=quality_lost / total_rps if total_rps > 0.0 else 0.0,
+        requests=total_rps * CONTROL_INTERVAL_S,
+        ai_requests=ai_rps * CONTROL_INTERVAL_S,
+        ai_shed_requests=ai_shed,
     )
+
+
+def _admitted_share(config: TenantConfig, state: TenantState, demand: Demand) -> float:
+    """Plant 2's dollar gate: the share of this step's AI cache misses the
+    tenant's budget admits after its infrastructure spend (replicas and cache
+    memory, which the gate cannot refuse). 1.0 when the tier is free or
+    "none", or when the per-request spend fits."""
+    price = TIER_COST_USD_PER_REQ[state.tier]
+    if price <= 0.0:
+        return 1.0
+    hit = hit_rate(state.cache_mb)
+    misses = 0.0
+    for kind in AI_KINDS:
+        rate = demand.rps.get(kind, 0.0)
+        if rate > 0.0:
+            misses += rate * (1.0 - hit * (1.0 if CACHEABLE_UNIFORM else CACHEABLE_FRACTION[kind]))
+    spend = misses * CONTROL_INTERVAL_S * price
+    if spend <= 0.0:
+        return 1.0
+    interval_hr = CONTROL_INTERVAL_S / 3600.0
+    infra = (state.replicas * REPLICA_COST_USD_HR * interval_hr
+             + (state.cache_mb / 1024.0) * MEM_COST_USD_GB_HR * interval_hr)
+    available = max(0.0, config.hourly_budget_usd * interval_hr - infra)
+    # A relative margin of 1e-12 keeps the gated spend at or below the budget
+    # in floating point, so a gated step never counts as a budget overrun.
+    return 1.0 if spend <= available else available / spend * (1.0 - 1e-12)
+
+
+def _lognormal_sigma(tail: float) -> float:
+    """Log-space sigma of a lognormal whose p95/mean ratio is `tail`: the
+    smaller root of z*s - s^2/2 = ln(tail), as `_mixture_p95_ms` uses."""
+    disc = _Z95 * _Z95 - 2.0 * math.log(tail)
+    return max(0.0, _Z95 - math.sqrt(disc)) if disc > 0.0 else 0.0
+
+
+def _lognormal_cdf(x: float, mean: float, sigma: float) -> float:
+    """P(L <= x) for a lognormal L with the given mean and log-space sigma;
+    a point mass at `mean` when sigma is 0."""
+    if x <= 0.0:
+        return 0.0
+    if mean <= 0.0:
+        return 1.0
+    if sigma <= 0.0:
+        return 1.0 if mean <= x else 0.0
+    mu = math.log(mean) - 0.5 * sigma * sigma
+    return 0.5 * (1.0 + math.erf((math.log(x) - mu) / (sigma * math.sqrt(2.0))))
 
 
 def jain_index(values: list[float]) -> float:

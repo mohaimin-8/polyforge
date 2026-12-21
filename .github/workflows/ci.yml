@@ -2,6 +2,8 @@ name: ci
 
 on:
   push:
+    branches-ignore: ["offload/**"]   # campaign.yml's runs (research/offload.py), not code changes
+    tags: ["**"]
   pull_request:
 
 permissions:
@@ -237,7 +239,8 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install harness dependencies
-        run: pip install -r eval/requirements.txt
+        # pyarrow: research/cachereplay reads its parquet inputs with pyarrow only
+        run: pip install -r eval/requirements.txt pyarrow
       # `unittest discover` exits 0 when it discovers NOTHING -- measured: a
       # pattern matching no file prints NO TESTS RAN and returns 0. This suite
       # is 167 tests, the largest in the repo and the only cover the simulator
@@ -260,6 +263,12 @@ jobs:
         run: python -m pytest services/planner -q
       - name: Harness tests
         run: python -m pytest eval/tests -q
+      - name: Programme-2 theory tests (interaction index, reference points)
+        run: python -m pytest research/theory research/control2 research/plant2 research/population research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity tools/index-probe research/registration research/test_run_queue.py research/test_offload.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q
+      - name: Testbed tests (WP10 to WP12, WP17; no cluster), in their own process
+        # Not with the research suites above: testbed modules and research modules share names
+        # (until 2026-11-20 both had an `arms`), and one session would serve both from one.
+        run: python -m pytest testbed -q
       - name: Smoke the runner end to end (4 runs)
         # Independent of the suites above, so a failure there must not skip
         # it: that is how three steps went unrun on 2026-09-05.
@@ -466,6 +475,18 @@ jobs:
           fi
           if grep -q 'polyforge/planner' off.yaml; then
             echo "FAIL: planner.enabled=false still renders the planner"; exit 1
+          fi
+
+          # Final audit 2026-11-12 (E1, E2): a default install runs the
+          # corrected solver and count-based demand, and the eval harness's
+          # pins (cluster_backend.operator_install_plan) turn all three off.
+          for want in '--anchor-moves' '--converge-sweeps' 'POLYFORGE_PLANNER_DEMAND_RATE'; do
+            grep -q -e "$want" on.yaml || { echo "FAIL: the default operator render lacks ${want}"; exit 1; }
+          done
+          helm template t deploy/helm/polyforge-operator --set planner.anchorMoves=false \
+            --set planner.convergeSweeps=false --set features.rateFromCount=false > pinned.yaml
+          if grep -q -e '--anchor-moves' -e '--converge-sweeps' -e 'POLYFORGE_PLANNER_DEMAND_RATE' pinned.yaml; then
+            echo "FAIL: the harness pins do not restore the published solver and demand"; exit 1
           fi
 
           # Audit 2026-09-26: the application chart rendered no
