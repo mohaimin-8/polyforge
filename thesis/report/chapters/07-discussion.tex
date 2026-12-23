@@ -179,13 +179,17 @@ are read against that one claim.
         Section~\ref{sec:eval-live-plane}) ran on one rented GPU host: one run
         per arm and cell at first, then two replications of a controller
         calibrated on the cells it was scored on. Its registered five-seed
-        replication was not funded and has not run.
+        replication was not funded and has not run. Behind several
+        control-plane pods its planner read only a fraction of the web
+        demand, a defect found later whose effect on the verdicts is not
+        measured (Section~\ref{sec:eval-live-plane}).
   \item \textbf{Latency is p95, request-level.} The simulator's tail beyond
         p95 is not credible and is not reported; token-level dynamics (TTFT,
         decode-length tails, head-of-line blocking under continuous
-        batching) are outside the model. The live path can report any
-        percentile; p99 live restatement is future work, not silently
-        substituted.
+        batching) are outside the model. The live path measures real
+        percentiles, and one sitting recorded bursty CRUD at p95 2.98\,ms and
+        p99 8.01\,ms (\evfile{RESULTS\_LIVE\_CHAOS\_P99.md}); no simulated
+        table is restated with it.
   \item \textbf{Trace scope.} Demand claims rest on BurstGPT plus the Azure
         LLM 2024 release; prompt claims on LMSYS-Chat-1M. One
         generalization failure is already published (the seasonal
@@ -252,7 +256,7 @@ are read against that one claim.
         across sub-streams (PT-H3) --- exactly what a pluggable per-tenant
         forecasting layer exists to exploit. True per-tenant SaaS series
         remain unavailable, and that limit stands.
-  \item \textbf{Chaos measured in simulation; live chaos still deferred.}
+  \item \textbf{Failures are tested in simulation; the live fallback is not.}
         The failure-injection campaign ran in the scoring engine with
         controllers blind (\evfile{research/analysis/RESULTS\_CHAOS\_SIM.md},
         540/540), against HPA as published and not re-scored since the audit: a
@@ -260,10 +264,14 @@ are read against that one claim.
         HPA (CH-H1 PASS, $d_z{=}{-}1.69$), \jcac{} keeps its $J$ win under an
         identical 50\% replica kill (CH-H2 PASS), and a one-minute freeze
         costs \jcac{} \emph{less} than a frozen HPA --- a proactively-planned
-        held configuration ages better than a reactively-lagged one. What
-        remains deferred is the \emph{live} analogue (planner crash mid-burst,
-        apiserver throttling on the kind cluster), pre-registered and
-        runbook-ready (\evfile{docs/WAVE3\_LIVE\_RUNBOOK.md}).
+        held configuration ages better than a reactively-lagged one. Live, one
+        sitting injected a planner crash and a 60\,s API-server throttle into
+        the \jcac{} arm under load, and violation stayed at zero (LC-H1 PASS,
+        \evfile{RESULTS\_LIVE\_CHAOS\_P99.md}). Its planner had never made a
+        plan, so the hypothesis could not have failed
+        (\evfile{ERRATUM\_ZERO\_DEMAND\_PLANNER.md}): the data plane serves
+        through both faults, and a live test of the fallback itself has not
+        been run.
   \item \textbf{The isolation result is now over-the-wire; its threat model
         stays narrow.} The membership-inference channel and its defense were
         executed against the real \texttt{cmd/ai-gateway} process over HTTP

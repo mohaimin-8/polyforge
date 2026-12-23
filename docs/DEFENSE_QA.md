@@ -59,6 +59,14 @@ decisions where the bound applies).
   missed the testbed's SLO attainment by a median 29.8% against a 25% target,
   while ranking the cells well (rho 0.89, `VALIDATION_V2.md`). Simulated results
   are statements about the plant.
+- **"Did the planner see the real demand in your live runs?"** Not fully, and the
+  thesis says so. In the first sitting and in the live fault test it read zero. In
+  the later runs of programme 1 it read each tenant's web traffic divided by the
+  number of control-plane pods, 17 to 22 times low on a 16-pod cluster; the AI
+  traffic of the GPU runs was read correctly (`RESULTS_MASTER.md`, finding of
+  2026-09-28). No verdict was re-scored and the effect on them is not measured.
+  The shipped chart now counts requests in the shared store. Programme 2's testbed
+  counts arrivals directly and never had the defect.
 - **"You registered WP14 and H8 late."** Yes, and both deviation logs say so. The
   round, the seeds and the analysis were fixed by a public commit 24 hours
   before the randomness existed; the registry entry only comes after it.
@@ -67,16 +75,20 @@ decisions where the bound applies).
 
 | # | what is right now |
 |---|---|
-| 1, 14, 20 | The ordinal check was a wiring check: its planner read zero demand for every tenant, so it ranks nothing (`ERRATUM_ZERO_DEMAND_PLANNER.md`). |
-| 5 | Parity at that cost holds only against the comparators as published. Against re-tuned HPA the controller trades 19.3% lower cost for 60.1% higher violation (RT-H1). |
+| 1, 2, 14, 20, 21 | The first live sitting was a wiring check: its planner read zero demand for every tenant, so it ranks nothing and does not show a working control loop. 10 of its 12 runs were valid (`ERRATUM_ZERO_DEMAND_PLANNER.md`). |
+| 5, 27 | Parity at that cost holds only against the comparators as published. Against re-tuned HPA the controller trades 19.3% lower cost for 60.1% higher violation (RT-H1). |
 | 6, 29 | The fairness lead is over FIRM and the VTC-style arm as published only. Corrected per-layer stacks mostly score higher on Jain. |
 | 8, 15 | The GPU tier ratio is 1:1.475:1.518; the first figure measured CPU offload. "Still wins" in #15 is against the published comparators. |
 | 10 | At first, not well enough, and it was the project's largest error: see the first question above. |
+| 11, 19 | Live p99 and the live faults have run since, once. The planner in that sitting had never made a plan, so its fault test could not have failed (`RESULTS_LIVE_CHAOS_P99.md`, `ERRATUM_ZERO_DEMAND_PLANNER.md`). |
+| 12, 13, 15, 16, 19, 22, 24, 25, 29 | Every composite-J win over HPA, KEDA or FIRM in these answers was scored against the comparators as published, and is withdrawn with the cost percentages. On the audited BurstGPT windows the controller beats only a static equal share (TA-H1 to TA-H4). |
+| 13, 22, 26 | The concurrency scaler and the learned controllers carried the same eviction charge and were never re-run without it. Taking the charge off the learned policy's whole bill, with its decisions unchanged, still leaves it at $4.23 or more against $2.37: the direction probably holds, the size does not. |
 | 16 | The 27.5% lead over HPA came from the comparators' defects, not from the cache curve. |
 | 17 | Two protocols were committed after their first runs, by 37 and 4 minutes, both disclosed; five later ones were pushed only after their runs. |
-| 21 | It has run since, on one rented GPU host: the published controller lost to its own tier-only ablation (WL-H1), and a corrected one beat the three valid arms, in-sample, with two replications. |
-| 22, 29 | Besides the cost percentage, the composite-J wins are withdrawn too. |
-| 25 | Proposition 1 is false for the two-sweep solver (23 of 1,830 cycles left a tenant a better move) and holds for the convergent one (`THEORY_V2.md`, correction). |
+| 21 | It has run since, on one rented GPU host: the published controller lost to its own tier-only ablation (WL-H1), and a corrected one beat the three valid arms, in-sample, with two replications. Point (b) compares with a stack whose tier rule ignored price; joint against separate search is worth 1.6% of J (JN-C1). |
+| 24 | With corrected comparators the model's form does matter. Planning on the published forms, the controller beat fair KEDA on one of five altered plants, showed no difference from fair HPA on four, and was worse than it on the plant fitted to live data (`RESULTS_STRUCTURAL_MISMATCH.md`). |
+| 25, 26 | Proposition 1 is false for the two-sweep solver (23 of 1,830 cycles left a tenant a better move) and holds for the convergent one (`THEORY_V2.md`, correction). |
+| 28 | The eight-tenant floor has been computed since (0.126189), and the extension failed: HPA and KEDA both measure below it (S3, `RESULTS_SEPARATION_MT_V3.md`). The "measured" column is against the comparators as published. |
 
 ## 1. "Your headline numbers come from your own simulator."
 
@@ -104,6 +116,8 @@ What is *not* claimed: absolute dollar or latency numbers transferring to
 any production fleet.
 
 ## 2. "The live figure only exercises replica control."
+
+*Superseded in part: see "Read this first" at the top.*
 
 Correct, and disclosed proactively: the live replay data plane burns fixed
 CPU per request kind, so the cache-size and model-tier knobs are inert
@@ -243,10 +257,13 @@ fails (`RESULTS_V2.md` §iso-cost).
 A deliberate, documented deviation (`eval/README.md`): the sim's latency
 estimator is a queueing approximation whose tail beyond p95 is not
 credible, and pretending otherwise would be false precision. The live
-path measures real wall-time latency and can report any percentile; p99
-live restatement is listed as future work, not silently substituted.
+path measures real wall-time latency and can report any percentile. One
+sitting has recorded it since: bursty CRUD at p95 2.98 ms and p99 8.01 ms
+(`RESULTS_LIVE_CHAOS_P99.md`). No simulated table is restated with it.
 
 ## 12. "One demand trace, one prompt dataset — does anything generalize?"
+
+*Superseded in part: see "Read this first" at the top.*
 
 The claims are scoped to the traces named: BurstGPT (10.6M requests,
 335 days) for demand, LMSYS-Chat-1M for prompts. One honest
@@ -270,17 +287,19 @@ ranking* was replayed on the Azure trace itself — 72 non-overlapping 3 h
 windows tiling all 216 h, 360 runs, round-robin pseudo-tenantization
 disclosed (within-stream pseudo-tenants are near-perfectly correlated:
 the harder packing regime). **HT-AZ PASS with disclosure**: jcac beats
-tuned HPA/KEDA/FIRM on paired J at p ≤ 5.3e-22 with d_z −1.64…−1.85 and
-cost −42% per window, carrying the same disclosed attainment-for-cost
+HPA, KEDA and FIRM, as published, on paired J at p ≤ 5.3e-22 with d_z
+−1.64…−1.85 and cost −42% per window, carrying the same disclosed attainment-for-cost
 trade as BurstGPT (violation +0.019 vs HPA/KEDA, p=1.8e-05). The Holt
 secondary replicates (`jcac_v2` − `jcac` J −0.013, p=0.0039), and the
 margin is larger on code-dominant windows. Two independent real traces
 now show the same ranking with the same disclosed trade; per ground
 rules the samples are never pooled.
 
-**Adjudicated (sessions 37–38, see #29):** the −42% and the BurstGPT −70% are withdrawn as like-for-like cost claims — at eviction parity Azure is −7.1% (TP-H1a/b PASS) and BurstGPT fails its rank test (TP-H1a FAIL); at budget parity both fail (BP-H1a/b). The *J* ranking and the forecasting boundary in this answer stand; the cost percentages do not.
+**Adjudicated (sessions 37–38, see #29):** the −42% and the BurstGPT −70% are withdrawn as like-for-like cost claims — at eviction parity Azure is −7.1% (TP-H1a/b PASS) and BurstGPT fails its rank test (TP-H1a FAIL); at budget parity both fail (BP-H1a/b). The forecasting boundary in this answer stands. The cost percentages do not, and neither does the lead on J, which was scored against the comparators as published. On the audited BurstGPT windows no difference from HPA, KEDA or the tuned layered stack is shown (TA-H1 to TA-H3), and on Azure fair HPA and KEDA score a mean J of 0.430 and 0.429 against the controller's 0.445 (descriptive, `RESULTS_TRACE_PARITY.md`).
 
 ## 13. "Eight tenants is not multi-tenancy at scale."
+
+*Superseded in part: see "Read this first" at the top.*
 
 Eight tenants per cluster is the factor under study (composition, not
 population — `eval/harness/workloads.py`). The scaling bound is
@@ -316,15 +335,17 @@ assignment remains the adversarial worst case, named as future work.
 `PREREG_TENANT_SCALE.md` → `RESULTS_TENANT_SCALE.md`):** the full matrix
 J at 32 and 64 tenants, per-tenant world byte-identical to the 8-tenant
 mixes, cluster caps scaled linearly. **TS-H1a PASS at 32 tenants** —
-jcac_anchored beats tuned hpa/keda/concurrency on J, |d_z| 1.02–1.22,
-p ≤ 2.2e-4. At 64 tenants hpa and concurrency PASS (d_z ≈ −1.3); keda
+jcac_anchored beats hpa, keda and concurrency, all as published, on J,
+|d_z| 1.02–1.22, p ≤ 2.2e-4. At 64 tenants hpa and concurrency PASS (d_z ≈ −1.3); keda
 misses the frozen p<0.01 conjunction bar at p=0.0102 with d_z=−1.02, so
 **TS-H1b is an honest FAIL, reported as direction-consistent** (the
 prereg's declared underpowered case; nulls ledger). The descriptive
 trend is the answer to this question: the J margin *grows* with
-portfolio width (vs HPA: d_z −0.96 at 8 → −1.19 at 32 → −1.32 at 64) —
-the advantage is not an 8-tenant artifact — and portfolio fairness holds
-(jcac Jain 0.994 / 0.9999 at 32/64).
+portfolio width (vs HPA: d_z −0.96 at 8 → −1.19 at 32 → −1.32 at 64),
+and portfolio fairness holds (jcac Jain 0.994 / 0.9999 at 32/64). Every
+one of those arms carried the eviction charge and none has been re-run at
+width without it, so this says the published margin is not an 8-tenant
+artifact. It does not say the controller wins at scale.
 
 ## 14. "Your live ordinal check disagreed with the simulator."
 
@@ -335,18 +356,19 @@ frozen at f0157cd before any live number existed): the J winner flips in
 both cells. The content of the disagreement matters: live, the two arms
 land at *parity* on every metric — J separations of 0.002 with overlapping
 rep ranges, violations zero for both arms in both cells — while the sim
-separates them decisively. Two mechanisms, one disclosed pre-run, one newly
-measured: (1) in `ai_cacheable` the sim's jcac win flows through the cache
+separates them decisively. The first explanation is the erratum: this arm's
+planner read zero demand, so it held its starting configuration, and an arm
+that never moves cannot show a benefit from planning. Two further
+differences, named before that was known, would remain: (1) in `ai_cacheable` the sim's jcac win flows through the cache
 economy, and the live cache knob is inert by construction — the frozen
 caption's disclosure made concrete; (2) in `crud_bursty` the sim's HPA
 concedes 0.0417 violation where real HPA at this amplitude never violates —
 the sim overestimates reactive lateness in this cell, a model datum that
-had *favored* jcac in-sim and is now on the record. What the live campaign
-does establish: the full jcac loop runs live under a mechanical actuation
-gate, capacity parity held, and no thesis claim rested on live ranking
-reproduction — the claims stand on the sim and real-data-replay substrates,
-scoped as such throughout. The named closure is a live substrate with real
-cache and tier levers.
+had *favored* jcac in-sim and is now on the record. What the sitting does
+establish is wiring: the operator applied every policy on a cluster before
+load, behind a mechanical gate, and capacity parity held. No thesis claim
+rested on live ranking reproduction. The closure named here, a live
+substrate with real cache and tier levers, has run since (#21).
 
 ## 15. "You never tested cost sensitivity to the tier-price ratios."
 
@@ -446,23 +468,28 @@ two. True per-tenant SaaS series remain unavailable and that limit stands.
 
 ## 19. "Where is the chaos testing? And was the security attack real?"
 
-Both boundaries are now addressed — one measured in sim, both live halves
-pre-registered with the desk work landed. Failure injection: the sim chaos
+*Superseded in part: see "Read this first" at the top.*
+
+Both boundaries are addressed: failures in simulation and once on a cluster,
+the attack over the wire. Failure injection: the sim chaos
 campaign ran (`PREREG_CHAOS_SIM.md` at d34a9ce, `RESULTS_CHAOS_SIM.md`,
 540/540) — planner-outage and replica-kill injected into the scoring engine,
 controllers blind. A dead planner for one minute still beats a *healthy* HPA
-(CH-H1 PASS, dz −1.69); under an identical 50% replica kill jcac keeps its J
+as published (CH-H1 PASS, dz −1.69); under an identical 50% replica kill jcac keeps its J
 win (CH-H2 PASS, dz −1.79); recovery lands within 2–5 steps. The result that
 turns the objection around: a one-minute control freeze costs jcac less
 (ΔJ +0.0063) than it costs a frozen HPA (ΔJ +0.0109, p 3.8e-7) — a
 proactively-planned held configuration ages better than a reactively-lagged
 one, so the central-planner "single point of failure" is, at this fault
-scale, the *more* graceful failure. The **live** chaos half (planner crash
-mid-burst and apiserver throttling on the kind cluster) is pre-registered
-(`PREREG_LIVE_CHAOS_P99.md`, deferred to a Codespace session), and it also
-closes the p99 question (#11): the export now emits live p99 alongside p95
-(desk-landed, unit-tested), kept out of the sim tables because the sim is a
-p95 estimator by construction. Security: the attack is no longer only a
+scale, the *more* graceful failure. The **live** half ran once
+(`PREREG_LIVE_CHAOS_P99.md` → `RESULTS_LIVE_CHAOS_P99.md`): a planner crash
+and a 60 s API-server throttle under load, with zero violation through both
+(LC-H1 PASS). It proves less than it sounds. The planner in that sitting had
+never made a plan, so the test could not have failed
+(`ERRATUM_ZERO_DEMAND_PLANNER.md`): it shows the data plane serving through
+the faults, and a live test of the fallback itself has not been run. The same
+sitting recorded live p99 (#11), kept out of the sim tables because the sim
+is a p95 estimator by construction. Security: the attack is no longer only a
 sim-timing reading — it was **executed against the real `cmd/ai-gateway`
 process** over HTTP (`PREREG_WIRE_ATTACK.md` + its pre-run amendment,
 `RESULTS_WIRE_ATTACK.md`). The load-bearing defense hypothesis holds on the
@@ -476,11 +503,7 @@ substrate is the gateway *process* over loopback (real HTTP, real cache, real
 timing, but no WAN RTT jitter — which would only *weaken* the shared-posture
 number, never the defense), and the deployed offline embedder is lexical, so
 the threat measured is exact-prompt membership (the conservative, embedder-
-agnostic form). What stays deferred to a Codespace campaign: the live chaos
-run itself (fault injection wired into the kind harness) and a live p99
-*number* (the export is landed and unit-tested; persisting it through the
-harness is the remaining plumbing). Membership inference remains the only
-threat class studied.
+agnostic form). Membership inference remains the only threat class studied.
 
 ---
 
@@ -536,12 +559,12 @@ Correct on the fact, and it is the honest number-one open item; the answer is
 to be precise about what *is* and *is not* established, and to name the exact
 experiment that would close it.
 
-**Established live** (Phase 7, session 19): the full jcac control loop runs
-end-to-end on a real kind cluster under a mechanical actuation gate, capacity
-parity held, zero degradation — but on the *replica axis only*, because the
-kind data plane burns fixed CPU per request so the cache and tier levers are
-inert there. "The loop runs live" is proven; "the joint optimisation's benefit
-reproduces live" is not.
+**Established live** (Phase 7, session 19): the wiring only. The operator
+applied every policy on a real kind cluster behind a mechanical actuation
+gate, capacity parity held and nothing degraded, on the *replica axis only*,
+because the kind data plane burns fixed CPU per request so the cache and tier
+levers are inert there. The planner read zero demand in that sitting, so it
+shows neither a working control loop nor a benefit from joint optimisation.
 
 Three things bound the gap without closing it: (a) each knob's realism is
 carried separately on a real substrate — the cache knob by the LMSYS hit-rate
@@ -646,6 +669,8 @@ the "only half true" asymmetry conceded in §16.*
 
 ## 24. "Your sensitivity program varied the simulator's *parameters* — prices, curves, weights — but never its *functional forms*. The forms are where a model flatters its author."
 
+*Superseded in part: see "Read this first" at the top.*
+
 Correct until session 24, and now measured. Three pre-registered
 structural-form reruns of the full 1,800-run headline matrix (protocols
 pushed at `7519958` before any run; same pairing, alpha, and no-retuning
@@ -684,9 +709,10 @@ rules as the Wave 2 economy reruns):
    (gptcache violation 0.049 → 0.133) — the mechanism expectation
    declared in the prereg before the run.
 
-The honest summary: the forms were varied, the rankings survived, and
-every direction-of-error is now stated with a measurement attached rather
-than a one-sided sentence.
+The honest summary: the forms were varied, the ranking against the
+comparators as published held, and every direction-of-error is now stated
+with a measurement attached rather than a one-sided sentence. Against
+corrected comparators it does not hold (the table at the top).
 
 **Do not say:** "the simulator was validated." Three named forms were
 stress-tested; others (demand is still deterministic within an interval,
@@ -732,6 +758,8 @@ frozen before the result was known — and the fixed controller is the one
 the thesis now quotes.
 
 ## 26. "You hand-designed an MPC. It is 2026 — why not just *learn* the joint policy? Isn't the optimizer unnecessary engineering?"
+
+*Superseded in part: see "Read this first" at the top.*
 
 **Answer: we measured it, pre-registered, and the hand-designed controller
 wins — at zero training cost.** Until session 29 this was the sharpest
@@ -784,6 +812,8 @@ loss is economic, not a failure to control.
 
 ## 27. "You bolted a risk knob on to fix your SLO weakness, ran it twice, and still can't say you beat HPA on attainment. Isn't that the same null with extra steps?"
 
+*Superseded in part: see "Read this first" at the top.*
+
 **Answer: no — the two campaigns measured different things, and the second
 one is why we now understand the first.** `PREREG_RISK_MPC` (campaign 19)
 planned against a quantile of the controller's own forecast residuals. Both
@@ -817,9 +847,9 @@ for demand that arrives, not demand you provisioned against. As measured over
   configuration, and campaign 20 is evidence **for** our default, not for the
   new feature.
 
-The contribution is not "we finally beat HPA on SLO" — we did not, and the
-standing claim is unchanged: **parity on violation at roughly a third the
-spend.** The contribution is that a named limitation ("the win is conditional
+The contribution is not "we finally beat HPA on SLO" — we did not. The claim
+that stood then, violation parity at a third less spend, held against the
+comparators as published and is superseded (RT-H1). The contribution is that a named limitation ("the win is conditional
 on operator SLO-tolerance") is now an **explicit dial with a measured price
 curve**, plus a mechanism-level bound on where the dial stops working: a
 24-cell probe shows the knob buys attainment **only where a capacity lever
@@ -834,6 +864,8 @@ mechanism we measured and then declined to adopt because our own objective
 says it is not worth its price.
 
 ## 28. "You set out to prove a formal SLO guarantee for your controller. You ended up proving your own theorem was empty. What is actually left?"
+
+*Superseded in part: see "Read this first" at the top.*
 
 **Say this plainly, because the honest version is stronger than the one we
 planned.** The programme was a terminal invariant set plus a
@@ -875,7 +907,7 @@ measured numbers averaged over twelve produced an apparent sign agreement
 across all three burst classes; redone per cell at matched violation, one class
 flips. The current standing:
 
-| matched cell (`uniform` mix) | derived | measured |
+| matched cell (`uniform` mix) | derived | measured, comparators as published |
 |---|---|---|
 | medium / `spike_agentic` vs hpa | +43.4% | +53.1% |
 | large / `flash_ai` vs firm | +42.5% | +79.1% |
@@ -899,8 +931,8 @@ guarantee we set out to prove does not exist on this plant and we established
 that rather than assuming it; what exists instead is a computable,
 brute-force-verified cost separation whose mechanism we tested by removing it;
 and its correspondence to the measured record is one-operating-point structural
-corroboration in a single-tenant model, with the multi-tenant extension named
-as the open item.
+corroboration in a single-tenant model. The multi-tenant extension was tested
+afterwards and failed (S3).
 
 ## 29. "You withdrew your own −70% headline (see #22). What is left of the cost claim?"
 

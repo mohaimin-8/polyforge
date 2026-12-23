@@ -112,6 +112,50 @@ def test_the_committed_report_is_what_a_fresh_build_produces():
      "The composite-J wins, the fairness wins, the forecasting boundary and the"),
     ("fairness lead stated without its scope",
      "- **VTC-replica baseline (OSDI '24 re-implementation) beaten on its own turf:** tuned"),
+    # 2026-12-23: older Q&A answers (12, 13, 19, 24, 27) that nothing had marked.
+    ("composite J: beats every tuned baseline, in every campaign",
+     "tuned HPA/KEDA/FIRM on paired J at p ≤ 5.3e-22 with d_z −1.64…−1.85 and"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     "jcac_anchored beats tuned hpa/keda/concurrency on J, |d_z| 1.02–1.22,"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     "both fail (BP-H1a/b). The *J* ranking and the forecasting boundary in this answer stand;"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     "controllers blind. A dead planner for one minute still beats a *healthy* HPA"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     r"        dead planner for one minute still beats a \emph{healthy}"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     "The honest summary: the forms were varied, the rankings survived, and"),
+    ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",
+     "standing claim is unchanged: **parity on violation at roughly a third the"),
+    # 2026-12-23: chapters 6 and 8 and the Q&A, against ERRATUM_ZERO_DEMAND_PLANNER.md.
+    ("the first live sitting read as a running planner",
+     r"full mirrored slice completed with \textbf{12/12 valid runs} (\{jcac, hpa\}"),
+    ("the first live sitting read as a running planner",
+     r"What the live campaign establishes: the full \jcac{} loop runs live"),
+    ("the first live sitting read as a running planner",
+     "does establish: the full jcac loop runs live under a mechanical actuation"),
+    ("the first live sitting read as a running planner",
+     'inert there. "The loop runs live" is proven; "the joint optimisation\'s benefit'),
+    ("the first live sitting read as a running planner",
+     r"  \item \textbf{Chaos measured in simulation; live chaos still deferred.}"),
+    ("the first live sitting read as a running planner",
+     r"        percentile; p99 live restatement is future work, not silently"),
+    # 2026-12-23: the same void comparison in a figure caption, a table row and
+    # sentences the first pattern missed because they wrap or reword it.
+    ("B1': the corrected controller beats all four live arms",
+     r"  \polyforge{} (published), replica-only, cache-only, tier-only.}"),
+    ("B1': the corrected controller beats all four live arms",
+     r"Figure~\ref{fig:calibrated-plane}): the corrected controller beats every one"),
+    ("B1': the corrected controller beats all four live arms",
+     r"replica-only             & 26.7047 & $-26.4397$ & $-99.0\%$ & $[-1.0781, -0.6507]$ & yes \\"),
+    ("B1': the corrected controller beats all four live arms",
+     r"  zero is a win. Won against the published controller, replica-only,"),
+    ("B1': the corrected controller beats all four live arms",
+     "controller then beat every arm at iso-fairness with intervals that survive"),
+    ("B1': the corrected controller beats all four live arms",
+     "   the corrected controller beats every arm in joint_stress with paired-bootstrap"),
+    ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",
+     "  −0.0028 p=0.38). The standing result is unchanged: **violation parity at"),
 ])
 def test_each_claim_pattern_finds_the_sentence_it_exists_for(label, sample):
     mod = _mod()
@@ -150,6 +194,27 @@ def test_the_fairness_pattern_ignores_the_bounded_statement():
     for sample in ("LMSYS-Chat-1M prompts with measured hit precision; a higher Jain's index than",
                    "- **\"Is your controller fairer?\"** Than FIRM and a VTC-style divider as",
                    r"\emph{Fairness.} The lead on Jain's index over FIRM and a VTC-style divider, both"):
+        assert not re.search(pattern, sample), sample
+
+
+def test_the_live_arms_pattern_ignores_the_three_valid_arms():
+    mod = _mod()
+    pattern = next(p for lbl, p, _, _ in mod.CONTRADICTED
+                   if lbl == "B1': the corrected controller beats all four live arms")
+    for sample in ("FAIL); the corrected controller beats the three valid arms at",
+                   r"  \polyforge{} (published), cache-only and tier-only. The replica-only row is",
+                   r"replica-only (void)      & 26.7047 & --- & --- & --- & void \\"):
+        assert not re.search(pattern, sample), sample
+
+
+def test_the_live_sitting_pattern_ignores_the_later_live_runs():
+    # The three-knob plane and the soak ran after the fix; saying so is no drift.
+    mod = _mod()
+    pattern = next(p for lbl, p, _, _ in mod.CONTRADICTED
+                   if lbl == "the first live sitting read as a running planner")
+    for sample in ("- **Live cluster.** The full three-knob loop has run live on a rented L40S host:",
+                   r"  \item \textbf{All three knobs have run live on one host only.} On the kind",
+                   "The demand window was fixed first, and the loop has run live since (B1, B1')."):
         assert not re.search(pattern, sample), sample
 
 

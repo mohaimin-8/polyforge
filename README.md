@@ -445,7 +445,11 @@ that each campaign ran after its protocol (two did not, and are disclosed).
   B1″ (WL-H6/H7 FAIL). The cache and tier knobs are shown to actuate live
   (WL-H2 PASS in every run). A 24 h CRUD-plane soak completed with 25,806,353
   requests, zero dropped and zero restarts. The first live check (Phase 7) ran
-  with a planner that read zero demand (`ERRATUM_ZERO_DEMAND_PLANNER.md`). A
+  with a planner that read zero demand (`ERRATUM_ZERO_DEMAND_PLANNER.md`). In the
+  runs after it, the planner read each tenant's web traffic divided by the number
+  of control-plane pods, 17–22 times low on 16 pods; the effect on the verdicts is
+  not measured (`RESULTS_MASTER.md`, finding of 2026-09-28), and the shipped chart
+  now counts requests in the shared store. A
   five-seed live replication was pre-registered but not run (unfunded).
 - **Latency granularity.** Request-level p95, not token-level TTFT/TPOT:
   continuous-batching dynamics belong to the llm-d/AIBrix-class actuation

@@ -678,12 +678,11 @@ path, while the deliberately shared posture leaks perfectly on loopback
 
 Ground rule: absolutes are never compared across substrates; the live
 experiment asks only whether the simulator's \emph{ranking} reproduces under
-a real scheduler, real HPA, and real load on a kind cluster. The campaign
-ran end to end: the \jcac{} arm's first live execution passed its smoke on
-the first attempt (1/1 valid, actuation gate passed before load), and the
-full mirrored slice completed with \textbf{12/12 valid runs} (\{jcac, hpa\}
-$\times$ \{crud\_bursty, ai\_cacheable\} $\times$ 3 reps), analyzed by the
-protocol frozen before any live number existed
+a real scheduler, real HPA, and real load on a kind cluster. The mirrored
+slice was 12 runs (\{jcac, hpa\} $\times$ \{crud\_bursty, ai\_cacheable\}
+$\times$ 3 reps), 10 of them valid by the run table; a gate checked before each
+\jcac{} run's load that the operator had applied every policy. The slice was
+analyzed by the protocol frozen before any live number existed
 (\evfile{phase7\_ordinal.py} $\to$ \evfile{PHASE7\_ORDINAL.md}).
 
 \begin{table}[htbp]
@@ -713,14 +712,17 @@ the replica-control projection of the joint controller. The cache knob's
 realism is carried by the LMSYS protocol (SEMANTIC\_CACHE.md,
 CACHE\_PRECISION.md), the tier knob's by the GPU tier bench
 (TIER\_BENCH.md). [Caption frozen verbatim in PHASE7\_JCAC\_PLAN.md before
-the run.]}
+the run.] Read it with the erratum in the text: the planner saw zero demand, so
+the live \jcac{} rows are the controller's starting configuration, and the one
+for \texttt{crud\_bursty} is a single valid run.}
 \label{tab:ordinal}
 \end{table}
 
 \textbf{Erratum: this sitting is a wiring check, not a ranking.} Its planner
 read zero demand for every tenant (the demand window was never populated
-before 2026-08-08), so the \jcac{} arm held its initial configuration and 10
-of 12 runs were valid (\evfile{ERRATUM\_ZERO\_DEMAND\_PLANNER.md}). As
+before 2026-08-08), so the \jcac{} arm held its initial configuration
+throughout; both invalid runs are \jcac{} runs on \texttt{crud\_bursty}
+(\evfile{ERRATUM\_ZERO\_DEMAND\_PLANNER.md}). As
 scored at the time, the primary reading was a disagreement: the $J$ winner
 flips in both cells (Table~\ref{tab:ordinal}). The descriptive detail the
 protocol permits: live, the two arms land at \emph{parity} on every metric
@@ -730,24 +732,22 @@ decisively. The protocol forbids significance claims on three reps in
 either direction; the recorded verdict is DISAGREE, and it stands as scored,
 but it is no longer read as a ranking (see the erratum above).
 
-Two mechanisms account for it, one disclosed in advance and one newly
-measured. In \texttt{ai\_cacheable}, the simulator's \jcac{} win flows
-through the cache economy, and the live cache knob is inert by construction
---- the frozen caption's disclosure is the operative explanation: the lever
-behind the sim's separation does not exist on this substrate. In
-\texttt{crud\_bursty}, the simulator's HPA concedes $0.0417$ violation
-under the burst while real HPA at this amplitude, under the small-cluster
-capacity cap, never violates: the simulator overestimates reactive-scaler
-lateness in this cell --- an honest model datum, recorded as such, and a
-direction that \emph{favored} \jcac{} in-simulator.
+The erratum alone explains the parity: an arm that never moves cannot show a
+benefit from planning. Two further differences would remain with a working
+planner. In \texttt{ai\_cacheable}, the simulator's \jcac{} win flows through
+the cache economy, and the live cache knob is inert by construction, as the
+frozen caption discloses: the lever behind the sim's separation does not exist
+on this substrate. In \texttt{crud\_bursty}, the simulator's HPA concedes
+$0.0417$ violation under the burst while real HPA at this amplitude, under the
+small-cluster capacity cap, never violates: the simulator overestimates
+reactive-scaler lateness in this cell, a direction that \emph{favored} \jcac{}
+in-simulator.
 
-What the live campaign establishes: the full \jcac{} loop runs live
-(features $\to$ planner $\to$ operator actuation, mechanically gated),
-capacity parity held, and neither arm degrades live. What it does not
-establish: reproduction of the simulator's ranking on the replica-only
-projection at this amplitude. That result is published per the frozen
-protocol, and it is the single strongest argument for the three-knob live
-substrate named in future work (Section~\ref{ch:conclusion}).
+What the sitting establishes is wiring. The planner service and the operator
+ran on a cluster, every policy was applied before load, capacity parity held,
+and neither arm degraded. It establishes no ranking, and it does not show that
+demand reached the planner or that the controller's decisions work on a
+cluster. The campaigns below ran after the demand window was fixed.
 
 \subsection{Beyond the ordinal check: a 24-hour soak, node spread, and a
 real trace driving the cluster}
@@ -787,7 +787,8 @@ compares absolutes across substrates.
 \subsection{The three-knob live plane on a rented GPU host: B1, B1$'$, B1$''$}
 \label{sec:eval-live-plane}
 
-That substrate was subsequently rented: one L40S host (8 vCPU, 62 GiB) with
+The next campaigns needed a substrate on which every knob acts. One L40S host
+(8 vCPU, 62 GiB) was rented, with
 a real inference tier behind the gateway, so that all three knobs are live
 and every arm is scored on the same four cells (\texttt{ai\_cacheable},
 \texttt{tier\_mixed}, \texttt{crud\_bursty}, \texttt{joint\_stress}) under
@@ -825,9 +826,10 @@ beside the win, that the corrected controller oscillates its replica count
 \evfile{CHURN\_WAVE4\_CALIBRATED.md}). With its plant fitted to this live
 evidence under a rule frozen beforehand, the simulator's cost winner then
 matches the live one in 3 of 4 cells, against 1 of 4 for the published
-plant (\textbf{WL-H3$'$ PASS}, \evfile{RESULTS\_WAVE4\_SIM\_TRANSFER.md})
---- the ordinal disagreement of the earlier live campaigns was a plant
-calibration gap, not a ranking the simulator cannot express.
+plant (\textbf{WL-H3$'$ PASS}, \evfile{RESULTS\_WAVE4\_SIM\_TRANSFER.md}):
+on this host the simulator can express the live ranking once its plant is
+fitted. The ordinal check of Section~\ref{sec:eval-live} says nothing either
+way, because its planner never acted.
 
 \textbf{B1$''$} (\evfile{PREREG\_WAVE4\_DWELL.md} $\to$
 \evfile{RESULTS\_WAVE4\_DWELL.md}; Figure~\ref{fig:dwell-plane}) tested the
@@ -838,6 +840,20 @@ calibrated arm's (\textbf{WL-H7 FAIL}; it still beats tier-only by
 $-31.4\%$). The oscillation is a slow swing, not chatter, so the next
 damper must act on the plant-estimate feedback rather than on move
 reversals --- not built, and not pre-registered.
+
+\textbf{A demand defect found afterwards.} In the live campaigns that followed
+the ordinal check (the soak, the node spread, the trace replay, B1, B1$'$ and
+B1$''$) the planner read web demand too low. Each control-plane pod stamped
+telemetry with its own request rate, and the operator averaged the stamps, so
+behind $N$ load-balanced pods the planner saw about $1/N$ of a tenant's CRUD
+rate: 17 to 22 times too little when measured on a 16-pod cluster. The AI rate
+on the GPU host comes from a single-replica gateway and is exact. In B1$'$ and
+B1$''$ the pod count was the planner's own decision, so its demand signal fell
+as it scaled up, which may contribute to the oscillation above. No verdict was
+re-scored, and the effect on them is not measured
+(\evfile{RESULTS\_MASTER.md}, finding of 2026-09-28). The shipped chart now
+counts requests in the shared store instead. The testbed of
+Section~\ref{p2:sec:testbed} counts arrivals directly and never had the defect.
 
 \begin{figure}[htbp]
   \centering
@@ -851,7 +867,9 @@ reversals --- not built, and not pre-registered.
   paired by position within the load window, as a percentage of that arm's
   mean bucket cost, with the 95\% paired-bootstrap CI (10,000 resamples,
   seed 20260915); a CI entirely left of zero is a win. Won against
-  \polyforge{} (published), replica-only, cache-only, tier-only.}
+  \polyforge{} (published), cache-only and tier-only. The replica-only row is
+  void: that arm ran misconfigured
+  (\evfile{ERRATUM\_WAVE4\_REPLICA\_ONLY.md}).}
   \label{fig:calibrated-plane}
 \end{figure}
 
@@ -922,7 +940,7 @@ Cache quality & precision-vs-$\tau$ shape $+$ strata & ``69\% of hits are
 wrong'' (ignores the stochasticity ceiling) \\
 Security & AUC 0.88 $\to$ 0.50 at 24\% latency, 76\% hits kept (sim);
 AUC 0.502 over the wire (WA-H1 PASS) & --- \\
-Live validation, replica-only & both arms verified end-to-end; the ordinal
+Live validation, replica-only & both arms actuate on a cluster; the ordinal
 check is a wiring check (erratum: its planner read zero demand); 24\,h soak valid (SK-H4 PASS, 25.8M
 requests, 0 dropped) with SK-H1/SK-H3 FAIL; load spreads across nodes
 (MN-H1 PASS); live cost ordering matches sim on a real trace (TL-H1 PASS)

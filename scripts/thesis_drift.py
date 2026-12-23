@@ -69,6 +69,8 @@ PUBLIC_PAGES = (
     REPO_ROOT / "docs" / "INDEX.md",
     REPO_ROOT / "docs" / "RELATED_WORK.md",
     REPO_ROOT / "docs" / "RELEASE_CHECKLIST.md",
+    # Hand-written, and the page INDEX.md sends a reader to for "which number to cite".
+    ANALYSIS / "RESULTS_MASTER.md",
 )
 
 # The claims the adjudications withdrew or bounded, as the tex spells them.
@@ -121,7 +123,10 @@ CONTRADICTED = [
      "(RESULTS.md computes the front since the 2026-09-26 audit).",
      "RESULTS.md"),
     ("composite J: beats every tuned baseline, in every campaign",
-     r"beats every tuned|vs\.?\\?\s*every tuned baseline|\$J\$ in every campaign",
+     r"beats every tuned|vs\.?\\?\s*every tuned baseline|\$J\$ in every campaign|"
+     # 2026-12-23: how the older Q&A answers said it
+     r"(?i:hpa/keda/(?:firm|concurrency)) on (?:paired )?J\b|\*J\* ranking and|"
+     r"beats a (?:\*|\\emph\{)healthy|the rankings survived",
      "withdrawn: those campaigns scored the published comparators (LRU charge, "
      "pinned 128 MB cache, edge-of-grid tuning). Against fair comparators on "
      "fresh shared seeds J ties HPA (FJ-H1 FAIL, ΔJ −0.0037 = −0.9%) and beats "
@@ -133,7 +138,9 @@ CONTRADICTED = [
      "(until 2026-10-22 this row recommended citing it).",
      "RESULTS_FAIR_J.md, RESULTS_RETUNED.md, RESULTS_JOINTNESS.md, RESULTS_HELDOUT.md"),
     ("B1': the corrected controller beats all four live arms",
-     r"beats (every one of the|all) four (comparators|arms)",
+     r"beats (every one of the|all) four (comparators|arms)|controller beats every (?:one|arm)\b|"
+     r"every arm at (?:equal|iso)|replica-only, cache-only|Won against .*replica-only|"
+     r"^replica-only\s*&.*\byes\b",
      "three valid arms, not four: the replica-only arm ran with one tenant "
      "pinned to the large tier, so that comparison is void. The corrected "
      "controller beat tier-only (−17.7%), the published controller (−20.5%) and "
@@ -196,10 +203,18 @@ CONTRADICTED = [
      "five LEVEL substrates; LEVEL2's best variant led them on two of six. "
      "Descriptive: none of these campaigns registered a test on Jain.",
      "VTC_FAIRNESS.md, RESULTS_JOINTNESS.md, RESULTS_LEVEL.md, RESULTS_LEVEL2.md"),
+    ("the first live sitting read as a running planner",
+     r"12/12 valid|12 of 12 valid|loop runs live|control loop runs|plan hold carried|"
+     r"live chaos still deferred|p99 live restatement|live\s+restatement is listed",
+     "its planner read zero demand and never made a plan, and 10 of its 12 runs were "
+     "valid: it shows the operator applying every policy on a cluster, not the loop. "
+     "The live chaos sitting ran on the same defect, so LC-H1 could not have failed; "
+     "live p99 was recorded there. Live runs after 2026-08-08 are unaffected.",
+     "ERRATUM_ZERO_DEMAND_PLANNER.md, RESULTS_LIVE_CHAOS_P99.md"),
     # --- 2026-12-23: found by re-reading the Discussion chapter, which this gate
     # had passed while its "single load-bearing claim" was the withdrawn thesis ---
     ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",
-     r"43\D{1,14}48\}?\s*\\?%",
+     r"43\D{1,14}48\}?\s*\\?%|parity on violation at roughly|violation parity at\b(?!.*published)",
      "holds only against the comparators as published. Against HPA re-tuned per "
      "cluster size the reading is a trade, 19.3% lower cost for 60.1% higher "
      "violation, and every SLO guard of that campaign failed (RT-H1).",
