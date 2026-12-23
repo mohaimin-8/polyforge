@@ -20,7 +20,10 @@ Deadline and rules: `SUBMISSION.md`.
   the tenth-round version. See "Eleventh round" in `REVIEW_RESPONSE.md`.
 - `main.tex` holds the corrections for the camera-ready version (24 Dec 2026,
   "Thirteenth round" in `REVIEW_RESPONSE.md`); the submitted text is commit
-  8788691. The PDFs named here are in the paper's zip, not in git.
+  8788691. The PDFs named here are in the paper's zip, not in git:
+  `ICEEICT2027_submission.pdf` stays the file that was submitted.
+- `CHANGES_round13.pdf` – the thirteenth round, marked against the submitted
+  version.
 - `CHANGES_round12.pdf` – the twelfth round (9 Nov 2026): the ICEEICT audit,
   marked against the eleventh-round version. This round adds results from new
   registered experiments (CS: three cache-hit curves; BM: the comparators
