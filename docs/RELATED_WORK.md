@@ -79,7 +79,9 @@ throughput vs VTC). PolyForge: Jain 0.969 vs FIRM's 0.929 (p=7e-44, d_z=0.95) on
 published matrix; the γ-ablation null under injected interference is published rather than
 hidden. The VTC-style baseline is now in the evaluation (`VTC_FAIRNESS.md`: Jain 0.9705
 for PolyForge, 0.9599 for VTC), with a caveat: inside its published tuning grid VTC's
-fair-division rule never engaged (`TUNING_EXTENDED.md`).
+fair-division rule never engaged (`TUNING_EXTENDED.md`). Neither lead extends to
+corrected HPA, KEDA and layered stacks, which mostly score higher than PolyForge on
+Jain (`RESULTS_JOINTNESS.md`, `RESULTS_LEVEL.md`).
 
 **Forecasting.** No surveyed system publishes a forecaster decomposition; SageServe
 uses forecasting but does not ablate it. PolyForge measures it twice: in-loop

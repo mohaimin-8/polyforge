@@ -133,12 +133,13 @@ statement end to end (Chapter~\ref{ch:design}):
         savings, an empirical hit-rate--capacity curve, and --- unique among
         surveyed cache papers --- measured hit \emph{precision} with its
         stochasticity ceiling (Section~\ref{sec:eval-cache}).
-  \item \textbf{Fairness at the control-plane altitude.} Beats a FIRM-style
-        baseline on Jain's index ($\dz{=}1.0$) and a VTC-style replica-level
-        transplant \emph{on Jain itself}; its $-35\%$ cost figure was taken
-        against comparators that carried the withdrawn eviction charge, so
-        only the fairness reading is claimed. The controller's own fairness
-        term is honestly nulled under injected interference
+  \item \textbf{Fairness at the control-plane altitude, with its limit.} Beats
+        a FIRM-style baseline on Jain's index ($\dz{=}1.0$) and a VTC-style
+        replica-level transplant \emph{on Jain itself}, both as published
+        (eviction charge, pinned cache). Corrected per-layer arms mostly scored
+        higher than the controller (Section~\ref{sec:level-policy}), so no lead
+        over well-tuned per-layer control is claimed. The controller's own
+        fairness term is honestly nulled under injected interference
         (Section~\ref{sec:eval-fairness}).
   \item \textbf{A defence frontier for shared semantic caches.} The timing
         side channel that leaks prompt membership from a shared semantic

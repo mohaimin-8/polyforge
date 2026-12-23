@@ -124,10 +124,11 @@ continuous-batching engine. \polyforge{}'s fairness is capacity allocation
 across tenants at the control plane, the claims are scoped to that altitude,
 and the \texttt{vtc\_replica} baseline is a replica-level transplant of
 VTC's least-service-first idea, stated as such. Beating it on Jain says
-\polyforge{} allocates capacity more evenly --- not that it
-schedules tokens more fairly. Token-level fair schedulers would run
-\emph{inside} each replica pool \polyforge{} sizes; the two are
-complementary.
+\polyforge{} allocates capacity more evenly than that baseline --- not that it
+schedules tokens more fairly, nor that it is fairer than corrected per-layer
+scalers, which mostly scored higher (Section~\ref{sec:level-policy}).
+Token-level fair schedulers would run \emph{inside} each replica pool
+\polyforge{} sizes; the two are complementary.
 
 \paragraph{Two economies in one cost model.} Replica-hours are priced as
 infrastructure (\$0.048/replica-hr; the live arm meters real

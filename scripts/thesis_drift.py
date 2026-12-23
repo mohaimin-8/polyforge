@@ -185,6 +185,17 @@ CONTRADICTED = [
      "ties (JN-B1), and with everything but the search held fixed joint control "
      "gains under 2% of J (JN-C1).",
      "RESULTS_JOINTNESS.md, RESULTS_LEVEL2.md"),
+    # --- 2026-12-23: the fairness result, read against the corrected arms -------
+    ("fairness lead stated without its scope",
+     r"own turf|[Ff]airness wins|fairness above FIRM|Won\} on Jain|Jain itself|"
+     r"two dedicated baselines|emergent\}? property of joint",
+     "holds only against FIRM and the VTC-style arm as published (eviction charge, "
+     "pinned 128 MB cache). Corrected per-layer arms mostly score higher on Jain: "
+     "the cheapest-tier stack by 0.0123 [0.0040, 0.0223] and capped KEDA by 0.0066 "
+     "[0.0003, 0.0130] on the JOINTNESS matrix, and all four per-layer arms on all "
+     "five LEVEL substrates; LEVEL2's best variant led them on two of six. "
+     "Descriptive: none of these campaigns registered a test on Jain.",
+     "VTC_FAIRNESS.md, RESULTS_JOINTNESS.md, RESULTS_LEVEL.md, RESULTS_LEVEL2.md"),
     # --- 2026-12-23: found by re-reading the Discussion chapter, which this gate
     # had passed while its "single load-bearing claim" was the withdrawn thesis ---
     ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",

@@ -10,8 +10,11 @@ could disagree, the campaign file wins.
 \textbf{Read this chapter with Chapter~\ref{ch:level}.} Unless a section says
 otherwise, its comparisons are against the comparators as published, which an
 audit later found defective in \jcac{}'s favour. Chapter~\ref{ch:level} repeats
-them against corrected ones, and where the two chapters differ,
-Chapter~\ref{ch:level} is the thesis's claim.
+those with HPA, KEDA and the layered stack against corrected arms, and where
+the two chapters differ, Chapter~\ref{ch:level} is the thesis's claim. The
+other comparators (FIRM, GPTCache, the VTC-style divider, the concurrency
+scaler and the learned controllers) carried the same eviction charge and were
+never re-run without it, so a win over one of them holds only as published.
 
 \section{Scoreboard}
 \label{sec:eval-scoreboard}
@@ -48,10 +51,12 @@ advantage is \emph{understated} (excess 0.214 vs.\ 0.429 for
 (excess $58\times$ worse than \texttt{hpa\_fair}, TP-H3a/b FAIL); lifting
 \jcac{}'s budget cap removes 79\% of that gap (BP-H2 PASS, a typical-window
 claim whose tail still breaches the margin in 22\% of windows). \\
-Fairness & \textbf{Won} on Jain (two dedicated baselines) &
-Beats FIRM on Jain ($\dz{=}1.0$); beats tuned VTC-replica on Jain itself
-(0.9705 vs.\ 0.9599); its $-35\%$ cost is against a comparator that carried the
-withdrawn eviction charge. Own $\gamma$-term honestly nulled. \\
+Fairness & \textbf{Won as published} on Jain, against two dedicated baselines;
+no lead over corrected per-layer arms &
+Beats FIRM ($\dz{=}1.0$) and tuned VTC-replica (0.9705 vs.\ 0.9599) on Jain, both
+as published; its $-35\%$ cost is against a comparator that carried the
+withdrawn eviction charge. Corrected per-layer arms mostly score higher
+(Section~\ref{sec:level-policy}). Own $\gamma$-term honestly nulled. \\
 Forecasting & \textbf{Won} (on real data) &
 Damped Holt $-26.9\%$ RMSE on real BurstGPT; the synthetic seasonal
 prediction did not transfer and is published as such; on Azure LLM 2024 the
@@ -597,7 +602,7 @@ retrieval --- oracle same-model duplicate pairs --- precision reaches only
 constraint on hit quality is response stochasticity, not the embedder or
 the threshold.
 
-\section{Fairness: two dedicated baselines beaten, one own term nulled}
+\section{Fairness: two baselines beaten as published, one own term nulled}
 \label{sec:eval-fairness}
 
 Against FIRM-style control, \polyforge{} wins Jain's index 0.9689 vs.\
@@ -609,17 +614,25 @@ dedicated fair divider loses composite $J$ ($\dz{=}{-1.12}$,
 $p=3{\times}10^{-19}$); \textbf{HV2 PASS} --- and it does not buy a fairness
 win either: \polyforge{} is \emph{more} fair on Jain itself (0.9705 vs.\
 0.9599, $p=1.5{\times}10^{-6}$) at $-35\%$ cost and $-36\%$ worst-tenant
-p95. Scope: this is capacity-allocation fairness at the control plane, not
-token-level service fairness (Section~\ref{sec:disc-fairness-altitude}).
+p95, all against the arm as published. Scope: this is capacity-allocation
+fairness at the control plane, not token-level service fairness
+(Section~\ref{sec:disc-fairness-altitude}).
+
+\emph{What this does not show.} Both baselines ran with the eviction charge and
+the 128\,MB cache, and the VTC-style arm was selected on a tuning slice where
+its fair-division rule never engaged, so its tuned setting is HPA's
+(\evfile{TUNING\_EXTENDED.md}). The lead does not extend to corrected HPA, KEDA
+and layered stacks, which mostly score higher than the controller on the same
+index (Section~\ref{sec:level-policy}).
 
 The controller's own $\gamma$-term is a published null: under injected
 noisy-neighbor interference, the $\gamma$-ablation shows no significant
 contribution even in the whale-only subgroup where the injection fires
 (\evfile{FAIRNESS\_V2.md}). The term stays in the system as a configurable
 weight; it is dropped from the claims. The honest framing that follows: the
-measured fairness wins are an \emph{emergent} property of joint capacity
-allocation, not the product of the designed fairness mechanism --- fairness
-is claimed as a measured outcome, not as a mechanism.
+measured lead over the two baselines is a by-product of how the controller
+allocates capacity, not the work of the designed fairness mechanism ---
+fairness is reported as a measured outcome, not as a mechanism.
 
 \section{Security: a timing side channel and its defense frontier}
 \label{sec:eval-security}
@@ -900,8 +913,9 @@ severity half of \texttt{hpa\_fair}'s on synthetic and Azure, with the
 BurstGPT reversal ($58\times$, TP-H3 FAIL) stated beside it & any ``beats
 HPA/KEDA on violation''; ``half the overshoot'' without the BurstGPT
 caveat; ``lifting the budget removes the overshoot'' \\
-Fairness & Jain 0.9705 vs.\ VTC 0.9599; FIRM $\dz{=}1.0$ & the
-$\gamma$-ablation (published null) \\
+Fairness & Jain 0.9705 vs.\ VTC 0.9599, and FIRM at $\dz{=}1.0$, both as
+published & the $\gamma$-ablation (published null); any lead over corrected
+HPA, KEDA or layered stacks \\
 Cache hit rate & 29.6\% @ 0.85, real LMSYS, $+93\%$ vs.\ 10\%-fixed &
 synthetic saturation; the 200-entry strawman \\
 Cache quality & precision-vs-$\tau$ shape $+$ strata & ``69\% of hits are

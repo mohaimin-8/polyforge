@@ -211,10 +211,11 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
     \begin{column}{0.52\textwidth}
       \small\textbf{Fairness (control-plane altitude)}
       \begin{itemize}\small
-        \item vs.\ FIRM: Jain 0.9689 / 0.9294 ($\dz{=}1.0$).
-        \item vs.\ tuned VTC-replica: higher \emph{Jain itself} (0.9705 /
-              0.9599); its $J$ and cost margins are as published (eviction
-              charge).
+        \item As published, above FIRM (Jain 0.9689 / 0.9294, $\dz{=}1.0$)
+              and the VTC-replica (0.9705 / 0.9599).
+        \item \alert{Not} above corrected per-layer arms: 0.0123 below the
+              cheapest-tier stack (JOINTNESS), below all four on all five
+              LEVEL substrates.
         \item Own $\gamma$-term: \alert{published null}.
       \end{itemize}
     \end{column}
@@ -289,7 +290,8 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
           a win under actuation lag that a level field did not keep; two
           failures published.
     \item Real-data cache results \emph{with a quality denominator}.
-    \item Fairness wins at stated altitude; own term nulled in public.
+    \item Fairness above two baselines as published, not above corrected
+          stacks; own term nulled.
     \item Dominant defense frontier for a (prior-art) cache side channel,
           confirmed over loopback.
     \item Two construction-level solver results (one corrected); a single-tenant cost

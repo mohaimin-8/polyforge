@@ -130,6 +130,18 @@ FAIR\_J on plans a cycle in a median 30.9, 65.9 and 171.5\,ms at 8, 16 and 32
 tenants, against 22.6, 74.7 and 141.5\,ms for the two-sweep solver it
 replaced (\evfile{PLANNER\_TIMING\_SOLVERS.md}, descriptive).
 
+\emph{Fairness.} The lead on Jain's index over FIRM and a VTC-style divider, both
+as published (Section~\ref{sec:eval-fairness}), does not extend to corrected
+per-layer arms. On the JOINTNESS matrix the controller's mean index was
+$0.0123$ $[0.0040, 0.0223]$ below the cheapest-tier stack's and $0.0066$
+$[0.0003, 0.0130]$ below capped KEDA's, not distinguishable from capped HPA's
+($-0.0060$ $[-0.0125, +0.0003]$), and above the cost-aware stack's
+(\evfile{RESULTS\_JOINTNESS.md}). At the level field
+(Section~\ref{sec:level-final}) the corrected controller had a lower mean than
+every per-layer arm on all five substrates (LEVEL), while the best variant led
+all of them on two of six, under lag and on the GPU price ladder (LEVEL2). None
+of these campaigns registered a test on Jain's index: this is descriptive.
+
 \section{At a level field: the final campaigns}
 \label{sec:level-final}
 

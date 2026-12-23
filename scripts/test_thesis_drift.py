@@ -96,6 +96,22 @@ def test_the_committed_report_is_what_a_fresh_build_produces():
      "Against the layered stack, which has the same knobs without coordination,"),
     ("the layered-stack win read as the value of coordination",
      "  That is the price of three knobs without coordination."),
+    # 2026-12-23: the fairness result as the abstract, chapter 6, the slides, the
+    # Q&A and the README stated it, with no word on the corrected comparators.
+    ("fairness lead stated without its scope",
+     "LMSYS-Chat-1M prompts with measured hit precision; fairness above FIRM- and"),
+    ("fairness lead stated without its scope",
+     r"Fairness & \textbf{Won} on Jain (two dedicated baselines) &"),
+    ("fairness lead stated without its scope",
+     r"measured fairness wins are an \emph{emergent} property of joint capacity"),
+    ("fairness lead stated without its scope",
+     r"        \item vs.\ tuned VTC-replica: higher \emph{Jain itself} (0.9705 /"),
+    ("fairness lead stated without its scope",
+     r"    \item Fairness wins at stated altitude; own term nulled in public."),
+    ("fairness lead stated without its scope",
+     "The composite-J wins, the fairness wins, the forecasting boundary and the"),
+    ("fairness lead stated without its scope",
+     "- **VTC-replica baseline (OSDI '24 re-implementation) beaten on its own turf:** tuned"),
 ])
 def test_each_claim_pattern_finds_the_sentence_it_exists_for(label, sample):
     mod = _mod()
@@ -123,6 +139,18 @@ def test_the_2026_12_23_patterns_ignore_the_corrected_sentences(sample):
     added = mod.CONTRADICTED[-4:]
     assert added[0][0].startswith("SLO: parity") and added[-1][0].startswith("GPU tier")
     assert not [label for label, pattern, _, _ in added if re.search(pattern, sample)]
+
+
+def test_the_fairness_pattern_ignores_the_bounded_statement():
+    # The lead over the two published baselines stands; what the gate hunts is
+    # that lead told as if it were a lead over well-tuned per-layer control.
+    mod = _mod()
+    pattern = next(p for lbl, p, _, _ in mod.CONTRADICTED
+                   if lbl == "fairness lead stated without its scope")
+    for sample in ("LMSYS-Chat-1M prompts with measured hit precision; a higher Jain's index than",
+                   "- **\"Is your controller fairer?\"** Than FIRM and a VTC-style divider as",
+                   r"\emph{Fairness.} The lead on Jain's index over FIRM and a VTC-style divider, both"):
+        assert not re.search(pattern, sample), sample
 
 
 def test_the_public_pages_make_no_withdrawn_claim():

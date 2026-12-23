@@ -23,12 +23,24 @@ decisions where the bound applies).
 ### Questions to expect now
 
 - **"You changed your thesis statement. Why believe this one?"** Because the
-  first one failed our own registered tests. Every early win traced to a
-  comparator defect that favoured our controller: an eviction charge, a pinned
-  128 MB cache, tuned optima on the edges of their grids, a layered stack that
-  ignored price. Corrected one registered campaign at a time, the win went: J
-  ties fair HPA (-0.0037 [-0.0234, +0.0166], FJ-H1) and re-tuned HPA (RT-H1).
-  Every record that withdrew the old claim is still there to read.
+  first one failed our own registered tests. The early wins over HPA, KEDA and
+  the layered stack traced to comparator defects that favoured our controller:
+  an eviction charge, a pinned 128 MB cache, tuned optima on the edges of their
+  grids, a layered stack that ignored price. Corrected one registered campaign
+  at a time, the win went: J ties fair HPA (-0.0037 [-0.0234, +0.0166], FJ-H1)
+  and re-tuned HPA (RT-H1). Every record that withdrew the old claim is still
+  there to read.
+- **"And your other baselines?"** FIRM, GPTCache, the VTC-style divider, the
+  concurrency scaler and the learned controllers carried the same eviction
+  charge and were never re-run without it. A win over one of them holds only as
+  published, and the thesis's central claim uses none of them.
+- **"Is your controller fairer?"** Than FIRM and a VTC-style divider as
+  published, yes (Jain 0.9689 against 0.9294, and 0.9705 against 0.9599). Than
+  corrected per-layer stacks, mostly not: on the JOINTNESS matrix it was 0.0123
+  [0.0040, 0.0223] below the cheapest-tier stack and not distinguishable from
+  capped HPA, and in LEVEL it was below all four per-layer arms on all five
+  substrates. LEVEL2's best variant led them on two of six. These are
+  descriptive: none of these campaigns registered a test on Jain's index.
 - **"So the result is a null?"** A null with a mechanism and an instrument.
   WIDTH: coordination grows only where one interval can move far on a plant
   whose layers share capacity (WD-H1, WD-H2, WD-H4). The index turns that into a
@@ -57,6 +69,7 @@ decisions where the bound applies).
 |---|---|
 | 1, 14, 20 | The ordinal check was a wiring check: its planner read zero demand for every tenant, so it ranks nothing (`ERRATUM_ZERO_DEMAND_PLANNER.md`). |
 | 5 | Parity at that cost holds only against the comparators as published. Against re-tuned HPA the controller trades 19.3% lower cost for 60.1% higher violation (RT-H1). |
+| 6, 29 | The fairness lead is over FIRM and the VTC-style arm as published only. Corrected per-layer stacks mostly score higher on Jain. |
 | 8, 15 | The GPU tier ratio is 1:1.475:1.518; the first figure measured CPU offload. "Still wins" in #15 is against the published comparators. |
 | 10 | At first, not well enough, and it was the project's largest error: see the first question above. |
 | 16 | The 27.5% lead over HPA came from the comparators' defects, not from the cache curve. |
@@ -149,10 +162,12 @@ PolyForge's fairness is at a different altitude — capacity allocation
 across tenants at the control-plane level — and the claims are scoped to
 that altitude. The `vtc_replica` baseline is a replica-level transplant of
 VTC's least-service-first idea (stated in its docstring), not a
-reimplementation of the OSDI scheduler; beating it on Jain (0.9705 vs
-0.9599, d_z −1.12) says PolyForge allocates capacity more evenly, not that
-it schedules tokens more fairly. Token-level fair schedulers are
-complementary — they would run *inside* each replica pool PolyForge sizes.
+reimplementation of the OSDI scheduler; beating it on Jain as published
+(0.9705 vs 0.9599, d_z 0.51) says PolyForge allocates capacity more evenly
+than that baseline, not that it schedules tokens more fairly, nor that it is
+fairer than corrected per-layer stacks (see the top). Token-level fair
+schedulers are complementary — they would run *inside* each replica pool
+PolyForge sizes.
 
 ## 7. "A cache hit that serves the wrong answer isn't a saving."
 
@@ -926,8 +941,9 @@ budget-respecting comparator exists in the replica-only class.** The cost
 result is therefore a *feasibility* statement: the per-tenant budget is a
 promise only a controller holding the tier knob can keep, and no replica-only
 reactive controller can meet it under AI load by any decision available to it.
-The composite-J wins, the fairness wins, the forecasting boundary and the
-security frontier are untouched by the adjudication; the SLO reading gains a
+The forecasting boundary and the security frontier are untouched by the
+adjudication (the composite-J wins were withdrawn later, and the fairness lead
+holds only as published: see the top); the SLO reading gains a
 bounded caveat (#5: severity halves vs `hpa_fair` on synthetic and Azure,
 reverses 58× on BurstGPT, TP-H3a/b FAIL; lifting the budget cap removes 79% of
 that gap, BP-H3, as a typical-window claim whose tail still breaches the

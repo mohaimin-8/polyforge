@@ -52,9 +52,10 @@ unbounded severity metric the synthetic advantage is understated by the
 published metric and holds on Azure, but reverses on BurstGPT (TP-H3a/b
 FAIL); lifting the budget cap removes 79\% of that gap as a typical-window
 claim (BP-H2 PASS) whose tail still breaches the margin in 22\% of windows. \\
-Fairness & won, two dedicated baselines &
+Fairness & won as published, two dedicated baselines &
 Beats FIRM on Jain ($\dz = 1.0$); beats tuned VTC-replica on Jain itself
-(0.9705 vs.\ 0.9599) at $-35\%$ cost. The controller's own $\gamma$ term
+(0.9705 vs.\ 0.9599) at $-35\%$ cost, both as published. Corrected per-layer
+arms mostly score higher. The controller's own $\gamma$ term
 is a published null. \\
 Forecasting & won, on real data &
 Damped Holt $-26.9\%$ RMSE on real BurstGPT; the synthetic seasonal
@@ -703,13 +704,14 @@ oracle ceiling with perfect retrieval is 0.4898.}
 \label{tab:precision}
 \end{table}
 
-\subsection{Fairness: two dedicated baselines beaten, the controller's own term nulled}
+\subsection{Fairness: two baselines beaten as published, the controller's own term nulled}
 \label{sec:eval-fairness}
 
 Is the joint controller fairer than controllers built for fairness, at
-the altitude it works at? Yes, on Jain's index against both, and the win
-is an emergent property of joint allocation rather than of the designed
-fairness term.
+the altitude it works at? Than two of them as published, yes, on Jain's index;
+corrected per-layer scalers mostly score higher (\evfile{RESULTS\_JOINTNESS.md},
+\evfile{RESULTS\_LEVEL.md}). The lead is a by-product of how the controller
+allocates capacity rather than the work of the designed fairness term.
 
 Against FIRM-style control the joint controller wins Jain's index 0.9689
 against 0.9294 in the headline matrix ($\dz = 1.0$, $p =
@@ -720,7 +722,7 @@ runs): HV1 PASS---the dedicated fair divider loses the composite objective
 ($\dz = -1.12$, $p = 3{\times}10^{-19}$)---and HV2 PASS: it does not buy a
 fairness win either, since the joint controller is more fair on Jain
 itself (0.9705 against 0.9599, $p = 1.5{\times}10^{-6}$) at $-35\%$ cost and
-$-36\%$ worst-tenant p95. This is capacity-allocation fairness at the
+$-36\%$ worst-tenant p95, all as published. This is capacity-allocation fairness at the
 control plane, not token-level service fairness
 (Section~\ref{sec:threats}).
 
