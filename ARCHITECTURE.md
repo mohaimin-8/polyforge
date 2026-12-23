@@ -3,14 +3,17 @@
 PolyForge is an adaptive control plane for multi-tenant clusters serving
 **hybrid workloads** — classic CRUD traffic and AI inference (chat,
 embeddings, agent chains) from the same tenants on the same
-infrastructure. The research claim: per-layer local optima (an autoscaler
-here, a cache there, a model router somewhere else) do not compose into a
-joint optimum; a controller that plans **replicas, semantic-cache budget,
-and model tier together** does better on the composite objective than a
-layered stack that holds the same knobs separately (53–60%), and ties fairly
-tuned HPA. It was designed to dominate on cost, SLO and fairness at once; the
-pre-registered campaigns did not show that (`research/analysis/RESULTS_MASTER.md`
-has the guards and the weight sensitivity).
+infrastructure. The research question: do per-layer local optima (an
+autoscaler here, a cache there, a model router somewhere else) compose, or
+does a controller that plans **replicas, semantic-cache budget, and model
+tier together** do better? It was designed to dominate on cost, SLO and
+fairness at once. The pre-registered campaigns did not show that: when each
+step is rate-limited the local optima very nearly compose, and joint planning
+improved the composite objective by at most 4.5% in every registered setting.
+The 53–60% lead over a layered stack that this page used to quote measured
+that stack's price-blind tier rule, not the value of joint control
+(`research/analysis/RESULTS_MASTER.md` has the chain of evidence). What
+follows is the system that was built to ask the question.
 
 ## The loop, end to end
 

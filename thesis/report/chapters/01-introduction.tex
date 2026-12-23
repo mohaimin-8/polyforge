@@ -126,19 +126,21 @@ statement end to end (Chapter~\ref{ch:design}):
         AC-H4), a win the level-field campaigns did not keep (LV-L2, L2-L2,
         L2-L3). A forecasting
         mechanism (seasonal $<$ trend on violation where real periodicity
-        exists, $p=6\times10^{-4}$) is confirmed (Section~\ref{sec:eval-v3}).
+        exists, $p=6\times10^{-4}$) passed its registered test
+        (Section~\ref{sec:eval-v3}).
   \item \textbf{Real-data cache results with a quality denominator.} On real
         LMSYS-Chat-1M prompts: 29.6\% adaptive hit rate at cosine 0.85
         ($+93\%$ over a 10\%-of-working-set fixed cache), dollar-weighted
         savings, an empirical hit-rate--capacity curve, and --- unique among
         surveyed cache papers --- measured hit \emph{precision} with its
         stochasticity ceiling (Section~\ref{sec:eval-cache}).
-  \item \textbf{Fairness at the control-plane altitude.} Beats a FIRM-style
-        baseline on Jain's index ($\dz{=}1.0$) and a VTC-style replica-level
-        transplant \emph{on Jain itself}; its $-35\%$ cost figure was taken
-        against comparators that carried the withdrawn eviction charge, so
-        only the fairness reading is claimed. The controller's own fairness
-        term is honestly nulled under injected interference
+  \item \textbf{Fairness at the control-plane altitude, with its limit.} Beats
+        a FIRM-style baseline on Jain's index ($\dz{=}1.0$) and a VTC-style
+        replica-level transplant \emph{on Jain itself}, both as published
+        (eviction charge, pinned cache). Corrected per-layer arms mostly scored
+        higher than the controller (Section~\ref{sec:level-policy}), so no lead
+        over well-tuned per-layer control is claimed. The controller's own
+        fairness term is honestly nulled under injected interference
         (Section~\ref{sec:eval-fairness}).
   \item \textbf{A defence frontier for shared semantic caches.} The timing
         side channel that leaks prompt membership from a shared semantic
@@ -164,7 +166,8 @@ statement end to end (Chapter~\ref{ch:design}):
         which the published controller \emph{lost} to its own tier-only
         ablation (WL-H1), a corrected, calibrated controller then beat the
         three valid arms on one host, two replications, in-sample, and the
-        obvious damper for its oscillation failed
+        obvious damper for its oscillation failed. In all of these runs the
+        planner read web demand too low, a defect found afterwards
         (Section~\ref{sec:eval-live}).
   \item \textbf{A pre-registered systems methodology.} Protocols committed
         before their runs, tuned baselines, paired effect sizes with

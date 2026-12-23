@@ -85,6 +85,77 @@ def test_the_committed_report_is_what_a_fresh_build_produces():
      r"Both propositions hold \emph{by construction of the deployed solver}".replace(r"\emph{", "").replace("}", "")),
     ("GPU tier latency ratio 1:1.5:16.6", r"GPU-time costs --- the tier bench measured 1:1.5:16.6 latency ratios on real"),
     ("GPU tier latency ratio 1:1.5:16.6", r"bench measured 1:1.516:16.64 (same ordering, compressed scale). The"),
+    # 2026-12-23: what docs/DEMO.md told the author to say at the defence.
+    ("the layered-stack win read as the value of coordination",
+     "> The honest answer: joint control clearly beats controlling the three"),
+    ("the layered-stack win read as the value of coordination",
+     "disappears; the win over uncoordinated control does not. I report the tie."),
+    ("the layered-stack win read as the value of coordination",
+     "  one per knob. This is the fair test of jointness: same knobs, no coordination."),
+    ("the layered-stack win read as the value of coordination",
+     "Against the layered stack, which has the same knobs without coordination,"),
+    ("the layered-stack win read as the value of coordination",
+     "  That is the price of three knobs without coordination."),
+    # 2026-12-23: the fairness result as the abstract, chapter 6, the slides, the
+    # Q&A and the README stated it, with no word on the corrected comparators.
+    ("fairness lead stated without its scope",
+     "LMSYS-Chat-1M prompts with measured hit precision; fairness above FIRM- and"),
+    ("fairness lead stated without its scope",
+     r"Fairness & \textbf{Won} on Jain (two dedicated baselines) &"),
+    ("fairness lead stated without its scope",
+     r"measured fairness wins are an \emph{emergent} property of joint capacity"),
+    ("fairness lead stated without its scope",
+     r"        \item vs.\ tuned VTC-replica: higher \emph{Jain itself} (0.9705 /"),
+    ("fairness lead stated without its scope",
+     r"    \item Fairness wins at stated altitude; own term nulled in public."),
+    ("fairness lead stated without its scope",
+     "The composite-J wins, the fairness wins, the forecasting boundary and the"),
+    ("fairness lead stated without its scope",
+     "- **VTC-replica baseline (OSDI '24 re-implementation) beaten on its own turf:** tuned"),
+    # 2026-12-23: older Q&A answers (12, 13, 19, 24, 27) that nothing had marked.
+    ("composite J: beats every tuned baseline, in every campaign",
+     "tuned HPA/KEDA/FIRM on paired J at p ≤ 5.3e-22 with d_z −1.64…−1.85 and"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     "jcac_anchored beats tuned hpa/keda/concurrency on J, |d_z| 1.02–1.22,"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     "both fail (BP-H1a/b). The *J* ranking and the forecasting boundary in this answer stand;"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     "controllers blind. A dead planner for one minute still beats a *healthy* HPA"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     r"        dead planner for one minute still beats a \emph{healthy}"),
+    ("composite J: beats every tuned baseline, in every campaign",
+     "The honest summary: the forms were varied, the rankings survived, and"),
+    ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",
+     "standing claim is unchanged: **parity on violation at roughly a third the"),
+    # 2026-12-23: chapters 6 and 8 and the Q&A, against ERRATUM_ZERO_DEMAND_PLANNER.md.
+    ("the first live sitting read as a running planner",
+     r"full mirrored slice completed with \textbf{12/12 valid runs} (\{jcac, hpa\}"),
+    ("the first live sitting read as a running planner",
+     r"What the live campaign establishes: the full \jcac{} loop runs live"),
+    ("the first live sitting read as a running planner",
+     "does establish: the full jcac loop runs live under a mechanical actuation"),
+    ("the first live sitting read as a running planner",
+     'inert there. "The loop runs live" is proven; "the joint optimisation\'s benefit'),
+    ("the first live sitting read as a running planner",
+     r"  \item \textbf{Chaos measured in simulation; live chaos still deferred.}"),
+    ("the first live sitting read as a running planner",
+     r"        percentile; p99 live restatement is future work, not silently"),
+    # 2026-12-23: the same void comparison in a figure caption, a table row and
+    # sentences the first pattern missed because they wrap or reword it.
+    ("B1': the corrected controller beats all four live arms",
+     r"  \polyforge{} (published), replica-only, cache-only, tier-only.}"),
+    ("B1': the corrected controller beats all four live arms",
+     r"Figure~\ref{fig:calibrated-plane}): the corrected controller beats every one"),
+    ("B1': the corrected controller beats all four live arms",
+     r"replica-only             & 26.7047 & $-26.4397$ & $-99.0\%$ & $[-1.0781, -0.6507]$ & yes \\"),
+    ("B1': the corrected controller beats all four live arms",
+     r"  zero is a win. Won against the published controller, replica-only,"),
+    ("B1': the corrected controller beats all four live arms",
+     "controller then beat every arm at iso-fairness with intervals that survive"),
+    ("B1': the corrected controller beats all four live arms",
+     "   the corrected controller beats every arm in joint_stress with paired-bootstrap"),
+    ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",
+     "  −0.0028 p=0.38). The standing result is unchanged: **violation parity at"),
 ])
 def test_each_claim_pattern_finds_the_sentence_it_exists_for(label, sample):
     mod = _mod()
@@ -112,6 +183,63 @@ def test_the_2026_12_23_patterns_ignore_the_corrected_sentences(sample):
     added = mod.CONTRADICTED[-4:]
     assert added[0][0].startswith("SLO: parity") and added[-1][0].startswith("GPU tier")
     assert not [label for label, pattern, _, _ in added if re.search(pattern, sample)]
+
+
+def test_the_fairness_pattern_ignores_the_bounded_statement():
+    # The lead over the two published baselines stands; what the gate hunts is
+    # that lead told as if it were a lead over well-tuned per-layer control.
+    mod = _mod()
+    pattern = next(p for lbl, p, _, _ in mod.CONTRADICTED
+                   if lbl == "fairness lead stated without its scope")
+    for sample in ("LMSYS-Chat-1M prompts with measured hit precision; a higher Jain's index than",
+                   "- **\"Is your controller fairer?\"** Than FIRM and a VTC-style divider as",
+                   r"\emph{Fairness.} The lead on Jain's index over FIRM and a VTC-style divider, both"):
+        assert not re.search(pattern, sample), sample
+
+
+def test_the_live_arms_pattern_ignores_the_three_valid_arms():
+    mod = _mod()
+    pattern = next(p for lbl, p, _, _ in mod.CONTRADICTED
+                   if lbl == "B1': the corrected controller beats all four live arms")
+    for sample in ("FAIL); the corrected controller beats the three valid arms at",
+                   r"  \polyforge{} (published), cache-only and tier-only. The replica-only row is",
+                   r"replica-only (void)      & 26.7047 & --- & --- & --- & void \\"):
+        assert not re.search(pattern, sample), sample
+
+
+def test_the_live_sitting_pattern_ignores_the_later_live_runs():
+    # The three-knob plane and the soak ran after the fix; saying so is no drift.
+    mod = _mod()
+    pattern = next(p for lbl, p, _, _ in mod.CONTRADICTED
+                   if lbl == "the first live sitting read as a running planner")
+    for sample in ("- **Live cluster.** The full three-knob loop has run live on a rented L40S host:",
+                   r"  \item \textbf{All three knobs have run live on one host only.} On the kind",
+                   "The demand window was fixed first, and the loop has run live since (B1, B1')."):
+        assert not re.search(pattern, sample), sample
+
+
+def test_the_public_pages_make_no_withdrawn_claim():
+    # The front door (README, architecture, demo script, ...) went stale for two
+    # months while the thesis was corrected, because nothing read it.
+    mod = _mod()
+    pages = {p: p.read_text(encoding="utf-8") for p in mod.PUBLIC_PAGES}
+    assert {p.name for p in pages} >= {"README.md", "ARCHITECTURE.md", "DEMO.md"}
+    assert not [(label, where) for label, _, _, where, _ in mod.contradicted(pages) if where]
+
+
+def test_a_public_page_is_read_for_claims_but_is_no_citation(tmp_path, monkeypatch):
+    mod = _mod()
+    page = tmp_path / "page.md"
+    page.write_text("RESULTS_ONLY_HERE.md shows per-layer optima do not compose.", encoding="utf-8")
+    record = tmp_path / "RESULTS_ONLY_HERE.md"
+    record.write_text("# a record only the page names", encoding="utf-8")
+    monkeypatch.setattr(mod, "DOCUMENTS", ())
+    monkeypatch.setattr(mod, "PUBLIC_PAGES", (page,))
+    monkeypatch.setattr(mod, "gate_records", lambda: [record])
+    monkeypatch.setattr(mod, "first_commit_date", lambda _: "2026-12-23")
+    report = mod.build()
+    assert f"`{page.as_posix()}:1`" in report          # the claim is found
+    assert "## 2. Records no document cites — 1" in report  # and cites nothing
 
 
 def test_no_row_still_recommends_the_layered_stack_win():

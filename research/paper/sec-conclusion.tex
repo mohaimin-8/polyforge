@@ -44,8 +44,8 @@ once and, corrected, yielded an interior optimum rather than a frontier.
 \emph{The cache.} 29.6\% hits at cosine 0.85 on real prompts,
 dollar-weighted, with a precision that a response-stochasticity ceiling,
 not the retrieval, bounds. \emph{Fairness.} Wins over a FIRM-style and a
-VTC-style baseline at the control-plane altitude, with the controller's own
-fairness term honestly nulled. \emph{Security.} A demonstrated AUC-0.88
+VTC-style baseline, both as published, at the control-plane altitude, with the
+controller's own fairness term honestly nulled. \emph{Security.} A demonstrated AUC-0.88
 timing side channel, a defence frontier on which per-tenant partitioning
 dominates, and chance confirmed over the wire.
 
@@ -53,7 +53,7 @@ dominates, and chance confirmed over the wire.
 simulator; a valid 24-hour soak with two hypotheses failed; a real trace
 whose live cost ordering matched; and a three-knob plane on which the
 published controller lost to its own tier-only ablation, the corrected
-controller then beat every arm at iso-fairness with intervals that survive
+controller then beat the three valid arms at iso-fairness with intervals that survive
 a block bootstrap, the fitted simulator matched the live winner in three of
 four cells, and a dwell damper failed to remove a slow replica swing.
 

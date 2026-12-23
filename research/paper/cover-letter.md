@@ -1,5 +1,10 @@
 # Cover letter — Future Generation Computer Systems
 
+> **Superseded (2026-12-23): do not send.** It belongs to the FGCS draft of September
+> 2026, whose central claim the project's own records have withdrawn
+> (`RESULTS_JOINTNESS.md`, `RESULTS_WIDTH.md`, `RESULTS_LEVEL2.md`). The current
+> manuscripts are `research/paper-jss/` and `research/paper-p2/`.
+
 To the Editor-in-Chief, *Future Generation Computer Systems*
 
 Please consider the enclosed manuscript, "Per-layer optima do not compose:

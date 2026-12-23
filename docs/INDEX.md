@@ -29,12 +29,21 @@ detail — every record, the hypotheses it names, and whether the gate rebuilds 
 | [REPRODUCE.md](REPRODUCE.md) | **How to verify every published number** — run this first |
 | [DEMO.md](DEMO.md) | **How to demonstrate PolyForge live**: the platform, the controller comparison, a kind cluster, the evidence gate; what each result means |
 
-## 2. Live status — engineering complete, writing held
+## 2. Live status (2026-12-23)
 
-All engineering work finished: Phase 4 (AWS rerun) not funded. Writing deferred pending author direction.
+Programme 1's engineering is finished (its Phase 4, the AWS rerun, was not funded). The
+thesis, its slides and two manuscripts are written to the current record. Programme 2's two
+confirmatory campaigns (WP14 and H8) are frozen and have not run; where their results
+belong, the text says they are pending.
 
 | Document | What it is |
 |---|---|
+| [../thesis/report/](../thesis/report/) | **The thesis.** Chapter 7 reports the level-field campaigns, chapter 9 programme 2 (it shares its text with the manuscript) |
+| [../thesis/slides/](../thesis/slides/) | The defence slides |
+| [../research/PROGRAMME2.md](../research/PROGRAMME2.md) | Programme 2: the state of every work package, and what is left |
+| [../research/paper-jss/](../research/paper-jss/) | Manuscript on programme 1's registered campaigns |
+| [../research/paper-p2/](../research/paper-p2/) | Programme 2's manuscript, a draft for the preprint |
+| [../research/paper/](../research/paper/) | The FGCS draft of September 2026. Superseded: the claim in its title is withdrawn |
 | [PUBLICATION_ROADMAP.md](PUBLICATION_ROADMAP.md) | Work packages WP1-WP15: execute order (§2), progress table (§6). Historical record of how all engineering landed |
 | [FINAL_ROADMAP.md](FINAL_ROADMAP.md) | **Executed roadmap** (§0 maps weaknesses to teams; §7 is the order). All engineering tasks completed or recorded as unfunded/deferred |
 | [MAIN_WORKING_PATH.md](MAIN_WORKING_PATH.md) | Milestone narrative. Context, not scheduling |
@@ -62,7 +71,7 @@ the results pre-registered rather than post-hoc. Never edit one after its run.
 **`RESULTS_*.md` and the other generated records** (`RESULTS.md`,
 `ADVANCED.md`, `FAIRNESS_V2.md`, `PHASE7_ORDINAL.md`, the audit's
 `REANALYSIS_*.md`, `ERRATUM_*.md`, `SENSITIVITY_*.md`, `TUNING_EXTENDED.md`,
-`HYPOTHESIS_LEDGER.md`). The gate regenerates 73 of them. Each gated record regenerates byte-identically; the
+`HYPOTHESIS_LEDGER.md`). Each gated record regenerates byte-identically; the
 ones the gate does not cover carry their reason in the `UNGATED` table of
 `scripts/reproduce.py`. See `RECORDS_INDEX.md` for the current split. Records
 are written by their generator scripts, never by hand.

@@ -10,8 +10,11 @@ could disagree, the campaign file wins.
 \textbf{Read this chapter with Chapter~\ref{ch:level}.} Unless a section says
 otherwise, its comparisons are against the comparators as published, which an
 audit later found defective in \jcac{}'s favour. Chapter~\ref{ch:level} repeats
-them against corrected ones, and where the two chapters differ,
-Chapter~\ref{ch:level} is the thesis's claim.
+those with HPA, KEDA and the layered stack against corrected arms, and where
+the two chapters differ, Chapter~\ref{ch:level} is the thesis's claim. The
+other comparators (FIRM, GPTCache, the VTC-style divider, the concurrency
+scaler and the learned controllers) carried the same eviction charge and were
+never re-run without it, so a win over one of them holds only as published.
 
 \section{Scoreboard}
 \label{sec:eval-scoreboard}
@@ -41,17 +44,19 @@ SLO & \textbf{Closed honestly} (iso-attainment; bounded) &
 As published: violation parity with tuned HPA/KEDA at $-43\ldots{-48\%}$ cost;
 beats FIRM. Against re-tuned HPA: $-19\%$ cost at $+60\%$ violation (RT-H1).
 Overload: reactive scalers buy attainment at 3.2--3.4$\times$ spend
-(H1$'$ FAIL); forecast mechanism confirmed (H2$'$ PASS); spike-class
+(H1$'$ FAIL); the forecast mechanism passed its test (H2$'$); spike-class
 exploratory win. Adjudicated on the unbounded severity metric: the synthetic
 advantage is \emph{understated} (excess 0.214 vs.\ 0.429 for
 \texttt{hpa\_fair}) and holds on Azure, but \textbf{reverses on BurstGPT}
 (excess $58\times$ worse than \texttt{hpa\_fair}, TP-H3a/b FAIL); lifting
 \jcac{}'s budget cap removes 79\% of that gap (BP-H2 PASS, a typical-window
 claim whose tail still breaches the margin in 22\% of windows). \\
-Fairness & \textbf{Won} on Jain (two dedicated baselines) &
-Beats FIRM on Jain ($\dz{=}1.0$); beats tuned VTC-replica on Jain itself
-(0.9705 vs.\ 0.9599); its $-35\%$ cost is against a comparator that carried the
-withdrawn eviction charge. Own $\gamma$-term honestly nulled. \\
+Fairness & \textbf{Won as published} on Jain, against two dedicated baselines;
+no lead over corrected per-layer arms &
+Beats FIRM ($\dz{=}1.0$) and tuned VTC-replica (0.9705 vs.\ 0.9599) on Jain, both
+as published; its $-35\%$ cost is against a comparator that carried the
+withdrawn eviction charge. Corrected per-layer arms mostly score higher
+(Section~\ref{sec:level-policy}). Own $\gamma$-term honestly nulled. \\
 Forecasting & \textbf{Won} (on real data) &
 Damped Holt $-26.9\%$ RMSE on real BurstGPT; the synthetic seasonal
 prediction did not transfer and is published as such; on Azure LLM 2024 the
@@ -192,7 +197,11 @@ comparison (Section~\ref{sec:eval-v2}).
 Where baselines break is class-structured, as the taxonomy's
 control-implication column predicts: replica-only controllers cannot fix
 agentic latency, because it needs the tier knob
-(Figure~\ref{fig:violation-by-workload}). The single-trace view shows the
+(Figure~\ref{fig:violation-by-workload}). The plant builds this in: it assumes
+that an agent request takes 6\,s on the small tier, against 2.5\,s on mid and
+3.5\,s on large, so no number of replicas can bring its p95 under the target of
+a premium or a standard tenant (2.5 and 6.25\,s). No measurement supports that
+row; Section~\ref{sec:level-coord} gives its effect. The single-trace view shows the
 composed behavior directly: within the first minute of an agentic run,
 \polyforge{} fills its replica budget \emph{and} quadruples the semantic
 cache, while HPA chases each burst with the only knob it has
@@ -227,7 +236,8 @@ correctly declines to spend memory on uncacheable ones.
   \includegraphics[width=0.88\textwidth]{fig07_violation_by_workload.pdf}
   \caption{SLO violation by workload class (mean $\pm$ 95\% CI): the
   taxonomy's control implications made measurable --- agentic latency is a
-  tier-knob problem no replica-only controller solves.}
+  tier-knob problem no replica-only controller solves, given the plant's
+  assumed latency for agents on the small tier.}
   \label{fig:violation-by-workload}
 \end{figure}
 
@@ -324,7 +334,9 @@ violation --- \textbf{RQ-H1/RQ-H2 FAIL}, published as a null
 (\evfile{RESULTS\_RISK.md}). The one-changed-factor follow-up sizes capacity
 at the quantile but projects cost and checks the budget at the point
 forecast (Figure~\ref{fig:risk-budget-frontier}): \textbf{RB-H1 PASS} at the
-pre-declared $q=0.90$, but the violation curve turns back up at $q=0.95$, so
+pre-declared $q=0.90$ (violation $-0.0023$, $p=0.007$; a small effect that does
+not survive a correction across all campaigns, Section~\ref{sec:method-stats}),
+but the violation curve turns back up at $q=0.95$, so
 the monotone frontier RB-H2 required is not claimed
 (\textbf{RB-H2 FAIL}) and strict domination of the reactive arms is not
 either (\textbf{RB-H3 FAIL}; \evfile{RESULTS\_RISK\_BUDGET.md}).
@@ -381,8 +393,8 @@ for the cache-max posture (it outspends the budget 36$\times$). Per the
 pre-registered stopping rule, \texttt{jcac\_v2} was not re-tuned after the
 H1 failure; v1 \texttt{jcac} remains the headline system.
 
-\section{The v3 overload matrix: a failed hypothesis and a confirmed
-mechanism}
+\section{The v3 overload matrix: a failed hypothesis and a small forecasting
+effect}
 \label{sec:eval-v3}
 
 The v2 matrix's demand shapes are smooth enough that reactive scalers keep
@@ -399,14 +411,17 @@ overload attainment with 3.2--3.4$\times$ \polyforge{}'s spend (seasonal is
 $-69/{-71}\%$ on cost at $+0.05/{+0.09}$ violation), and only \polyforge{}
 honors the cluster capacity cap at these amplitudes (a disclosed harness
 asymmetry, strict against us). \textbf{H2$'$ PASSED}: seasonal forecasting
-reduces violations against trend ($p=6{\times}10^{-4}$) at no cost
-regression --- the mechanism is real. In the declared-exploratory spike
+reduces violations against trend ($0.1894$ against $0.1962$,
+$p=6{\times}10^{-4}$) at no cost regression. The effect is small, and corrected
+across all campaigns together it survives only the milder of two corrections
+(Section~\ref{sec:method-stats}). In the declared-exploratory spike
 class, where reaction is structurally impossible, the full predicted
 phenomenon appears: seasonal beats HPA on violation
 ($p=5{\times}10^{-5}$, $\dz{=}0.57$) at $-46\%$ cost. Composite $J$: wins
 against all three baselines ($p \le 1.3{\times}10^{-11}$). The
 pre-registered stopping rule closes confirmatory SLO attempts for this
-thesis: two attempts, two published failures, one confirmed mechanism.
+thesis: two attempts, two published failures, and one mechanism that passed
+its own test.
 
 \section{Real demand: the BurstGPT replays}
 \label{sec:eval-replay}
@@ -597,7 +612,7 @@ retrieval --- oracle same-model duplicate pairs --- precision reaches only
 constraint on hit quality is response stochasticity, not the embedder or
 the threshold.
 
-\section{Fairness: two dedicated baselines beaten, one own term nulled}
+\section{Fairness: two baselines beaten as published, one own term nulled}
 \label{sec:eval-fairness}
 
 Against FIRM-style control, \polyforge{} wins Jain's index 0.9689 vs.\
@@ -609,17 +624,25 @@ dedicated fair divider loses composite $J$ ($\dz{=}{-1.12}$,
 $p=3{\times}10^{-19}$); \textbf{HV2 PASS} --- and it does not buy a fairness
 win either: \polyforge{} is \emph{more} fair on Jain itself (0.9705 vs.\
 0.9599, $p=1.5{\times}10^{-6}$) at $-35\%$ cost and $-36\%$ worst-tenant
-p95. Scope: this is capacity-allocation fairness at the control plane, not
-token-level service fairness (Section~\ref{sec:disc-fairness-altitude}).
+p95, all against the arm as published. Scope: this is capacity-allocation
+fairness at the control plane, not token-level service fairness
+(Section~\ref{sec:disc-fairness-altitude}).
+
+\emph{What this does not show.} Both baselines ran with the eviction charge and
+the 128\,MB cache, and the VTC-style arm was selected on a tuning slice where
+its fair-division rule never engaged, so its tuned setting is HPA's
+(\evfile{TUNING\_EXTENDED.md}). The lead does not extend to corrected HPA, KEDA
+and layered stacks, which mostly score higher than the controller on the same
+index (Section~\ref{sec:level-policy}).
 
 The controller's own $\gamma$-term is a published null: under injected
 noisy-neighbor interference, the $\gamma$-ablation shows no significant
 contribution even in the whale-only subgroup where the injection fires
 (\evfile{FAIRNESS\_V2.md}). The term stays in the system as a configurable
 weight; it is dropped from the claims. The honest framing that follows: the
-measured fairness wins are an \emph{emergent} property of joint capacity
-allocation, not the product of the designed fairness mechanism --- fairness
-is claimed as a measured outcome, not as a mechanism.
+measured lead over the two baselines is a by-product of how the controller
+allocates capacity, not the work of the designed fairness mechanism ---
+fairness is reported as a measured outcome, not as a mechanism.
 
 \section{Security: a timing side channel and its defense frontier}
 \label{sec:eval-security}
@@ -665,12 +688,11 @@ path, while the deliberately shared posture leaks perfectly on loopback
 
 Ground rule: absolutes are never compared across substrates; the live
 experiment asks only whether the simulator's \emph{ranking} reproduces under
-a real scheduler, real HPA, and real load on a kind cluster. The campaign
-ran end to end: the \jcac{} arm's first live execution passed its smoke on
-the first attempt (1/1 valid, actuation gate passed before load), and the
-full mirrored slice completed with \textbf{12/12 valid runs} (\{jcac, hpa\}
-$\times$ \{crud\_bursty, ai\_cacheable\} $\times$ 3 reps), analyzed by the
-protocol frozen before any live number existed
+a real scheduler, real HPA, and real load on a kind cluster. The mirrored
+slice was 12 runs (\{jcac, hpa\} $\times$ \{crud\_bursty, ai\_cacheable\}
+$\times$ 3 reps), 10 of them valid by the run table; a gate checked before each
+\jcac{} run's load that the operator had applied every policy. The slice was
+analyzed by the protocol frozen before any live number existed
 (\evfile{phase7\_ordinal.py} $\to$ \evfile{PHASE7\_ORDINAL.md}).
 
 \begin{table}[htbp]
@@ -700,14 +722,17 @@ the replica-control projection of the joint controller. The cache knob's
 realism is carried by the LMSYS protocol (SEMANTIC\_CACHE.md,
 CACHE\_PRECISION.md), the tier knob's by the GPU tier bench
 (TIER\_BENCH.md). [Caption frozen verbatim in PHASE7\_JCAC\_PLAN.md before
-the run.]}
+the run.] Read it with the erratum in the text: the planner saw zero demand, so
+the live \jcac{} rows are the controller's starting configuration, and the one
+for \texttt{crud\_bursty} is a single valid run.}
 \label{tab:ordinal}
 \end{table}
 
 \textbf{Erratum: this sitting is a wiring check, not a ranking.} Its planner
 read zero demand for every tenant (the demand window was never populated
-before 2026-08-08), so the \jcac{} arm held its initial configuration and 10
-of 12 runs were valid (\evfile{ERRATUM\_ZERO\_DEMAND\_PLANNER.md}). As
+before 2026-08-08), so the \jcac{} arm held its initial configuration
+throughout; both invalid runs are \jcac{} runs on \texttt{crud\_bursty}
+(\evfile{ERRATUM\_ZERO\_DEMAND\_PLANNER.md}). As
 scored at the time, the primary reading was a disagreement: the $J$ winner
 flips in both cells (Table~\ref{tab:ordinal}). The descriptive detail the
 protocol permits: live, the two arms land at \emph{parity} on every metric
@@ -717,24 +742,22 @@ decisively. The protocol forbids significance claims on three reps in
 either direction; the recorded verdict is DISAGREE, and it stands as scored,
 but it is no longer read as a ranking (see the erratum above).
 
-Two mechanisms account for it, one disclosed in advance and one newly
-measured. In \texttt{ai\_cacheable}, the simulator's \jcac{} win flows
-through the cache economy, and the live cache knob is inert by construction
---- the frozen caption's disclosure is the operative explanation: the lever
-behind the sim's separation does not exist on this substrate. In
-\texttt{crud\_bursty}, the simulator's HPA concedes $0.0417$ violation
-under the burst while real HPA at this amplitude, under the small-cluster
-capacity cap, never violates: the simulator overestimates reactive-scaler
-lateness in this cell --- an honest model datum, recorded as such, and a
-direction that \emph{favored} \jcac{} in-simulator.
+The erratum alone explains the parity: an arm that never moves cannot show a
+benefit from planning. Two further differences would remain with a working
+planner. In \texttt{ai\_cacheable}, the simulator's \jcac{} win flows through
+the cache economy, and the live cache knob is inert by construction, as the
+frozen caption discloses: the lever behind the sim's separation does not exist
+on this substrate. In \texttt{crud\_bursty}, the simulator's HPA concedes
+$0.0417$ violation under the burst while real HPA at this amplitude, under the
+small-cluster capacity cap, never violates: the simulator overestimates
+reactive-scaler lateness in this cell, a direction that \emph{favored} \jcac{}
+in-simulator.
 
-What the live campaign establishes: the full \jcac{} loop runs live
-(features $\to$ planner $\to$ operator actuation, mechanically gated),
-capacity parity held, and neither arm degrades live. What it does not
-establish: reproduction of the simulator's ranking on the replica-only
-projection at this amplitude. That result is published per the frozen
-protocol, and it is the single strongest argument for the three-knob live
-substrate named in future work (Section~\ref{ch:conclusion}).
+What the sitting establishes is wiring. The planner service and the operator
+ran on a cluster, every policy was applied before load, capacity parity held,
+and neither arm degraded. It establishes no ranking, and it does not show that
+demand reached the planner or that the controller's decisions work on a
+cluster. The campaigns below ran after the demand window was fixed.
 
 \subsection{Beyond the ordinal check: a 24-hour soak, node spread, and a
 real trace driving the cluster}
@@ -774,7 +797,8 @@ compares absolutes across substrates.
 \subsection{The three-knob live plane on a rented GPU host: B1, B1$'$, B1$''$}
 \label{sec:eval-live-plane}
 
-That substrate was subsequently rented: one L40S host (8 vCPU, 62 GiB) with
+The next campaigns needed a substrate on which every knob acts. One L40S host
+(8 vCPU, 62 GiB) was rented, with
 a real inference tier behind the gateway, so that all three knobs are live
 and every arm is scored on the same four cells (\texttt{ai\_cacheable},
 \texttt{tier\_mixed}, \texttt{crud\_bursty}, \texttt{joint\_stress}) under
@@ -787,9 +811,14 @@ against \$0.2960 for the cheapest single-knob arm (tier-only, $+23.3\%$ for
 \jcac{}) at equal fairness --- \textbf{WL-H1 FAIL}, with the knob-liveness
 gate WL-H2 passing in all sixteen windows. Losing to one's own ablation is a
 defect in the optimisation, not a fact about jointness, and the defect was
-found in two parts (an open-loop plant model and a hysteresis ratchet) and
-corrected as an opt-in arm, \texttt{jcac-calibrated}, under a new frozen
-protocol.
+found in two parts. The plant model ran open loop on the simulator's constants:
+at the cell's peak it predicted a CRUD p95 of 3{,}500\,ms where the cluster
+served 1\,ms, and it gave a replica 100 work units of capacity where the later
+runs put it at 1{,}123 or more
+(\evfile{research/calibration/LIVE\_PLANT\_FIT.md}). And a hysteresis ratchet
+kept every replica added on a projected violation, because the switching
+penalty exceeded the saving. Both were corrected in an opt-in arm,
+\texttt{jcac-calibrated}, under a new frozen protocol.
 
 \textbf{B1$'$} (\evfile{PREREG\_WAVE4\_CALIBRATED.md} $\to$
 \evfile{RESULTS\_WAVE4\_CALIBRATED.md}; Figure~\ref{fig:calibrated-plane}):
@@ -812,9 +841,10 @@ beside the win, that the corrected controller oscillates its replica count
 \evfile{CHURN\_WAVE4\_CALIBRATED.md}). With its plant fitted to this live
 evidence under a rule frozen beforehand, the simulator's cost winner then
 matches the live one in 3 of 4 cells, against 1 of 4 for the published
-plant (\textbf{WL-H3$'$ PASS}, \evfile{RESULTS\_WAVE4\_SIM\_TRANSFER.md})
---- the ordinal disagreement of the earlier live campaigns was a plant
-calibration gap, not a ranking the simulator cannot express.
+plant (\textbf{WL-H3$'$ PASS}, \evfile{RESULTS\_WAVE4\_SIM\_TRANSFER.md}):
+on this host the simulator can express the live ranking once its plant is
+fitted. The ordinal check of Section~\ref{sec:eval-live} says nothing either
+way, because its planner never acted.
 
 \textbf{B1$''$} (\evfile{PREREG\_WAVE4\_DWELL.md} $\to$
 \evfile{RESULTS\_WAVE4\_DWELL.md}; Figure~\ref{fig:dwell-plane}) tested the
@@ -825,6 +855,20 @@ calibrated arm's (\textbf{WL-H7 FAIL}; it still beats tier-only by
 $-31.4\%$). The oscillation is a slow swing, not chatter, so the next
 damper must act on the plant-estimate feedback rather than on move
 reversals --- not built, and not pre-registered.
+
+\textbf{A demand defect found afterwards.} In the live campaigns that followed
+the ordinal check (the soak, the node spread, the trace replay, B1, B1$'$ and
+B1$''$) the planner read web demand too low. Each control-plane pod stamped
+telemetry with its own request rate, and the operator averaged the stamps, so
+behind $N$ load-balanced pods the planner saw about $1/N$ of a tenant's CRUD
+rate: 17 to 22 times too little when measured on a 16-pod cluster. The AI rate
+on the GPU host comes from a single-replica gateway and is exact. In B1$'$ and
+B1$''$ the pod count was the planner's own decision, so its demand signal fell
+as it scaled up, which may contribute to the oscillation above. No verdict was
+re-scored, and the effect on them is not measured
+(\evfile{RESULTS\_MASTER.md}, finding of 2026-09-28). The shipped chart now
+counts requests in the shared store instead. The testbed of
+Section~\ref{p2:sec:testbed} counts arrivals directly and never had the defect.
 
 \begin{figure}[htbp]
   \centering
@@ -838,7 +882,9 @@ reversals --- not built, and not pre-registered.
   paired by position within the load window, as a percentage of that arm's
   mean bucket cost, with the 95\% paired-bootstrap CI (10,000 resamples,
   seed 20260915); a CI entirely left of zero is a win. Won against
-  \polyforge{} (published), replica-only, cache-only, tier-only.}
+  \polyforge{} (published), cache-only and tier-only. The replica-only row is
+  void: that arm ran misconfigured
+  (\evfile{ERRATUM\_WAVE4\_REPLICA\_ONLY.md}).}
   \label{fig:calibrated-plane}
 \end{figure}
 
@@ -900,15 +946,16 @@ severity half of \texttt{hpa\_fair}'s on synthetic and Azure, with the
 BurstGPT reversal ($58\times$, TP-H3 FAIL) stated beside it & any ``beats
 HPA/KEDA on violation''; ``half the overshoot'' without the BurstGPT
 caveat; ``lifting the budget removes the overshoot'' \\
-Fairness & Jain 0.9705 vs.\ VTC 0.9599; FIRM $\dz{=}1.0$ & the
-$\gamma$-ablation (published null) \\
+Fairness & Jain 0.9705 vs.\ VTC 0.9599, and FIRM at $\dz{=}1.0$, both as
+published & the $\gamma$-ablation (published null); any lead over corrected
+HPA, KEDA or layered stacks \\
 Cache hit rate & 29.6\% @ 0.85, real LMSYS, $+93\%$ vs.\ 10\%-fixed &
 synthetic saturation; the 200-entry strawman \\
 Cache quality & precision-vs-$\tau$ shape $+$ strata & ``69\% of hits are
 wrong'' (ignores the stochasticity ceiling) \\
 Security & AUC 0.88 $\to$ 0.50 at 24\% latency, 76\% hits kept (sim);
 AUC 0.502 over the wire (WA-H1 PASS) & --- \\
-Live validation, replica-only & both arms verified end-to-end; the ordinal
+Live validation, replica-only & both arms actuate on a cluster; the ordinal
 check is a wiring check (erratum: its planner read zero demand); 24\,h soak valid (SK-H4 PASS, 25.8M
 requests, 0 dropped) with SK-H1/SK-H3 FAIL; load spreads across nodes
 (MN-H1 PASS); live cost ordering matches sim on a real trace (TL-H1 PASS)

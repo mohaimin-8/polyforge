@@ -19,7 +19,10 @@ corrections are applied across all of them at 0.05:
   often one matrix).
 
 Tests scored without a p-value (confidence-interval and rule-based verdicts)
-are counted but cannot enter a p-value correction.
+are counted but cannot enter a p-value correction. Registered tests scored
+with the word WIN, or in a sentence instead of a table, are outside the counts;
+they are listed in their own section with a second correction that includes
+them (2026-12-24).
 
 A registered FAIL enters both corrections at p = 1 (review 2026-10-16). Its
 printed p is often two-sided or for an effect in the WRONG direction (V3
@@ -48,6 +51,9 @@ VERDICTS = ("PASS", "FAIL")
 EXTRA = ("VTC_FAIRNESS.md", "FAIRNESS_V2.md", "ADVANCED.md", "PHASE7_ORDINAL.md")
 SKIP = ("RESULTS_MASTER.md",)          # a summary of the others: parsing it double-counts
 _NUM = re.compile(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?")
+WIN = "WIN"                            # the PASS word of seven per-baseline campaigns
+_SENTENCE = re.compile(r"\*\*((?:[A-Z]{1,3}\d?-)?H[A-Z]?\d[a-z]?[′']?)\s*(?::|—|-)?\s*(PASS|FAIL)")
+_SENTENCE_P = re.compile(r"\bp\s*=\s*(\d*\.?\d+(?:e-?\d+)?)")
 
 
 def _cells(line: str) -> list[str]:
@@ -130,6 +136,42 @@ def uncounted(name: str, text: str) -> list[dict]:
     return out
 
 
+def _win_rows(name: str, text: str) -> list[dict]:
+    """Per-baseline rows scored WIN, one entry per hypothesis."""
+    out = []
+    for section, _heading, header, rows in tables(text):
+        pcol = next((header.index(c) for c in P_COLUMNS if c in header), None)
+        if pcol is None or "verdict" not in header:
+            continue
+        vcol = header.index("verdict")
+        ps = [float(_NUM.search(_clean(r[pcol])).group(0)) for r in rows
+              if len(r) == len(header) and _clean(r[vcol]) == WIN]
+        if ps:
+            out.append({"record": name, "label": section.split()[0], "scored": WIN, "verdict": "PASS", "ps": ps})
+    return out
+
+
+def outside(name: str, text: str) -> list[dict]:
+    """Registered tests `parse` cannot see: WIN rows, and verdicts written in a
+    sentence for a test that no table of the record scores. `ps` holds the
+    p-values and is empty for a verdict decided by a rule."""
+    scored = parse(name, text)
+    labels = tuple(r["label"] for r in scored)
+    sections = {r["section"] for r in scored}
+    out = _win_rows(name, text)
+    for part in re.split(r"^(?=## )", text, flags=re.M):
+        section = part.splitlines()[0].lstrip("#").strip() if part.startswith("## ") else ""
+        prose = "\n".join(line for line in part.splitlines() if not line.startswith("|"))
+        for m in _SENTENCE.finditer(prose):
+            test, verdict = m.groups()
+            if any(x.startswith(test) for x in labels) or (section in sections and test in section):
+                continue
+            p = _SENTENCE_P.search(prose)
+            out.append({"record": name, "label": test, "scored": "sentence", "verdict": verdict,
+                        "ps": [float(p.group(1))] if p else []})
+    return out
+
+
 def benjamini_yekutieli(pvals: dict[str, float], q: float) -> dict[str, bool]:
     ordered = sorted(pvals.items(), key=lambda kv: kv[1])
     m = len(ordered)
@@ -167,9 +209,43 @@ def split(rows: list[dict]) -> tuple[list[dict], list[dict]]:
     return [r for r in rows if r["p"] is not None], [r for r in rows if r["p"] is None]
 
 
+def _entry_p(p: float, verdict: str) -> float:
+    """What a test enters a correction with: a FAIL ranks last (see above)."""
+    return p if verdict == "PASS" else 1.0
+
+
+def _outside_section(rows: list[dict], n_no_p: int) -> list[str]:
+    """The tests the counts leave out, and the corrections with them included."""
+    left = [t for n in _record_names() for t in outside(n, (HERE / n).read_text(encoding="utf-8"))]
+    with_p = [t for t in left if t["ps"]]
+    extra = {f"x{i:03d}.{j}": _entry_p(p, t["verdict"])
+             for i, t in enumerate(with_p) for j, p in enumerate(t["ps"])}
+    pvals = {r["key"]: _entry_p(r["p"], r["verdict"]) for r in rows} | extra
+    holm = {k: v["reject"] for k, v in holm_bonferroni(pvals, ALPHA).items()}
+    by = benjamini_yekutieli(pvals, ALPHA)
+    passes = [r["key"] for r in rows if r["verdict"] == "PASS"]
+    L = ["", "## Registered tests outside the counts", "",
+         f"The counts above read PASS and FAIL cells. {len(extra)} more registered tests carry a p-value but are "
+         f"scored with the word {WIN} or in a sentence. With them the family holds {len(pvals)} tests, and of the "
+         f"{len(passes)} PASS verdicts above {sum(holm[k] for k in passes)} still survive Holm and "
+         f"{sum(by[k] for k in passes)} Benjamini–Yekutieli. The {WIN} rows compare with the comparators as "
+         "published, whose defects were corrected later (`RESULTS_MASTER.md`).", "",
+         "| record | test | scored as | comparisons | largest p | programme Holm | programme BY |",
+         "|---|---|---|---:|---:|---|---|"]
+    for i, t in enumerate(with_p):
+        keys = [f"x{i:03d}.{j}" for j in range(len(t["ps"]))]
+        scored = WIN if t["scored"] == WIN else f"{t['scored']}, {t['verdict']}"
+        L.append(f"| `{t['record']}` | {t['label']} | {scored} | {len(keys)} | {max(t['ps']):.3g} | "
+                 f"{'reject' if all(holm[k] for k in keys) else '—'} | "
+                 f"{'reject' if all(by[k] for k in keys) else '—'} |")
+    rule = [f"`{t['record']}` {t['label']} {t['verdict']}" for t in left if not t["ps"]]
+    return L + ["", f"{len(rule)} more verdicts are written in a sentence and decided by a rule, without a p-value; "
+                f"they are not among the {n_no_p} above: {'; '.join(rule)}."]
+
+
 def build() -> str:
     rows, no_p = split(ledger())
-    pvals = {r["key"]: (r["p"] if r["verdict"] == "PASS" else 1.0) for r in rows}
+    pvals = {r["key"]: _entry_p(r["p"], r["verdict"]) for r in rows}
     holm = holm_bonferroni(pvals, ALPHA)
     by = benjamini_yekutieli(pvals, ALPHA)
     passes = [r for r in rows if r["verdict"] == "PASS"]
@@ -213,6 +289,7 @@ def build() -> str:
     for r in rows:
         L.append(f"| `{r['record']}` | {_where(r)} | {r['label']} | {r['verdict']} | {r['p']:.3g} | "
                  f"{'reject' if holm[r['key']]['reject'] else '—'} | {'reject' if by[r['key']] else '—'} |")
+    L += _outside_section(rows, len(no_p))
     skipped = not_counted()
     L += ["", "## Tables with verdicts that are not counted", ""]
     if skipped:

@@ -16,20 +16,23 @@ queueing delay. A replica-step costs about one small-tier cache miss while
 a tenant sends tens of misses per step, so the bill is mostly model spend,
 set by a synthetic price ladder of 1:10:100 per miss in ten of the eleven
 campaigns; our own GPU bench measured 1:1.475:1.518. Under the measured
-ladder coordination was worth nothing (QUALITY), and the complete-policy
-verdicts move: in an exploratory re-run of JOINTNESS under that ladder,
-\jcac{} beat every comparator, the cheapest-tier stack by $0.0276$
-$[0.0045,0.0531]$, but only because the comparators stayed pinned to the
-small tier and because small-tier agent requests are slow by assumption.
-That assumption (6\,s on the small tier against 2.5 and 3.5\,s on the
-larger ones) is unmeasured and contradicted by our own bench; with a
-monotone ladder the directional coordination gain disappeared and
-\jcac{}'s wins over capped KEDA and the static share became ties
-(exploratory). At the level field of LEVEL the monotone row changed no
-verdict (LV-R1), so the final RQ1 answer does not rest on it; the
-synthetic price ladder was not varied there and remains an assumption under
-every final verdict. RQ2's conclusion that coordination is small holds under
-both rows and both ladders. The cache is a synthetic hit
+ladder, with answer quality priced and no budget filter, coordination was
+worth nothing (QUALITY). With nothing but the ladder changed, an exploratory
+re-run of JOINTNESS kept a gain ($0.0044$ $[0.0005,0.0091]$), and the
+complete-policy verdicts moved: \jcac{} beat every comparator, the
+cheapest-tier stack by $0.0237$ $[0.0012,0.0488]$. Those wins rest on a second
+assumption, that an agent request takes 6\,s on the small tier against 2.5 and
+3.5\,s on the larger ones, which is unmeasured and contradicted by our own
+bench. With a monotone row no arm bought a tier above the small one on any
+tenant-step, so the price ladder no longer mattered: under either ladder the
+coordination gain disappeared, \jcac{}'s wins over capped KEDA and the static
+share became ties, and the only comparator it beat was the cost-aware stack
+(exploratory). At the level field a monotone row changed no verdict (LV-R1),
+while the measured prices did: the best variant then beat capped HPA, which it
+had tied, and the budget-gated cost-aware stack, though not that stack without a
+gate (LEVEL2). Those runs kept the slow small tier, so the same caution
+applies. RQ2's conclusion that coordination is small holds under both rows and
+both ladders. The cache is a synthetic hit
 curve, bounded by the CS campaign but with no model of similarity,
 eviction, drift or wrong answers; its memory is almost free (0.2\% of the
 bill), so more cache is always better up to the caps. $J$ uses the planner's own
@@ -50,7 +53,8 @@ on a 12-run slice; per-size re-tuning moved their cost and violation but
 barely their $J$, because $J$ is nearly flat in their targets. The
 registered layered stacks were not held to the cluster caps, and the
 cheapest-tier stack used up to twice the small cluster's replicas; its
-capped re-run is exploratory and was not re-tuned under the caps. In the
+capped re-run is exploratory, though LEVEL's runs of the same stack, capped
+and re-tuned, agree with it (Section~\ref{sec:comparators}). In the
 first eleven campaigns only \jcac{} could shed or keep a budget, and the
 budget-matched campaign could not remove that asymmetry
 (Section~\ref{sec:budget}). LEVEL removed both leaks (every arm capped and

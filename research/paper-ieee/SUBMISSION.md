@@ -4,15 +4,20 @@ Venue: 7th International Conference on Electrical Engineering and Information &
 Communication Technology (ICEEICT 2027), MIST, Dhaka, 28–30 January 2027.
 Rules read on 2026-10-23, re-checked on 2026-10-24 (unchanged), from https://iceeict.mist.ac.bd/authors/paper-submission/,
 /authors/camera-ready/, /authors/important-dates/ and the CFP PDF. Dates
-re-checked on 2026-11-09.
+re-checked on 2026-11-09. The dates, the camera-ready page and the registration
+page were read again on 2026-12-24: the later dates had moved and the PDF
+eXpress ID had changed. Both are corrected below.
 
 ## Deadline
 
 **10 November 2026, "Last Date of Paper Submission (Strictly Final)"**
 (important-dates page, read 2026-11-09; the page gives no time of day, so
-submit well before the end of 10 November, Dhaka time). Notification
-20 December 2026; camera-ready and registration 27 December 2026. (The
-25 October deadline recorded here earlier was extended.)
+submit well before the end of 10 November, Dhaka time). (The 25 October
+deadline recorded here earlier was extended.)
+
+**Notification 25 December 2026; camera-ready and registration 1 January
+2027** (read 2026-12-24; on 2026-11-09 the page said 20 and 27 December). The
+dates have moved more than once, so read the page again before relying on them.
 
 **Before submitting:** the IEEE multiple-submission rule below applies. This
 paper was also prepared for ECCE 2027; it must not be under review at ECCE
@@ -52,18 +57,37 @@ account, and all authors confirm the author order, so fix it before submitting.
 **File:** upload `ICEEICT2027_submission.pdf`, built with `\blindtrue` (the
 default in `main.tex`). Do not put author names in the file name.
 
-## Camera-ready (if accepted), 27 December 2026
+## Camera-ready (if accepted), 1 January 2027
+
+- `main.tex` now holds the corrected text (24 December 2026): nine corrections
+  found after submission, listed in `REVIEW_RESPONSE.md`, "Thirteenth round". The
+  submitted text is commit 8788691. If reviewers ask for changes, add them to
+  this version.
 
 - Set `\blindfalse` and `\camerareadytrue`: this prints the authors, the real
-  system names, the data links, the conference header and the copyright line
-  `979-8-3503-8577-9/26/$31.00 ©2027 IEEE` that the camera-ready page specifies.
+  system names, the data links and the conference header. The copyright line is
+  empty in `main.tex`; type it into `\copyrightline`. The preview PDF shows the line
+  the camera-ready page gives, `979-8-3503-8577-9/26/$31.00 ©2027 IEEE`. It still
+  has the ISBN of the 2024 conference (the site's own 2024 sample page prints
+  `979-8-3503-8577-9/24/$31.00 ©2024 IEEE`), so ask the organizers for the 2027
+  line before generating the final PDF.
 - The camera-ready version must also fit 6 pages. It does: with `\blindfalse`
   and `\camerareadytrue` the paper builds to 6 pages, header and copyright line
-  included. Re-check the page count after any edit made during review.
-- The site's PDF eXpress ID (62016X) and the copyright line look copied from 2024
-  (the home page gives IEEE Conference ID 72922). Confirm both with the organizers
-  before generating the final PDF.
-- Package: PID.zip (PID.pdf passed by PDF eXpress, the pass e-mail, a revision
-  summary, the abstract, a 7-minute video or poster) plus PID_Copyright.pdf.
+  included, with about five lines left for the authors' e-mail lines. Re-check
+  the page count after any edit made during review.
+- PDF eXpress conference ID: **72922**. (The page gave 62016X, the 2024 ID, when it
+  was first read.)
+- Files, with the names the page asks for (PID is the paper ID). `PID.zip` holds
+  `PID.pdf` (passed by PDF eXpress), `PID_PDF_Express_Email.pdf` (the pass e-mail),
+  `PID_Revision_Summary.pdf`, `PID_Abstract.pdf` (the site's Word template: paper
+  ID, title, authors, affiliations, e-mails, abstract) and, for an oral,
+  `PID_Video.mp4` (7 minutes) with `PID_Slide.pdf`, or, for a poster,
+  `PID_Poster.pdf`. `PID_Copyright.pdf` (the IEEE eCF, reached from the CMT author
+  console) is uploaded separately; authors in Bangladesh choose "None of the above"
+  as the employment category.
+- Registration: one per paper. Pay to the bank account on the registration page with
+  the paper ID on the slip, then fill in the registration form. Local author fee:
+  BDT 7,000 for an IEEE student member, BDT 9,000 for a student who is not a member
+  (read 2026-12-24).
 - One author must register and present; no-show papers are not sent to IEEE Xplore,
   and "no refund of the paid fees may be claimed by the no-show author."

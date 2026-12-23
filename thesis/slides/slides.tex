@@ -107,7 +107,8 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
           ($-0.0037$ [$-0.023$, $+0.017$], FJ-H1); re-tuned HPA ties too,
           at $-19\%$ cost and $+60\%$ violation (RT-H1).
     \item The $53$--$60\%$ win over the layered stack was its price-blind
-          tier rule: pinned to the cheapest model it ties (JN-B1).
+          tier rule: pinned to the cheapest model it ties (JN-B1), and also
+          within the cluster caps it had exceeded (exploratory).
     \item Coordination $=$ $1.6\%$ of $J$, inside the equivalence margin
           (JN-C1); the savings come from \alert{shedding}.
     \item LEVEL (every leak removed): beats \alert{no} comparator on the
@@ -211,10 +212,11 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
     \begin{column}{0.52\textwidth}
       \small\textbf{Fairness (control-plane altitude)}
       \begin{itemize}\small
-        \item vs.\ FIRM: Jain 0.9689 / 0.9294 ($\dz{=}1.0$).
-        \item vs.\ tuned VTC-replica: higher \emph{Jain itself} (0.9705 /
-              0.9599); its $J$ and cost margins are as published (eviction
-              charge).
+        \item As published, above FIRM (Jain 0.9689 / 0.9294, $\dz{=}1.0$)
+              and the VTC-replica (0.9705 / 0.9599).
+        \item \alert{Not} above corrected per-layer arms: 0.0123 below the
+              cheapest-tier stack (JOINTNESS), below all four on all five
+              LEVEL substrates.
         \item Own $\gamma$-term: \alert{published null}.
       \end{itemize}
     \end{column}
@@ -256,17 +258,17 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
     \item \textbf{Not validated live}: predictions for 20 testbed cells
           missed SLO attainment by 29.8\% (target 25\%), rank correlation 0.89.
     \item \textbf{Live, replica-only}: the ordinal check is a wiring
-          check, no longer read as a ranking (its planner read zero demand);
-          a valid 24\,h soak (25.8M requests, 0 dropped, SK-H4 PASS;
-          SK-H1/H3 \alert{FAIL}); load spreads across nodes (MN-H1 PASS); a
-          real trace live matches the sim's cost ordering (TL-H1 PASS).
-    \item \textbf{Live, three knobs, rented L40S host}: the published
-          controller \alert{lost to its own tier-only ablation} (B1, WL-H1
-          FAIL); the corrected controller beats the three valid arms at
-          iso-fairness (B1$'$, WL-H1$'$ PASS; replica-only arm void; one host,
-          two reps, in-sample); the fitted
-          simulator matches live in 3/4 cells (WL-H3$'$ PASS); the dwell
-          damper \alert{fails} (B1$''$, WL-H6/H7 FAIL).
+          check only (its planner read zero demand); a valid 24\,h soak
+          (25.8M requests, 0 dropped, SK-H4 PASS; SK-H1/H3 \alert{FAIL});
+          load spreads across nodes (MN-H1 PASS); a real trace matches the
+          sim's cost ordering (TL-H1 PASS).
+    \item \textbf{Live, three knobs, one rented GPU host}: the published
+          controller \alert{lost to its own tier-only ablation} (WL-H1 FAIL);
+          a corrected one beats the three valid arms at iso-fairness (WL-H1$'$
+          PASS; two reps, in-sample); the fitted simulator matches live in 3/4
+          cells (WL-H3$'$ PASS); the damper \alert{fails} (WL-H6/H7 FAIL).
+    \item \textbf{Found later}: in these live runs the planner read web demand
+          \alert{too low} behind several pods; the effect is not measured.
   \end{itemize}
   \vfill
   Not claimed: any cost percentage vs.\ the originally tuned baselines;
@@ -289,7 +291,8 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
           a win under actuation lag that a level field did not keep; two
           failures published.
     \item Real-data cache results \emph{with a quality denominator}.
-    \item Fairness wins at stated altitude; own term nulled in public.
+    \item Fairness above two baselines as published, not above corrected
+          stacks; own term nulled.
     \item Dominant defense frontier for a (prior-art) cache side channel,
           confirmed over loopback.
     \item Two construction-level solver results (one corrected); a single-tenant cost

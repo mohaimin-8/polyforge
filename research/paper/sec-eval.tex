@@ -52,9 +52,10 @@ unbounded severity metric the synthetic advantage is understated by the
 published metric and holds on Azure, but reverses on BurstGPT (TP-H3a/b
 FAIL); lifting the budget cap removes 79\% of that gap as a typical-window
 claim (BP-H2 PASS) whose tail still breaches the margin in 22\% of windows. \\
-Fairness & won, two dedicated baselines &
+Fairness & won as published, two dedicated baselines &
 Beats FIRM on Jain ($\dz = 1.0$); beats tuned VTC-replica on Jain itself
-(0.9705 vs.\ 0.9599) at $-35\%$ cost. The controller's own $\gamma$ term
+(0.9705 vs.\ 0.9599) at $-35\%$ cost, both as published. Corrected per-layer
+arms mostly score higher. The controller's own $\gamma$ term
 is a published null. \\
 Forecasting & won, on real data &
 Damped Holt $-26.9\%$ RMSE on real BurstGPT; the synthetic seasonal
@@ -703,13 +704,14 @@ oracle ceiling with perfect retrieval is 0.4898.}
 \label{tab:precision}
 \end{table}
 
-\subsection{Fairness: two dedicated baselines beaten, the controller's own term nulled}
+\subsection{Fairness: two baselines beaten as published, the controller's own term nulled}
 \label{sec:eval-fairness}
 
 Is the joint controller fairer than controllers built for fairness, at
-the altitude it works at? Yes, on Jain's index against both, and the win
-is an emergent property of joint allocation rather than of the designed
-fairness term.
+the altitude it works at? Than two of them as published, yes, on Jain's index;
+corrected per-layer scalers mostly score higher (\evfile{RESULTS\_JOINTNESS.md},
+\evfile{RESULTS\_LEVEL.md}). The lead is a by-product of how the controller
+allocates capacity rather than the work of the designed fairness term.
 
 Against FIRM-style control the joint controller wins Jain's index 0.9689
 against 0.9294 in the headline matrix ($\dz = 1.0$, $p =
@@ -720,7 +722,7 @@ runs): HV1 PASS---the dedicated fair divider loses the composite objective
 ($\dz = -1.12$, $p = 3{\times}10^{-19}$)---and HV2 PASS: it does not buy a
 fairness win either, since the joint controller is more fair on Jain
 itself (0.9705 against 0.9599, $p = 1.5{\times}10^{-6}$) at $-35\%$ cost and
-$-36\%$ worst-tenant p95. This is capacity-allocation fairness at the
+$-36\%$ worst-tenant p95, all as published. This is capacity-allocation fairness at the
 control plane, not token-level service fairness
 (Section~\ref{sec:threats}).
 
@@ -831,7 +833,7 @@ check recorded a disagreement; a 24-hour soak was valid with two of four
 hypotheses failed; a real trace drove the real cluster and the cost
 ordering matched; and on the three-knob live plane the published
 controller lost to its own ablation, a corrected controller then beat
-every arm at equal fairness, and the obvious damper failed. Absolutes are
+the three valid arms at equal fairness, and the obvious damper failed. Absolutes are
 never compared across substrates anywhere in this subsection.
 Table~\ref{tab:live-campaigns} is the ledger; the paragraphs that follow
 read it.
@@ -842,11 +844,11 @@ read it.
 \toprule
 \textbf{Campaign} & \textbf{Substrate} & \textbf{Design} & \textbf{Pre-registered verdicts} \\
 \midrule
-Ordinal check & kind cluster, real HPA, k6 load & 2 arms $\times$ 2 cells $\times$ 3 reps, 12/12 valid & DISAGREE: $J$ winner flips in both cells; no longer read as a ranking (its planner read zero demand) \\
+Ordinal check & kind cluster, real HPA, k6 load & 2 arms $\times$ 2 cells $\times$ 3 reps, 10 valid & DISAGREE: $J$ winner flips in both cells; no longer read as a ranking (its planner read zero demand) \\
 24\,h soak & kind cluster, CRUD plane & 1 arm, 24\,h\,00\,m\,11\,s, 25.8M requests & SK-H1 FAIL (recovery band, 1 of 8 injections); SK-H2 PASS; SK-H3 FAIL (hourly p95 $\le 8.0072$\,ms, 6 of 25 buckets); SK-H4 PASS (0 dropped, 0 restarts) \\
 Multi-node placement & four-node kind cluster & 1 sitting & MN-H1 PASS (busiest node 0.3815 $< 0.90$); MN-H2 PASS \\
 Real trace, live & kind cluster; BurstGPT window 0 & 2 arms & TL-H1 PASS (cost ordering matches the simulator); TL-H2 vacuous (both rank equal on violation); TL-H3 PASS (demand delivered within 1/60-rps quantisation) \\
-Live chaos and p99 & kind cluster, shared-PostgreSQL data plane & joint arm only, 1 execution per cell & LC-H1 PASS (planner crash and 60\,s API-server throttle absorbed at zero violation; degenerate form); P99-H1: live p99 verdict matches p95 \\
+Live chaos and p99 & kind cluster, shared-PostgreSQL data plane & joint arm only, 1 execution per cell & LC-H1 PASS (planner crash and 60\,s API-server throttle absorbed at zero violation; the planner had made no plan, so it could not fail); P99-H1: live p99 verdict matches p95 \\
 B1, three-knob plane & one L40S host, real inference tier & 4 arms $\times$ 4 cells $\times$ 1 rep & WL-H1 FAIL (published controller $+23.3\%$ vs.\ tier-only at equal fairness); WL-H2 PASS in all 16 windows \\
 B1$'$, calibrated controller & same host & 5 arms $\times$ 4 cells $\times$ 2 reps & WL-H1$'$ PASS (beats the three valid arms, CIs $< 0$; the four-arm reading is withdrawn, the replica-only arm is void); WL-H4 PASS in 4/4 cells; WL-H3$'$ PASS (fitted simulator matches live winner in 3/4 cells) \\
 B1$''$, dwell damper & same host & 3 arms $\times$ 4 cells $\times$ 2 reps & WL-H6 FAIL (churn not halved); WL-H7 FAIL (non-inferiority to the calibrated arm not shown; beats tier-only $-31.4\%$) \\
@@ -867,15 +869,16 @@ experiment asks only whether the simulator's \jcac{}-versus-HPA ranking
 reproduces under a real scheduler, real HPA and real load. The joint
 controller's first live execution passed its smoke on the first attempt,
 with the actuation gate passed before load, and the mirrored slice
-completed with 12 of 12 valid runs (two arms $\times$ two cells $\times$
+completed with 10 valid runs of 12 (two arms $\times$ two cells $\times$
 three repetitions), analysed by a protocol frozen before any live number
 existed (\evfile{PHASE7\_ORDINAL.md}). As measured, the primary reading is
 a disagreement: the $J$ winner flips in both cells
 (Table~\ref{tab:ordinal}). The descriptive detail the protocol permits is
 that live, the two arms land at parity on every metric---$J$ separations
 of 0.002 with overlapping ranges, zero violations for both arms in both
-cells---while the simulator separates them decisively. Two mechanisms
-account for it. In the cacheable cell the simulator's win flows through the
+cells---while the simulator separates them decisively. The joint arm's
+planner read zero demand, so it held its starting configuration, which alone
+explains the parity. Two further differences would remain. In the cacheable cell the simulator's win flows through the
 cache economy, and the live cache knob is inert by construction on this
 substrate, as the caption frozen before the run discloses. In the bursty
 CRUD cell the simulator's HPA concedes 0.0417 violation under the burst
@@ -884,11 +887,10 @@ never violates: the simulator overestimates reactive-scaler lateness in
 this cell, a model datum recorded as such, in a direction that favoured
 the joint controller in-simulator. The verdict is DISAGREE and it stands as
 scored; it is no longer read as a ranking (the planner read zero demand).
-What the campaign establishes is that the full loop runs live---features
-to planner to operator actuation, mechanically gated---with capacity
-parity held and neither arm degrading; what it does not establish is
-reproduction of the simulator's ranking on the replica-only projection at
-this amplitude.
+What the campaign establishes is wiring: the operator applied every policy
+on a cluster before load, with capacity parity held and neither arm
+degrading. It establishes no ranking and does not show a working control
+loop.
 
 \begin{table}[htbp]
 \centering\tablefont
@@ -963,8 +965,10 @@ that let a pessimistic plan lock in---and corrected as an opt-in arm,
 
 \emph{B1$'$} (\evfile{PREREG\_WAVE4\_CALIBRATED.md} $\to$
 \evfile{RESULTS\_WAVE4\_CALIBRATED.md}; Table~\ref{tab:b1prime},
-Figure~\ref{fig:calibrated-plane}): the corrected controller beats every one
-of the four comparators on cost at iso-fairness in \texttt{joint\_stress},
+Figure~\ref{fig:calibrated-plane}): the corrected controller beats the three
+valid comparators on cost at iso-fairness in \texttt{joint\_stress} (the
+replica-only arm ran misconfigured and is void,
+\evfile{ERRATUM\_WAVE4\_REPLICA\_ONLY.md}),
 each with a paired-bootstrap interval excluding zero---WL-H1$'$ PASS
 (\$0.2650, Jain 1.000)---and the per-cell ablation dominance WL-H4 passes
 in all four cells. The paired bootstrap assumes independent buckets and the
@@ -977,8 +981,9 @@ replica count (8--24 replicas in \texttt{tier\_mixed};
 evidence under a rule frozen beforehand, the simulator's cost winner then
 matches the live one in three of four cells, against one of four for the
 published plant (WL-H3$'$ PASS; \evfile{RESULTS\_WAVE4\_SIM\_TRANSFER.md}).
-The ordinal disagreement of the earlier campaigns was a plant-calibration
-gap, not a ranking the simulator cannot express.
+On this host the simulator can express the live ranking once its plant is
+fitted; the earlier ordinal check says nothing either way, because its
+planner never acted.
 
 \begin{table}[htbp]
 \centering\tablefontsmall\setlength{\tabcolsep}{4pt}
@@ -987,7 +992,7 @@ gap, not a ranking the simulator cannot express.
 \textbf{versus arm} & \textbf{arm cost \$} & $\Delta$\textbf{cost \$} & $\Delta\%$ & \textbf{95\% CI, $\Delta$/bucket} & \textbf{beats} \\
 \midrule
 \polyforge{} (published) & 0.3332  & $-0.0682$  & $-20.5\%$ & $[-0.0030, -0.0016]$ & yes \\
-replica-only             & 26.7047 & $-26.4397$ & $-99.0\%$ & $[-1.0781, -0.6507]$ & yes \\
+replica-only (misconfigured) & 26.7047 & --- & --- & --- & void \\
 cache-only               & 1.5120  & $-1.2470$  & $-82.5\%$ & $[-0.0451, -0.0347]$ & yes \\
 tier-only                & 0.3220  & $-0.0570$  & $-17.7\%$ & $[-0.0027, -0.0009]$ & yes \\
 \bottomrule
@@ -1013,8 +1018,8 @@ Jain is within 0.004 of the calibrated arm's.}
   calibrated joint controller's cost per 10-s bucket minus each arm's,
   paired by position within the load window, as a percentage of that arm's
   mean bucket cost, with the 95\% paired-bootstrap CI; a CI entirely left of
-  zero is a win. Won against the published controller, replica-only,
-  cache-only and tier-only.}
+  zero is a win. Won against the published controller, cache-only and
+  tier-only; the replica-only row is void.}
   \label{fig:calibrated-plane}
 \end{figure}
 
@@ -1049,8 +1054,8 @@ than on move reversals. It has not been built and is not pre-registered.
 \end{figure}
 
 The answer for the live substrate is therefore layered. The replica-only
-projection did not reproduce the simulator's ranking; the three-knob plane
-did, once the plant was calibrated, and the corrected controller's cost win
+check tested wiring and says nothing about the ranking; the three-knob plane
+reproduced it, once the plant was calibrated, and the corrected controller's cost win
 at iso-fairness is the one live result in this paper on which every knob
 was live and every arm was scored on the same cells. It comes with an
 oscillation the first damper did not fix.
@@ -1103,7 +1108,7 @@ precision-vs-$\tau$ shape and strata & synthetic saturation; ``69\% of hits
 are wrong'' (ignores the ceiling) \\
 Security & AUC 0.88 $\to$ 0.50 at 24\% latency, 76\% hits kept; 0.502 over
 the wire & --- \\
-Live, replica-only & loop verified end to end; ordinal check DISAGREE
+Live, replica-only & wiring verified; ordinal check DISAGREE
 (no longer read as a ranking); 24\,h
 soak valid (SK-H4 PASS) with SK-H1/SK-H3 FAIL; MN-H1 PASS; TL-H1 PASS &
 ``sim ranking confirmed live'' from the ordinal check alone \\

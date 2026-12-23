@@ -228,6 +228,31 @@ A registered FAIL enters both corrections at p = 1: its printed p is often two-s
 | `RESULTS_WIDTH.md` | Confirmatory: WD-H5, rate-limited joint control beats wide joint control (J narrow < J wid | WD-H5[coupled] | PASS | 8.04e-09 | reject | reject |
 | `RESULTS_WIDTH.md` | Confirmatory: WD-H5, rate-limited joint control beats wide joint control (J narrow < J wid | WD-H5[live] | PASS | 1.16e-05 | reject | reject |
 
+## Registered tests outside the counts
+
+The counts above read PASS and FAIL cells. 72 more registered tests carry a p-value but are scored with the word WIN or in a sentence. With them the family holds 253 tests, and of the 89 PASS verdicts above 66 still survive Holm and 83 Benjamini–Yekutieli. The WIN rows compare with the comparators as published, whose defects were corrected later (`RESULTS_MASTER.md`).
+
+| record | test | scored as | comparisons | largest p | programme Holm | programme BY |
+|---|---|---|---:|---:|---|---|
+| `RESULTS_HK_ADOPTION.md` | HK-H1 | WIN | 5 | 4.7e-27 | reject | reject |
+| `RESULTS_HK_ADOPTION.md` | HK-H2 | WIN | 5 | 3.8e-27 | reject | reject |
+| `RESULTS_LM_ADOPTION.md` | LM-H1 | WIN | 5 | 3.9e-27 | reject | reject |
+| `RESULTS_LM_ADOPTION.md` | LM-H2 | WIN | 5 | 4.9e-26 | reject | reject |
+| `RESULTS_MIXTURE_P95.md` | MX-H1 | WIN | 5 | 3.2e-32 | reject | reject |
+| `RESULTS_MIXTURE_P95.md` | MX-H2 | WIN | 5 | 8.8e-27 | reject | reject |
+| `RESULTS_MOVE_CLAMP.md` | MC-H1 | WIN | 5 | 2.3e-24 | reject | reject |
+| `RESULTS_MOVE_CLAMP.md` | MC-H2 | WIN | 5 | 2.2e-24 | reject | reject |
+| `RESULTS_TIER_RATIO.md` | TR-H1 | WIN | 5 | 3.9e-26 | reject | reject |
+| `RESULTS_TIER_RATIO.md` | TR-H2 | WIN | 5 | 4.8e-26 | reject | reject |
+| `RESULTS_TIER_RATIO_V2.md` | TR2-H1 | WIN | 5 | 3.8e-30 | reject | reject |
+| `RESULTS_TIER_RATIO_V2.md` | TR2-H2 | WIN | 5 | 7.9e-42 | reject | reject |
+| `RESULTS_TIER_WU.md` | TW-H1 | WIN | 5 | 8.4e-30 | reject | reject |
+| `RESULTS_TIER_WU.md` | TW-H2 | WIN | 5 | 7.7e-29 | reject | reject |
+| `RESULTS_V3.md` | H2′ | sentence, PASS | 1 | 0.000581 | — | reject |
+| `VTC_FAIRNESS.md` | HV1 | sentence, PASS | 1 | 3.27e-19 | reject | reject |
+
+19 more verdicts are written in a sentence and decided by a rule, without a p-value; they are not among the 88 above: `RESULTS_EVICTION_PARITY.md` EP-H2 PASS; `RESULTS_LIVE_CHAOS_P99.md` LC-H1 PASS; `RESULTS_MULTINODE.md` MN-H2 PASS; `RESULTS_MULTINODE.md` MN-H1 PASS; `RESULTS_ORDER_PERMUTATION.md` OP-H1 FAIL; `RESULTS_ORDER_PERMUTATION.md` OP-H2 FAIL; `RESULTS_ORDER_PERMUTATION.md` OP-H3 PASS; `RESULTS_TRACE_LIVE.md` TL-H1 PASS; `RESULTS_TRACE_LIVE.md` TL-H3 PASS; `RESULTS_TRACE_PARITY.md` TP-H2 PASS; `RESULTS_TRACE_PARITY.md` TP-H2 PASS; `RESULTS_V2.md` H2 PASS; `RESULTS_WAVE4_CALIBRATED.md` WL-H1′ PASS; `RESULTS_WAVE4_DWELL.md` WL-H6 FAIL; `RESULTS_WAVE4_DWELL.md` WL-H7 FAIL; `RESULTS_WAVE4_LIVE_PLANE.md` WL-H1 FAIL; `RESULTS_WAVE4_LIVE_PLANE.md` WL-H2 PASS; `RESULTS_WAVE4_SIM_TRANSFER.md` WL-H3′ PASS; `VTC_FAIRNESS.md` HV2 PASS.
+
 ## Tables with verdicts that are not counted
 
 These tables carry PASS/FAIL cells but no `verdict` column, so they are listed here rather than parsed. They are not in the counts above; each should be checked against its record to see whether it is a registered test or a sub-reading of one.

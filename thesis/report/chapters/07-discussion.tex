@@ -93,7 +93,7 @@ outcomes.
 
 \paragraph{``Your SLO story moved the goalposts.''} The ledger is the
 answer: two confirmatory SLO failures published as failures, one mechanism
-confirmation, and a stopping rule forbidding a third attempt. The first
+test that passed, and a stopping rule forbidding a third attempt. The first
 account to come out of them, parity at $-43\ldots{-48\%}$ cost, held only
 against the comparators as published and is superseded: against HPA re-tuned
 per cluster size the controller trades 19.3\% lower cost for 60.1\% higher
@@ -124,10 +124,11 @@ continuous-batching engine. \polyforge{}'s fairness is capacity allocation
 across tenants at the control plane, the claims are scoped to that altitude,
 and the \texttt{vtc\_replica} baseline is a replica-level transplant of
 VTC's least-service-first idea, stated as such. Beating it on Jain says
-\polyforge{} allocates capacity more evenly --- not that it
-schedules tokens more fairly. Token-level fair schedulers would run
-\emph{inside} each replica pool \polyforge{} sizes; the two are
-complementary.
+\polyforge{} allocates capacity more evenly than that baseline --- not that it
+schedules tokens more fairly, nor that it is fairer than corrected per-layer
+scalers, which mostly scored higher (Section~\ref{sec:level-policy}).
+Token-level fair schedulers would run \emph{inside} each replica pool
+\polyforge{} sizes; the two are complementary.
 
 \paragraph{Two economies in one cost model.} Replica-hours are priced as
 infrastructure (\$0.048/replica-hr; the live arm meters real
@@ -178,13 +179,17 @@ are read against that one claim.
         Section~\ref{sec:eval-live-plane}) ran on one rented GPU host: one run
         per arm and cell at first, then two replications of a controller
         calibrated on the cells it was scored on. Its registered five-seed
-        replication was not funded and has not run.
+        replication was not funded and has not run. Behind several
+        control-plane pods its planner read only a fraction of the web
+        demand, a defect found later whose effect on the verdicts is not
+        measured (Section~\ref{sec:eval-live-plane}).
   \item \textbf{Latency is p95, request-level.} The simulator's tail beyond
         p95 is not credible and is not reported; token-level dynamics (TTFT,
         decode-length tails, head-of-line blocking under continuous
-        batching) are outside the model. The live path can report any
-        percentile; p99 live restatement is future work, not silently
-        substituted.
+        batching) are outside the model. The live path measures real
+        percentiles, and one sitting recorded bursty CRUD at p95 2.98\,ms and
+        p99 8.01\,ms (\evfile{RESULTS\_LIVE\_CHAOS\_P99.md}); no simulated
+        table is restated with it.
   \item \textbf{Trace scope.} Demand claims rest on BurstGPT plus the Azure
         LLM 2024 release; prompt claims on LMSYS-Chat-1M. One
         generalization failure is already published (the seasonal
@@ -210,7 +215,11 @@ are read against that one claim.
         quality priced as well, joint and decoupled search tie (QL-C1), and on
         LEVEL2's GPU price ladder the best variant beats the budget-gated
         cost-aware stack and capped HPA and ties the stack without a gate
-        (L2-G1 to L2-G3).
+        (L2-G1 to L2-G3). Those two wins keep the assumed 6\,s of an agent
+        request on the small tier. With latencies that rise with the size of
+        the model, no arm of an exploratory re-run ever bought a larger tier,
+        so the price ladder no longer mattered
+        (\evfile{EXPLORATORY\_RERUNS.md}).
   \item \textbf{The calibration story is asymmetric --- and now quantified
         both ways.} The congestion fit errs against \polyforge{}
         ($a{=}0.86$), while the simulator's assumed cache curve was
@@ -251,7 +260,7 @@ are read against that one claim.
         across sub-streams (PT-H3) --- exactly what a pluggable per-tenant
         forecasting layer exists to exploit. True per-tenant SaaS series
         remain unavailable, and that limit stands.
-  \item \textbf{Chaos measured in simulation; live chaos still deferred.}
+  \item \textbf{Failures are tested in simulation; the live fallback is not.}
         The failure-injection campaign ran in the scoring engine with
         controllers blind (\evfile{research/analysis/RESULTS\_CHAOS\_SIM.md},
         540/540), against HPA as published and not re-scored since the audit: a
@@ -259,10 +268,14 @@ are read against that one claim.
         HPA (CH-H1 PASS, $d_z{=}{-}1.69$), \jcac{} keeps its $J$ win under an
         identical 50\% replica kill (CH-H2 PASS), and a one-minute freeze
         costs \jcac{} \emph{less} than a frozen HPA --- a proactively-planned
-        held configuration ages better than a reactively-lagged one. What
-        remains deferred is the \emph{live} analogue (planner crash mid-burst,
-        apiserver throttling on the kind cluster), pre-registered and
-        runbook-ready (\evfile{docs/WAVE3\_LIVE\_RUNBOOK.md}).
+        held configuration ages better than a reactively-lagged one. Live, one
+        sitting injected a planner crash and a 60\,s API-server throttle into
+        the \jcac{} arm under load, and violation stayed at zero (LC-H1 PASS,
+        \evfile{RESULTS\_LIVE\_CHAOS\_P99.md}). Its planner had never made a
+        plan, so the hypothesis could not have failed
+        (\evfile{ERRATUM\_ZERO\_DEMAND\_PLANNER.md}): the data plane serves
+        through both faults, and a live test of the fallback itself has not
+        been run.
   \item \textbf{The isolation result is now over-the-wire; its threat model
         stays narrow.} The membership-inference channel and its defense were
         executed against the real \texttt{cmd/ai-gateway} process over HTTP
@@ -308,6 +321,12 @@ are read against that one claim.
         operator who weighs lateness more should prefer the tuned reactive
         scaler; one who weighs it less may prefer \jcac{}'s cheaper, later
         service.
+  \item \textbf{Many tests were run.} The campaigns scored 181 tests with a
+        p-value, each corrected only within its own campaign. Of the 89 that
+        passed, 23 do not survive a strict correction across all of them, and
+        the directional test of coordination (JN-C1) is one of the 23
+        (Section~\ref{sec:method-stats}). The load-bearing claim does not need
+        that test: it rests on the measured size of the effect and on a bound.
   \item \textbf{The evidence chain is self-contained.} Simulator, baselines,
         objective function, trace ETL, and analysis are one author's code on
         one machine; the GPU tier-bench replication reproduces the author's

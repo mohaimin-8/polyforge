@@ -8,6 +8,14 @@ head-to-head cell; the comparison is *shape against shape*. Where a published sy
 is directly reproducible at simulator scale, PolyForge carries it as a tuned in-matrix
 baseline instead (HPA, KEDA, FIRM-replica, GPTCache-LRU, static, iso-cost variants).
 
+**Corrected 2026-12-23.** This page predates the 2026-09-26 audit. The comparators it
+quoted had carried an LRU inference charge and a pinned cache that the joint arm did not,
+so its comparative cost claims and its claim to win J against every baseline are withdrawn
+(`RESULTS_EVICTION_PARITY.md`, `RESULTS_TRACE_PARITY.md`, `RESULTS_BUDGET_PARITY.md`,
+`RESULTS_FAIR_J.md`), and the text below says what stands. The literature has moved too:
+recent systems that decide two or more serving knobs together are discussed in
+`research/paper-p2/sec-related.tex`.
+
 ## 1. Capability matrix
 
 | Capability | SageServe (POMACS '25) | Chiron '25 | Aladdin '24 | K8s SLO-autoscaler '25 | VTC (OSDI '24) + Equinox/D²LPM/Justitia '25 | GPTCache / SCALM / InstCache / MeanCache | **PolyForge** |
@@ -20,12 +28,13 @@ baseline instead (HPA, KEDA, FIRM-replica, GPTCache-LRU, static, iso-cost varian
 | Per-tenant dollar/budget accounting | GPU-hours | GPU count | GPU cost | infra cost | — | API-call savings | ✔ USD/tenant + Budget CRD |
 | Cache side-channel security eval | — | — | — | — | — | — (audit lit. separate) | ✔ attack + defense frontier (fig. 17) |
 | Real-trace demand evaluation | ✔ 10M req production | ✔ production traces | ✔ real workloads | ✔ testbed | ✔ real serving | ✔ LMSYS et al. | ✔ BurstGPT v2.0 replay (10.63M req) |
-| Live GPU-cluster substrate | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — (sim; Phase 7 pending, ranking-only claim) |
-| Pre-registered hypotheses, published nulls | — | — | — | — | — | — | **✔ 4 preregs pushed before runs; 3 nulls published** |
+| Live GPU-cluster substrate | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | partly (the comparisons are simulated; three live sittings on a rented GPU host, `RESULTS_WAVE4_*.md`) |
+| Pre-registered hypotheses, published nulls | — | — | — | — | — | — | **✔ 65 protocols; failures published beside passes** |
 | Theory | — | — | queueing-based | — | ✔ 2× service bound | — | Props 1–2 (local optimum + calibration contraction; scope stated) |
 
-The joint-control column is the thesis: no surveyed system co-optimizes replicas,
-semantic cache, and model tier against one multi-tenant objective. The nearest
+The joint-control row says what was built, not that it wins: no system in this July 2026
+survey co-optimizes replicas, semantic cache, and model tier against one multi-tenant
+objective, and the registered campaigns found little to gain from doing so. The nearest
 neighbors optimize *within* one layer (Aladdin: placement+scaling; "A Tale of Two
 Scales": horizontal+vertical; INFaaS / joint-allocation heuristics: model variant +
 provisioning — no cache, no per-tenant fairness).
@@ -34,22 +43,18 @@ provisioning — no cache, no per-tenant fairness).
 
 **Cost / efficiency.** Published: Aladdin up to −71% serving cost; Chiron up to +70%
 GPU efficiency; SageServe ~−25% GPU-hours on 10M production requests; the 2025
-SLO-driven K8s autoscaler −18% infra cost vs tuned K8s baselines. PolyForge, on its
-substrate against *tuned* HPA/KEDA/FIRM/static/GPTCache: **wins cost against every
-baseline** (v2 matrix: −43%/−48% vs HPA/KEDA, p<1e-33, |d_z| 0.8–1.1; up to 12×/30×
-vs pinned postures at iso-cost accounting), and on real BurstGPT demand shape the
-paired point estimate is **−76%** vs all three scalers (first sample n=16
-underpowered at p≈0.07–0.11; pre-registered second sample n=96 in
-`PREREG_TRACE2.md`). Same order as the published "up to" claims, with means always
-reported next to them.
+SLO-driven K8s autoscaler −18% infra cost vs tuned K8s baselines. PolyForge makes no
+comparative cost claim: the ones this page first carried are withdrawn (see the note at
+the top). What stands is a feasibility statement: only a controller that holds the tier
+knob can meet a per-tenant budget under AI load.
 
 **SLO.** Published: Chiron "up to +90% attainment"; OptScaler −36…70% violations;
 the K8s framework −31% violation duration. PolyForge's pre-registered attempts to
 *beat* tuned reactive scalers on raw violation failed twice and say so
 (RESULTS_V2/V3): tuned-generous reactive scaling buys attainment at 3.2–3.4× spend.
-PolyForge's earned SLO shape: **parity attainment at −43…−48% cost; violation wins
-where reaction time structurally binds** (spike regime: −0.037 violation vs HPA,
-p=5e-5, at −46% cost); composite J wins vs every baseline (p ≤ 1e-11). Note the
+Against HPA re-tuned per cluster size the reading is a trade and not a win: 19% less cost
+at 60% higher violation, with the composite objective J tied (`RESULTS_RETUNED.md`,
+RT-H1). Note the
 published numbers are against *default or non-SLO-tuned* baselines; PolyForge's are
 against baselines tuned on the paper's own objective — a deliberately higher bar
 (TUNING.md).
@@ -65,13 +70,18 @@ cache-only papers can produce: **dollar-weighted savings per tenant tier**
 ($0.296/1k queries at mid-tier). In-matrix: +83% hit vs fixed sizing (0.106 vs
 0.058). Plus the side-channel result that shared semantic caches leak membership at
 AUC 0.88 and per-tenant partitioning restores chance at 24% latency cost, dominating
-padding/TTL-jitter defenses.
+padding/TTL-jitter defenses. The attack is prior art (Early Bird, arXiv 2409.20002); the
+measured comparison of defences is the contribution.
 
 **Fairness.** Published: VTC establishes the service-fairness definition and a 2×
 bound, Equinox cuts worst-case service gaps −42% vs VTC, D²LPM adds locality (2.87×
-throughput vs VTC). PolyForge: Jain 0.969 vs FIRM's 0.929 (p=7e-44, d_z=0.95) at 39%
-lower cost; the γ-ablation null under injected interference is published rather than
-hidden. Gap: no VTC-style baseline in the matrix yet — being closed (see §3).
+throughput vs VTC). PolyForge: Jain 0.969 vs FIRM's 0.929 (p=7e-44, d_z=0.95) on the
+published matrix; the γ-ablation null under injected interference is published rather than
+hidden. The VTC-style baseline is now in the evaluation (`VTC_FAIRNESS.md`: Jain 0.9705
+for PolyForge, 0.9599 for VTC), with a caveat: inside its published tuning grid VTC's
+fair-division rule never engaged (`TUNING_EXTENDED.md`). Neither lead extends to
+corrected HPA, KEDA and layered stacks, which mostly score higher than PolyForge on
+Jain (`RESULTS_JOINTNESS.md`, `RESULTS_LEVEL.md`).
 
 **Forecasting.** No surveyed system publishes a forecaster decomposition; SageServe
 uses forecasting but does not ablate it. PolyForge measures it twice: in-loop
@@ -83,16 +93,16 @@ transfer** and is published as such — `FORECAST_TRACE_REAL.md`).
 
 | Gap vs literature | Severity | Status |
 |---|---|---|
-| Sim substrate vs their live GPU fleets | Medium (was High) | **Phase 6 DONE both halves** (`CALIBRATION.md`, `TIER_BENCH.md`): g(ρ)=1/(1−ρ) holds to first order (a=0.86), conservative against lean operation; real per-tier GPU latency table measured, ordering confirmed. **Phase 7 pipeline VERIFIED live (session 16d):** first cluster-backend run valid on a real kind cluster — real HPA, real load, eval-export metrics matching the load's construction exactly. Remaining: operator/planner chart wiring, then the PolyForge-vs-HPA ordinal figure |
-| No VTC-style empirical baseline | Medium | **Closing now**: token-fair water-filling controller (`vtc_replica`), tuned per TUNING.md, pre-registered comparison under interference injection |
+| Sim substrate vs their live GPU fleets | Medium (was High) | **Phase 6 DONE both halves** (`CALIBRATION.md`, `TIER_BENCH.md`): g(ρ)=1/(1−ρ) holds to first order (a=0.86), conservative against lean operation; real per-tier GPU latency table measured, ordering confirmed. **Phase 7 pipeline VERIFIED live (session 16d):** first cluster-backend run valid on a real kind cluster — real HPA, real load, eval-export metrics matching the load's construction exactly. Since then the three-knob loop has run live on a rented GPU host (`RESULTS_WAVE4_*.md`); Phase 7's ordinal check read zero demand, so it is a wiring check only (`ERRATUM_ZERO_DEMAND_PLANNER.md`) |
+| No VTC-style empirical baseline | ~~Medium~~ | **CLOSED:** token-fair water-filling controller (`vtc_replica`), tuned per TUNING.md, pre-registered comparison under interference injection (`VTC_FAIRNESS.md`) |
 | Real-LMSYS cache headline | ~~Medium~~ | **CLOSED (session 16c):** measured on the gated dataset — 29.6% @ 0.85 / 48.8% @ 0.70, +93% vs 10%-fixed, $-weighted savings attached; pre-run feasibility amendment committed before download (6f0c3d4) |
 | p95 not p99 | Low | Deliberate deviation, documented. First measured distribution exists (session 16b): p95/mean 1.59–2.41 on a real CPU inference server vs the sim's flat 1.4 — a tail underestimate that is symmetric across systems (all share the estimator). Full p99 fix still awaits per-tier GPU distributions (`kaggle_tier_bench.py`) |
-| Real-demand cost significance | Low | First sample directional (n=16); pre-registered n=96 second sample running |
+| Real-demand cost significance | Withdrawn | The n=96 sample passed against the published comparators and failed against fair ones (`RESULTS_TRACE_PARITY.md`, `RESULTS_BUDGET_PARITY.md`) |
 | Production scale (SageServe's 10M served requests) | Conceded | Out of scope per V2_README; demand-side 10.63M replay is the honest analog at decision level |
 | Proven scheduling bounds (VTC 2×) | Conceded | Props 1–2 with stated scope; no stronger claim made |
 | Locality/prefix-cache scheduling (D²LPM) | Not claimed | Different layer (kernel/batch scheduling); noted as future work |
 | Single real demand trace (BurstGPT) | Conceded (scoped) | **Explicit descope (session 16):** `etl_azure_functions.py` / `etl_alibaba_v2018.py` stay in the tree as tooling, but no thesis claim uses them — Azure Functions and Alibaba 2018 are FaaS/VM traces, not LLM-serving demand, so replaying them would test a regime the thesis does not claim. Any future use requires a new pre-registration. `etl_lmsys_chat1m.py` is NOT descoped — it is the committed Phase B protocol |
-| Objective weights are self-chosen | Low (mitigated) | Baselines tuned on the same J (TUNING.md); exploratory weight-sensitivity sweep (`SENSITIVITY_J.md`, declared before run): direction never flips in 425 perturbed cells across all 5 campaigns, 416/425 keep p<0.01; the 9 exceptions sit at w_v=4 (2× the pre-registered violation weight) and lose only significance, consistent with the disclosed violation trade |
+| Objective weights are self-chosen | Medium | Against fair comparators the registered violation weight of 2 is where the sign against re-tuned HPA changes (`SENSITIVITY_FAIR.md`). The earlier sweep used the published comparators: baselines tuned on the same J (TUNING.md); exploratory weight-sensitivity sweep (`SENSITIVITY_J.md`, declared before run): direction never flips in 425 perturbed cells across all 5 campaigns, 416/425 keep p<0.01; the 9 exceptions sit at w_v=4 (2× the pre-registered violation weight) and lose only significance, consistent with the disclosed violation trade |
 
 **What no surveyed system has, PolyForge has:** joint three-knob cross-layer control,
 per-tenant dollar accounting with budget guardrails, a security evaluation of the

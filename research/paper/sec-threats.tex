@@ -176,12 +176,13 @@ identical 50\% replica kill (CH-H2 PASS), and a one-minute freeze costs it
 less than a frozen HPA. Live, one pre-registered sitting injected a planner
 crash and a 60\,s API-server throttle into the joint arm under bursty CRUD
 load (\evfile{RESULTS\_LIVE\_CHAOS\_P99.md}): violation stayed at zero
-through both faults, so the last-known-good plan hold carried them (LC-H1
-PASS in its strongest, degenerate form), and the live p99 verdict matched
-the p95 one in both cells. That sitting was a single execution of one arm,
-scoped in its registration as a demonstration that the designed fallback
-works over the wire; a powered live comparison of controllers under
-injected faults has not run.
+through both faults (LC-H1 PASS), and the live p99 verdict matched
+the p95 one in both cells. That sitting was a single execution of one arm
+whose planner had never made a plan
+(\evfile{ERRATUM\_ZERO\_DEMAND\_PLANNER.md}), so the hypothesis could not have
+failed: it shows the data plane serving through the faults, not the fallback
+working. A live test of the fallback, and a powered live comparison of
+controllers under injected faults, have not run.
 
 \paragraph{The isolation threat model is narrow} The side channel and its
 defence were confirmed against the real gateway process over loopback,

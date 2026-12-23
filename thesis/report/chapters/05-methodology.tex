@@ -101,6 +101,19 @@ the comparators as published the win direction never flips, and 416/425 cells
 keep $p<0.01$ (\evfile{SENSITIVITY\_J.md}). Against re-tuned comparators it does
 flip, at the registered weight itself (Section~\ref{sec:level-chain}).
 
+\paragraph{Many tests.} Each campaign corrects for multiple tests within its
+own registered family. The records behind Chapters~\ref{ch:evaluation}
+and~\ref{ch:level} hold 181 tests scored with a p-value, and 89 of them passed.
+Corrected across all of them together, 66 of the 89 survive Holm's
+method~\citep{holm1979} and 83 the milder one of Benjamini and
+Yekutieli~\citep{benjamini2001} (\evfile{HYPOTHESIS\_LEDGER.md}, exploratory:
+it changes no registered verdict, and the 72 further tests it lists outside
+that count change neither number). Of the passes this thesis
+quotes, these survive only the milder correction: JN-C1, WD-H1, FJ-H2, AC-H3,
+AC-H4, the forecasting test H2$'$ of the v3 matrix, TP-H3 on Azure, BP-H2 on
+BurstGPT, and one part each of BM-H1 and MM-H1. RB-H1, and WD-H5 on the
+published plant, survive neither.
+
 \section{Metrics}
 \label{sec:method-metrics}
 

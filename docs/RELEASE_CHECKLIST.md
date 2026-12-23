@@ -8,27 +8,26 @@ version predated the evidence site, the AWS sittings and the caption gate.)
 
 ## 1. Figures and captions — done, gated
 
-- `eval/results/figures/fig01`–`fig21` as vector PDF + 600-DPI PNG;
+- `eval/results/figures/fig01`–`fig23` as vector PDF + 600-DPI PNG;
   `content/*.json` is what each one plots; `FIGURES.md` is every caption.
-- `python scripts/reproduce.py` rebuilds all 21 and fails on any figure that
+- `python scripts/reproduce.py` rebuilds all 23 and fails on any figure that
   plots different data, carries a different caption, or has no caption.
-- The thesis/paper include `fig01/03/07/08/09/13/16/17` (unchanged since the
-  PDFs were built). `docs/THESIS_DRIFT.md` §3 lists the 13 committed figures
-  no document includes yet — a choice for the writing, not a defect.
+- Every committed figure is in at least one document (`docs/THESIS_DRIFT.md` §3
+  lists none left out, 2026-12-23).
 
 ## 2. Records and pre-registrations — done, gated
 
-- 81 records regenerate byte-identically (`scripts/reproduce.py`; CI
-  `reproduce` job; 23 figures with identical plotted data and captions); 18
-  more carry a stated reason in `UNGATED`; 57 pre-registrations;
+- 92 records regenerate byte-identically (`scripts/reproduce.py`; CI
+  `reproduce` job; 23 figures with identical plotted data and captions); 19
+  more carry a stated reason in `UNGATED`; 65 pre-registrations;
   `check_preregs.py` proves no registered text moved after its result existed,
-  and `check_prereg_timing.py` judges 54 of 56 campaigns ran after their
-  protocol (2 disclosed). Counts as of 2026-10-22 (WIDTH).
+  and `check_prereg_timing.py` judges that 75 of the 77 campaigns with run data
+  ran after their protocol (the other 2 are disclosed). Counts as of 2026-12-24.
 - `research/analysis/RECORDS_INDEX.md` (generated) enumerates all of them;
   `OSF_REGISTRATION.md` carries the 29 OSF rows.
 - [ ] The 9 protocols written after the OSF mirror (FAIR_J, STRUCTURAL_MISMATCH,
       RETUNED, WAVE4_REPLICATION, JOINTNESS, ACTUATION, QUALITY, HELDOUT, WIDTH)
-      are git-only; the upload package is `Thesis Project/osf_upload_2026-10-16/`.
+      are git-only; upload the files `research/analysis/PREREG_*.md` themselves.
       Their pushes carry server-side times (GitHub Actions run creation), which
       are the pre-run anchor for all nine. Software Heritage (checked against its
       API 2026-10-22): JOINTNESS/ACTUATION were archived before their first run
@@ -38,6 +37,13 @@ version predated the evidence site, the AWS sittings and the caption gate.)
       their archival visits failed, so neither has a snapshot. (This item said
       HELDOUT was archived; corrected 2026-10-22.) **Human:** add them to the OSF
       project as a post-run registration, stated as such.
+- [ ] Eight more protocols followed and are git-only too. LEVEL, LEVEL_LAG and
+      LEVEL2 were pushed before their first runs; REVIEWER_FOLLOWUP, TRACE_AUDITED,
+      CACHE_SENSITIVITY, BUDGET_MATCHED and SHED_ACCOUNTING were committed before
+      their runs and published afterwards. **Human:** add them in the same
+      post-run registration.
+- [ ] Programme 2's WP14 and H8: **human:** register both on OSF before their
+      runs; `research/PROGRAMME2.md` lists the values the registration records.
 - [x] OSF mirror registered 2026-09-19: **https://doi.org/10.17605/OSF.IO/DYZKV**
       (all 48 protocols + index + commit map, frozen and public; project
       https://osf.io/wt7em/). A post-run witness, stated as such; the git
@@ -97,6 +103,12 @@ version predated the evidence site, the AWS sittings and the caption gate.)
       signed images and both charts (OCI `1.0.2`; `polyforge` 0.2.2,
       `polyforge-operator` 0.3.2, appVersion `v1.0.2`) all green. **Install
       v1.0.2.** See `docs/SECURITY.md`.
+- [ ] v1.0.3, not released: five standard-library advisories published after
+      v1.0.2 (GO-2026-7037, 7039, 7049, 7051, 7052) and one in OpenTelemetry
+      (GO-2026-6974) are fixed in `go.mod` (go1.26.12, v1.47.0). The v1.0.2 images
+      still carry them, and the three Go Dockerfiles still pin `golang:1.26.10`:
+      the testbed builds two of those images and H8 is frozen, so re-pin them once
+      H8 has run, then tag. **Human:** decide whether to release earlier.
 - [ ] Optional: register the chart on artifacthub.io.
 
 ## 6. Live evidence — done
@@ -109,17 +121,17 @@ multi-node sitting (`RESULTS_MULTINODE.md`), the trace-driven cluster
 `RESULTS_WAVE4_DWELL.md`; runbook `WAVE4_RENTED_HOST_RUNBOOK.md`). Every box
 is terminated and the AWS key is deactivated; nothing is running.
 
-## 7. The text — NOT current (revised 2026-10-16)
+## 7. The text — current with the records (2026-12-23)
 
-`thesis/report` and `thesis/slides` were rewritten to the records on
-2026-09-16, and the FGCS manuscript (`research/paper/`) was drafted on
-2026-09-21. Both predate the 2026-09-26 audit and the campaigns since
-(FAIR_J, RETUNED, JOINTNESS, ACTUATION, QUALITY). `docs/THESIS_DRIFT.md`
-(generated; CI keeps it current) lists every contradicted claim still made bare,
-with file and line — 7 of 12 on 2026-10-16 — and the records no document cites
-yet. The text must be rewritten to the records before submission; that is the
-author's work. Author fill-ins also remain: author/degree/university macros in
-`thesis/report/main.tex`.
+`thesis/report`, `thesis/slides`, `docs/DEFENSE_QA.md` and `docs/DEMO.md` say what
+the records say now, the level-field campaigns and programme 2 included.
+`docs/THESIS_DRIFT.md` (generated; CI keeps it current) lists no withdrawn claim
+made bare, no record left uncited and no figure left out. The manuscripts are
+`research/paper-jss/` (programme 1) and `research/paper-p2/` (programme 2, a
+draft); the FGCS draft (`research/paper/`) is superseded. Left for the author: the
+results of WP14 and H8, marked pending in the thesis and in `research/paper-p2/`,
+the e-mail address and funding statement there, and the date on the thesis's title
+page (`\thesisdate`, still September 2026).
 
 ## 8. Submission-adjacent — human
 
