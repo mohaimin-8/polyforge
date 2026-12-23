@@ -49,7 +49,7 @@ pushing a branch `offload/<campaign>`), while the laptop keeps the live campaign
 with the CI run named.
 
 Tests: `python -m pytest research/theory research/control2 research/plant2 research/population
-research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity tools/index-probe research/registration research/test_run_queue.py research/test_offload.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q`
+research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity research/gpu research/paper-p2 tools/index-probe research/registration research/test_run_queue.py research/test_offload.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q`
 (CI runs the same line), and `python -m pytest testbed -q` in a process of its own (326 tests; CI runs it
 too since 2026-11-20).
 
@@ -113,12 +113,12 @@ Status at the deadline (2026-11-20 14:00), one line per work package of the plan
 | WP15 | done | `REPORT.md`, `RESULTS.md` |
 | WP16 | done but the DOI | the benchmark harness, one-command reproduction (39 steps; on 2026-11-20 each of the 31 it then had rebuilt its report identically on the laptop, line ends aside, none skipped, and on 2026-11-21 so did the 8 added (WP1, WP3, WP4 pilot reports, WP9's campaign reports, WP22's negative control and adversarial search); on Linux with `research/requirements-campaigns.txt`, from a clone and from the deposit's archive committed once, 34 reproduce, 7 of them in the last digits within 1e-6, and the 5 needing unshipped inputs skip), `DATA_LICENCES.md`, the deposit builder; publishing is the author's |
 | WP17 | pilot done | 54 live runs, none invalid (`PILOT_LIVE.md`); the main runs (H8): frozen, registration late; protocol `research/registration/PROTOCOL_H8.md` and `testbed/hvpa/main_design.json` frozen in C8 = 925337b (tag `wp17-c`, pushed 2026-11-21 18:16 UTC, with the recommendations of `PROTOCOL_H8_NOTES.md`: run orders that cross the demand shapes, sizes 72/42/48 for power 0.9 after Holm, about 488 laptop-hours); T0 2026-11-21T18:16:01Z names drand round 34189333, due 2026-11-22T18:16:03Z, before any OSF registration; the author registers it late with the same C8, D8, T0 and round (`testbed/hvpa/DEVIATIONS.md`, 2026-12-20); not run: after WP14, the round's draw, the plan and the testbed (`main_score.py` scores them) |
-| WP19 | not started | needs GPU access |
+| WP19 | step 1 on the free T4 pool | serving curves per tier under vLLM 0.11.0 on Kaggle's two T4s (`research/calibration/kernels/polyforge-serving-curves/`, data in `research/gpu/data/`, report `research/gpu/SERVING_CURVES.md`): the mid and large tiers saturate at 7.9 and 7.3 requests/s, the small tier's engine dies at two in flight in both engine modes; beside the CPU results and never pooled with them; plant 2 is not refitted (WP14's design pins it); steps 2 and 3 (GPU pools, the high-index regime) need a GPU cluster (plan routes 1-4): `research/gpu/RUNBOOK.md` says what must be built first (vLLM pools per tier, a calibration on the target GPU, predictions before the cells), the preflight and the CPU rehearsal |
 | WP20 | both levels prepared | level 1: `codecheck.yml`, the manifest a codechecker works from (its `paper` fields are the author's); level 2: `testbed/REPLICATION.md`, drafted for site B (WP11b's cells and WP12's pilot, expected values, tolerances proposed from our bootstrap and prediction intervals: the author declares them); requesting the check after the DOI and finding site B are the author's |
-| WP21 | the author's decision | |
+| WP21 | decided: conventional route | the registered-report route needs Stage 1 acceptance before the confirmatory data exist; the author chose on 2026-12-20 to register WP14 and H8 late on OSF and run them, which closes it. Route: the OSF-registered study submitted conventionally down the plan's Q1 ladder, Journal of Systems and Software, then FGCS, then JPDC (Elsevier; `research/paper-p2/` is in their class); which index defines Q1 is the supervisor's check (plan B6) |
 | WP22 | done | `NEGATIVE_CONTROL.md`, `ADVERSARIAL_SEARCH.md`, blind predictions, `RANDOM_SAMPLE_CHECK.md`, `GATE_REACH.md` |
 | WP23 | done | `tools/index-probe/` |
-| WP24 | not started | the preprint and outside readers are the author's |
+| WP24 | prepared | the preprint: `research/paper-p2/` (elsarticle, every number from a named record, results not yet in shown as red `[pending: ...]`); `python research/paper-p2/make_arxiv.py` builds the arXiv archive into `research/out/arxiv/` and refuses while any result is pending (`--draft` for a review copy); drafts of the letters to outside readers are kept with the author, outside the repository; posting, writing to them and the group-meeting talk are the author's |
 
 What is left is the author's, in this order (each step names the file that prepares it):
 
@@ -142,8 +142,8 @@ What is left is the author's, in this order (each step names the file that prepa
    site whose true values equal ours misses about one time in six per metric;
    `testbed/validation/replication_tolerances.py` also prints a second estimate's interval (error
    [10.2%, 88.8%], rank correlation [+0.639, +0.979]), as Part B's prediction interval is for a second mean.
-4. WP21 and WP0's decisions with the supervisor (the route, which index defines Q1); WP0's reading
-   table (plan B1 and B5, read in full).
+4. WP0's reading table (plan B1 and B5, read in full) and, with the supervisor, which index defines
+   Q1 for the venue ladder WP21 names.
 5. WP17's main runs: H8's protocol is frozen in C8 = 925337bde50ba91c53865d36a0f5653f151ed00d (tag `wp17-c`): register it
    on OSF with the file `research/registration/PROTOCOL_H8.md`, D8 = 312957bce885bdbd7a876e28797aaebe92a6fb252d1337f684220f52351a3105,
    C8, T0 = 2026-11-21T18:16:01Z and round 34189333 (`python
@@ -151,5 +151,8 @@ What is left is the author's, in this order (each step names the file that prepa
    testbed/hvpa/main_design.json` prints them). The round was due at 2026-11-22T18:16:03Z, before any registration,
    so the registration is late and says so (`testbed/hvpa/DEVIATIONS.md`, 2026-12-20); then, after WP14, draw it
    (`seeds.py draw`), plan (`main_runs.py plan`), restart the testbed and run about 488 laptop-hours
-   (`PROTOCOL_H8_NOTES.md`, freezing and running). WP19 needs GPU access; WP24 the preprint and outside readers.
-6. Merging `research-v2` into `main`, and the writing.
+   (`PROTOCOL_H8_NOTES.md`, freezing and running). WP19's steps 2 and 3 need a GPU cluster.
+6. Once WP14 and H8 are scored: fill the paper's `[pending: ...]` results (`research/paper-p2/`, which
+   chapter 9 of the thesis includes), build the arXiv archive (`make_arxiv.py`), post it, and write to
+   the outside readers. Merging `research-v2` into `main` was done on 2026-12-21 (724dc42); the thesis
+   (`thesis/report/`, drift 0/0/0) and the JSS manuscript were brought to the records the same day.
