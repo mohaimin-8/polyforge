@@ -197,7 +197,11 @@ comparison (Section~\ref{sec:eval-v2}).
 Where baselines break is class-structured, as the taxonomy's
 control-implication column predicts: replica-only controllers cannot fix
 agentic latency, because it needs the tier knob
-(Figure~\ref{fig:violation-by-workload}). The single-trace view shows the
+(Figure~\ref{fig:violation-by-workload}). The plant builds this in: it assumes
+that an agent request takes 6\,s on the small tier, against 2.5\,s on mid and
+3.5\,s on large, so no number of replicas can bring its p95 under the target of
+a premium or a standard tenant (2.5 and 6.25\,s). No measurement supports that
+row; Section~\ref{sec:level-coord} gives its effect. The single-trace view shows the
 composed behavior directly: within the first minute of an agentic run,
 \polyforge{} fills its replica budget \emph{and} quadruples the semantic
 cache, while HPA chases each burst with the only knob it has
@@ -232,7 +236,8 @@ correctly declines to spend memory on uncacheable ones.
   \includegraphics[width=0.88\textwidth]{fig07_violation_by_workload.pdf}
   \caption{SLO violation by workload class (mean $\pm$ 95\% CI): the
   taxonomy's control implications made measurable --- agentic latency is a
-  tier-knob problem no replica-only controller solves.}
+  tier-knob problem no replica-only controller solves, given the plant's
+  assumed latency for agents on the small tier.}
   \label{fig:violation-by-workload}
 \end{figure}
 

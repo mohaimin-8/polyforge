@@ -56,7 +56,7 @@ price: it reached the lowest violation of any arm at 3.4 times \jcac{}'s
 spend (Table~\ref{tab:arms}). Pinned to the cheapest model, the same stack
 tied \jcac{} ($+0.0178$ $[-0.0032,+0.0416]$, JN-B1), although it ran above
 the cluster caps that bind \jcac{}; held to them, it still tied ($-0.0053$
-$[-0.0201,+0.0092]$, exploratory). A cost-aware tier rule
+$[-0.0203,+0.0092]$, exploratory). A cost-aware tier rule
 lost by 0.3208 (JN-B2), and a quality-aware router tied when answer quality was priced (QL-B1).
 The 53--60\% win measured one comparator's tier rule, not the value of
 joint control.
@@ -108,7 +108,7 @@ Three qualifications bound this reading. First, the average is diluted: on
 the 24 CRUD-only design points the two searches scored identically, as they
 must when only the replica knob acts. On the 36 AI-carrying points the gain
 was $0.0109$ $[0.0039,0.0198]$, and on the 12 small-cluster AI points
-$0.0282$ $[0.0109,0.0503]$ (exploratory), an interval that reaches past the
+$0.0282$ $[0.0107,0.0496]$ (exploratory), an interval that reaches past the
 margin. Second, the margin of $\pm0.025$ was set from the detectable
 difference of the comparator contrasts; the joint--decoupled contrast is
 far less noisy (its own detectable difference is about $0.007$), so
@@ -116,8 +116,10 @@ far less noisy (its own detectable difference is about $0.007$), so
 0.5--3.0\% of $J$ overall, is the informative reading. Third, the
 directional part rests on an unmeasured constant: with a monotone agent
 latency ladder (small 0.94\,s, mid 2.5\,s, large 3.5\,s) and nothing else
-changed, an exploratory re-run of one replication found no coordination
-gain at all ($+0.0017$ $[-0.0020,+0.0061]$).
+changed, an exploratory re-run found no coordination gain ($-0.0009$
+$[-0.0031,+0.0011]$). With outages priced, a gain remained on a monotone
+ladder for the corrected controller (3.5\%, Table~\ref{tab:level}) but not for
+LEVEL2's best variant (1.0\%, interval spanning zero).
 
 The result does not hinge on the synthetic cache curve or on the
 objective. Under the cache curve fitted to real LMSYS prompts and under a
@@ -180,8 +182,8 @@ the programme-wide Holm correction.
 comparator on $J$ per cluster size, 20 design points each, 95\% bootstrap
 intervals, (a) with instant actuation (JOINTNESS) and (b) with replicas
 one interval late (ACTUATION). On the small cluster the cheapest-tier stack
-is better in both regimes, but it ran twice that cluster's replica cap; held
-to the caps it ties (exploratory, not plotted).}
+is better in both regimes, but it ran up to twice that cluster's replica cap;
+held to the caps it ties under instant actuation (exploratory, not plotted).}
 \label{fig:sizes}
 \end{figure}
 
@@ -189,9 +191,9 @@ The wins are not spread across the matrix (Fig.~\ref{fig:sizes}).
 \jcac{} beat every comparator on the large cluster, by $0.0220$ to $0.0771$
 in $J$ against the four competitive ones; it tied every one on the medium
 cluster; and on the small cluster the cheapest-tier stack beat it by
-$0.0732$ $[0.0227,0.1314]$, but that stack ran twice the small cluster's
-replica cap there, and held to the caps it tied \jcac{} ($+0.0066$,
-exploratory). By workload,
+$0.0732$ $[0.0227,0.1314]$, but that stack ran up to twice the small
+cluster's replica cap there, and held to the caps it tied \jcac{} ($+0.0066$
+$[-0.0305,+0.0402]$, exploratory). By workload,
 the wins came with the CRUD classes, where only the replica knob acts and
 \jcac{} was better than every comparator but the cost-aware stack on all 12
 steady-CRUD design points: on the 24 CRUD points it beat capped KEDA and the
@@ -262,21 +264,26 @@ $[0.0225,0.0938]$ (JOINTNESS) and, on the BurstGPT windows, by $0.2229$.
 That registered variant is handicapped, however: when no affordable
 candidate exists, its fallback cuts two replicas and a cache level while
 still serving over budget, so it misses more and pays more. With a fallback
-that holds its configuration instead, an exploratory re-run of the AI
-design points (one replication) improved its $J$ by 0.096 at 2.7\% lower
-cost, which would put it close to capped HPA overall. The cost increase of
-forbidding shedding (16--19\%) survives that correction; the loss to capped
-HPA may not.
+that holds its configuration instead, an exploratory re-run improved its $J$
+on the AI design points by $0.0898$ $[0.0585,0.1240]$ at 1.8\% lower cost.
+Over all 60 points it then costs 17\% more than with shedding, scores worse
+than with shedding by $0.0138$ $[0.0062,0.0225]$ and ties capped HPA
+($+0.0034$ $[-0.0190,+0.0267]$). The cost increase of forbidding shedding
+survives that correction; the loss to capped HPA does not.
 
 Billing each shed request at the cheapest tier's price, as if it had been
-served there, removes every dollar advantage \jcac{} has and, in $J$, turns
-the tie with capped HPA into a loss ($+0.0295$ $[0.0045,0.0562]$) and the
+served there, takes most of the dollar advantage: \jcac{}'s cost goes from
+12--19\% below the four comparators to 1.2\% below capped HPA and 1.7\% above
+the cheapest-tier stack (both intervals span zero) and to 6\% below capped KEDA
+and the static share. In $J$ it turns
+the tie with capped HPA into a loss ($+0.0295$ $[0.0045,0.0564]$) and the
 wins over capped KEDA and the static share into ties (exploratory
-re-scoring of the registered runs). Per AI request actually served,
-\jcac{} paid the most of the main arms (\$0.110 per 1{,}000 against
-\$0.103 for the cheapest-tier stack and \$0.106 for capped HPA; 7--9\% more
-on the small cluster), because it holds less cache and buys the mid tier for
-some agent traffic (exploratory, one replication). Over all requests,
+re-scoring of the registered runs). Per AI request actually answered,
+\jcac{} paid the most of the main arms when every design point counts equally
+(\$0.118 per 1{,}000 against \$0.102 for the cheapest-tier stack and \$0.104
+for capped HPA), and 7--9\% more than they did on the small cluster, because it
+buys the mid tier for some agent traffic; pooled over all requests, capped KEDA
+paid as much (exploratory). Over all requests,
 whether \jcac{} is cheaper per request served depends on how the ratio is
 aggregated (Table~\ref{tab:served}): per design point or window it is not
 (dearer than the cheapest-tier stack by 2.7\% on the matrix and 62\% on the
@@ -284,16 +291,19 @@ BurstGPT windows); pooled over requests it is about 11\% cheaper, because
 cheap CRUD requests dominate the pool and it drops the most traffic where
 traffic is heaviest. We claim no per-request saving.
 
-Not every shed is the objective's choice (exploratory analysis of one
-replication; the registered SA record counts sheds but not their cause). Of
-\jcac{}'s shed decisions on
-the AI design points, 58\% were forced: no candidate fit the budget. The
-other 42\% were voluntary (an affordable candidate existed), including every
-shed of a premium tenant. The budgets themselves set the scale of the
-forced part: on the BurstGPT windows a \$5 hourly budget pays for at most
-about 19 chat requests per second even on the small tier with a full cache,
-while heavy windows average 11--17 and peak at 50 per tenant, so much of the
-42.8\% pooled shed reflects the budgets we chose, not only the controller.
+Not every shed is the objective's choice (exploratory re-run of the
+registered runs; the SA record counts sheds but not their cause). Of
+\jcac{}'s shed decisions on the AI design points, 58\% were forced: no
+candidate that serves fit the budget and the caps. The other 42\% were
+voluntary (such a candidate existed), including all but 2 of the 912 sheds of
+premium tenants. The budgets themselves set the scale of the forced part. On the
+BurstGPT windows, where every tenant has \$5 an hour, that budget pays for at
+most 18.9 chat requests per second, on the small tier with a full cache and
+one replica. Only 6.8\% of tenant-intervals ask for more, but they carry
+52.1\% of all requests, so an arm that keeps the budget in every interval by
+shedding whole intervals leaves at least 37.9\% of all requests unanswered.
+\jcac{} left 42.8\%: most of its pooled shed reflects the budgets we chose,
+not the controller.
 
 $J$ is what makes this pay. As derived in Section~\ref{sec:objective}, $J$
 values an AI outage at no more than $2q_{\mathrm{AI}}$ per tenant-step,
@@ -336,8 +346,11 @@ late and enlarged caches half-warm, \jcac{} beat capped HPA by 4.8\%
 ($-0.0204$ $[-0.0371,-0.0045]$, AC-H3) and capped KEDA by 6.5\%
 ($-0.0279$, AC-H4), and both guards passed: a planner with a horizon
 anticipates what a reactive rule can only follow. It still tied the
-cheapest-tier stack (AC-H1), tier switches never lagged, and the plant had
-no request backlog. Both verdicts survive the programme-wide
+cheapest-tier stack (AC-H1), which ran above the cluster caps; against that
+stack capped and re-tuned, in LEVEL's lag runs, it led by $0.0148$
+$[0.0012,0.0290]$ in $J$ and trailed by $0.0247$ $[0.0049,0.0461]$ once
+refused requests are billed (exploratory). Tier switches never lagged, and
+the plant had no request backlog. Both verdicts survive the programme-wide
 Benjamini--Yekutieli correction but not Holm.
 
 \subsection{Generalisation}
@@ -352,7 +365,7 @@ Table~\ref{tab:post}, last block). Every SLO guard failed: the stack held
 violation at 0.004 against \jcac{}'s 0.056, while \jcac{} shed on 11.3\% of
 tenant-steps. Part of that margin was the stack's excess hardware: held to
 the cluster caps (exploratory), it still beat \jcac{}, by $0.0202$
-$[0.0039,0.0361]$ or 6.5\% of its $J$.
+$[0.0043,0.0358]$ or 6.5\% of its $J$.
 
 On the 96 real BurstGPT windows, \jcac{} beat only the static share
 ($-0.0913$ $[-0.1751,-0.0290]$, TA-H4), at an SLO excess of 0.34 against

@@ -8,7 +8,7 @@ The zip holds
                    the committed bytes (.gitattributes pins LF): code,
                    protocols, predictions committed before their runs, every
                    committed run record and report;
-  audit_scripts/   the audit's scripts, kept outside the repository;
+  audit_scripts/   the audit's scripts, which the repository does not track;
   confirmatory/    WP14's workflow artifact, when the campaign ran, exactly as
                    its SHA256SUMS seals it (a file missing, changed or added
                    since the seal refuses the build);
@@ -20,7 +20,7 @@ commit's zip built from other inputs, is refused, and nothing is replaced.
 The same inputs give the same zip byte for byte: entries in a fixed order,
 all dated at the commit. The working tree never enters the deposit.
 
-    python scripts/bundle_programme2.py --audit ../PolyForge_Audit_2026-11-11_scripts \
+    python scripts/bundle_programme2.py --audit research/out/PolyForge_Audit_2026-11-11_scripts \
         [--commit HEAD] [--confirmatory DIR] [--out research/out/zenodo]
 """
 

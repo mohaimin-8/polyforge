@@ -61,9 +61,10 @@ fresh, shared seeds. What the evidence now supports:
 - **Coordinating the knobs is worth about 2% of J.** The 53–60% win over the
   registered layered stack (FJ-H3, RT-H3) came from that stack's price-blind tier
   rule: a layered stack with no tier layer ties the joint controller
-  (`RESULTS_JOINTNESS.md`, JN-B1 FAIL). With everything else held fixed, searching
-  the three knobs jointly beats searching them independently by 1.7% of J and one
-  at a time by 0.2%, both inside a pre-registered ±0.025 equivalence margin
+  (`RESULTS_JOINTNESS.md`, JN-B1 FAIL), also when it is held to the cluster caps
+  that it had exceeded (`EXPLORATORY_RERUNS.md`, exploratory). With everything else
+  held fixed, searching the three knobs jointly beats searching them independently
+  by 1.6% of J and one at a time by 0.2%, both inside a pre-registered ±0.025 equivalence margin
   (JN-C1/C2); with answer quality priced into J, by nothing (`RESULTS_QUALITY.md`,
   QL-C1/C2). In these campaigns the controller had two edges: the large cluster, where
   it beat every baseline, and actuation lag, where with replicas one interval late it beat

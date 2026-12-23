@@ -31,7 +31,9 @@ step's CI spans 0, ending at $+3.8\%$ on unseen demand; with replicas one
 interval late, $-4.8\%$. (B)~Against the layered stack: $-60.4\%$ against the
 registered stack and its latency-ranked tier rule; with the tier pinned to
 the cheapest model, $+4.7\%$ (CI spans 0) on the published matrix and
-$+23.3\%$ (comparator better) on unseen demand. (C)~Coordination itself:
+$+23.3\%$ (comparator better) on unseen demand; that stack ran above the
+cluster caps, and held to them it gives $-1.3\%$ and $+6.5\%$ (exploratory).
+(C)~Coordination itself:
 $-1.6\%$ on the published plant and $+1.4\%$ on unseen demand, inside the
 registered $\pm0.025$ equivalence margin both times
 (\evfile{FIGURE\_ADJUDICATION\_CHAIN.md}).}
@@ -49,12 +51,14 @@ superiority test (FJ-H1, \evfile{RESULTS\_FAIR\_J.md}); the data rule out a
 difference larger than about 5\% of $J$ either way
 (\evfile{EQUIVALENCE\_FAIR.md}). Re-tuned per cluster size with an interior
 optimum, HPA tied again, $-0.0001$ $[-0.0239, +0.0257]$ (RT-H1,
-\evfile{RESULTS\_RETUNED.md}), but the tie hid a trade: \jcac{} spent 19.3\%
+\evfile{RESULTS\_RETUNED.md}; here and below two arms \emph{tie} when the 95\%
+interval of their mean difference spans zero, which does not show them equal),
+but the tie hid a trade: \jcac{} spent 19.3\%
 less at 60.1\% higher mean violation, and every SLO guard of that campaign
 failed. Against re-tuned HPA, the registered lateness weight of 2 is exactly
 where the sign of $\Delta J$ changes (\evfile{SENSITIVITY\_FAIR.md}).
 \jcac{} beat KEDA at its first fair setting ($-0.0305$, FJ-H2) and tied it
-re-tuned (RT-H2). A design-point re-analysis of the published matrix against
+re-tuned ($-0.0309$ $[-0.0611, +0.0008]$, RT-H2). A design-point re-analysis of the published matrix against
 the fair comparators changes no registered verdict
 (\evfile{REANALYSIS\_MATRIX.md}). The paired re-run of the planning-cell
 fairness check found the published hash partition's worst case inside the
@@ -66,7 +70,13 @@ at $N = 64$), while round-robin partitioning breaches the frozen tolerance
 of its $J$ and, re-tuned per size, by 53.1\% (FJ-H3, RT-H3), because its tier
 rule ranks tiers by latency and ignores price. Pinned to the cheapest model,
 the same stack tied \jcac{} ($+0.0178$ $[-0.0032, +0.0416]$, JN-B1,
-\evfile{RESULTS\_JOINTNESS.md}). The 53--60\% win measured one comparator's
+\evfile{RESULTS\_JOINTNESS.md}). That stack was registered without the cluster
+caps that bind \jcac{}: on the small cluster it held 43 replicas on average
+against a cap of 24. Held to the caps, in an exploratory re-run on the
+registered seeds, it still tied ($-0.0053$ $[-0.0203, +0.0092]$,
+\evfile{EXPLORATORY\_RERUNS.md}); so does the stack that LEVEL
+(Section~\ref{sec:level-final}) held to the caps and re-tuned, on other seeds
+($-0.0025$ $[-0.0175, +0.0129]$). The 53--60\% win measured one comparator's
 tier rule, not the value of joint control. A planner that keeps believing the
 published plant while the plant runs another form loses to the registered
 layered stack on the plant re-fitted to the deployed gateway, by $0.1052$
@@ -85,6 +95,15 @@ rests on the interval, not on that p-value. The result does not hinge on the
 cache curve:
 under the curve fitted to real LMSYS prompts and under a high one the
 reduction was 1.4\% and 1.1\% of $J$ (CS, \evfile{RESULTS\_CACHE\_SENSITIVITY.md}).
+It does hinge on an assumed latency. The plant makes agent requests slowest on
+the small tier (6\,s, against 2.5\,s on mid and 3.5\,s on large), which no
+measurement supports: on our GPU bench, latency rises with the size of the
+model. With a monotone agent row (0.94, 2.5 and 3.5\,s) and nothing else
+changed, an exploratory re-run of the matrix found no gain ($-0.0009$
+$[-0.0031, +0.0011]$, \evfile{EXPLORATORY\_RERUNS.md}). At the level field
+(Section~\ref{sec:level-final}), with outages priced, the corrected controller
+kept one on a monotone row ($-0.0120$ $[-0.0181, -0.0065]$, 3.5\%, LV-C[MO]);
+the best variant did not ($-0.0032$ $[-0.0074, +0.0002]$, L2-C[R]).
 With answer quality priced into the objective the two searches tied
 ($+0.0012$, QL-C1, \evfile{RESULTS\_QUALITY.md}); on real BurstGPT windows the
 gain was 0.6\% (\evfile{RESULTS\_TRACE\_AUDITED.md}); and on unseen,
@@ -105,8 +124,10 @@ decoupled arm shed as often, so the savings come from shedding, not from
 coordination. Forbidden to shed, \jcac{} cost 19\% more and lost to capped HPA
 (JOINTNESS). That registered variant is handicapped by its fallback, which cuts
 capacity while still serving over budget; with a fallback that holds its
-configuration, an exploratory re-run kept the extra cost but closed most of
-the gap in $J$, so the cost of forbidding shedding is the firmer finding.
+configuration, an exploratory re-run kept most of the extra cost (17\%) but
+closed most of the gap in $J$ ($0.0138$ $[0.0062, 0.0225]$ is left,
+\evfile{EXPLORATORY\_RERUNS.md}), so the cost of forbidding shedding is the
+firmer finding.
 
 \emph{Budgets.} Re-running the comparators under \jcac{}'s budget filter made
 them lose to it (BM-H1, BM-H2, \evfile{RESULTS\_BUDGET\_MATCHED.md}), but the
@@ -120,13 +141,18 @@ still tied (BM-H3).
 \jcac{} beat capped HPA by 4.8\% and capped KEDA by 6.5\% with both SLO guards
 intact (AC-H3, AC-H4, \evfile{RESULTS\_ACTUATION.md}): a planner with a
 horizon anticipates what a reactive rule can only follow. It still tied the
-cheapest-tier stack (AC-H1), and the win did not hold at a level field
+cheapest-tier stack (AC-H1), which ran above the cluster caps; against LEVEL's
+capped and re-tuned version of that stack it led by $0.0148$
+$[0.0012, 0.0290]$ in $J$ but trailed by $0.0247$ $[0.0049, 0.0461]$ once
+refused requests are billed (exploratory, \evfile{EXPLORATORY\_RERUNS.md}).
+The wins over capped HPA and KEDA did not hold at a level field
 (Section~\ref{sec:level-final}): there the corrected controller lost to capped
 HPA under lag (LV-L2) and the best variant tied both (L2-L2, L2-L3).
 
 \emph{Generalisation.} On two held-out Markov-modulated workloads the
 cheapest-tier stack beat \jcac{} by $0.0629$ $[0.0268, 0.1065]$, 23.3\% of the
-stack's $J$ (HO-B1); on the 96 real BurstGPT windows \jcac{} beat only the
+stack's $J$ (HO-B1), and by $0.0202$ $[0.0043, 0.0358]$, 6.5\%, when held to
+the cluster caps (exploratory, \evfile{EXPLORATORY\_RERUNS.md}); on the 96 real BurstGPT windows \jcac{} beat only the
 static share (TA-H4); and on a plant re-fitted to the deployed gateway's
 measurements it trailed the uncapped cheapest-tier stack by $0.0268$ (RV-L3,
 \evfile{RESULTS\_REVIEWER\_FOLLOWUP.md}). The convergent solver used from

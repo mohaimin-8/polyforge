@@ -256,8 +256,8 @@ The campaigns after that one show what the layered-stack result was worth:
 | test | what it compares | J difference | verdict | meaning |
 |---|---|---|---|---|
 | JN-C1 | joint against per-knob search, all else equal | -0.0066, CI [-0.012, -0.002] | PASS, and equivalent within ±0.025 | real, but under 2% |
-| JN-B1 | PolyForge against the layered stack without its tier rule | +0.018, CI [-0.003, +0.042] | FAIL | a tie: the 53-60% was the tier rule |
-| HO-B1 | the same pair on demand no tuning had seen | +0.063, CI [+0.027, +0.107] | FAIL | the stack is better |
+| JN-B1 | PolyForge against the layered stack without its tier rule | +0.018, CI [-0.003, +0.042] | FAIL | a tie: the 53-60% was the tier rule. The stack ran above the cluster caps; held to them it still ties |
+| HO-B1 | the same pair on demand no tuning had seen | +0.063, CI [+0.027, +0.107] | FAIL | the stack is better, by +0.020 when held to the cluster caps |
 | LEVEL | the corrected controller with the audited leaks removed on both sides | 11 tests | 1 passed | better only than the stack that keeps a budget, on real BurstGPT demand, by 2.7% |
 | LEVEL2 | the best variant at the same level field | 19 tests | 3 passed | no stack without a budget gate loses to it |
 
@@ -388,7 +388,7 @@ the meeting (or the day before) and show its last lines. On 2026-09-28 they read
 committed records and figures were not modified.
 ```
 
-In CI on 2026-12-23: 91 of 91 records identical, 23 of 23 figures rebuilt.
+In CI on 2026-12-24: 92 of 92 records identical, 23 of 23 figures rebuilt.
 
 Then show how pre-registration works, in git:
 

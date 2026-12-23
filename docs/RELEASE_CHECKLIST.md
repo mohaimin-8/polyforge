@@ -17,17 +17,17 @@ version predated the evidence site, the AWS sittings and the caption gate.)
 
 ## 2. Records and pre-registrations — done, gated
 
-- 91 records regenerate byte-identically (`scripts/reproduce.py`; CI
+- 92 records regenerate byte-identically (`scripts/reproduce.py`; CI
   `reproduce` job; 23 figures with identical plotted data and captions); 19
   more carry a stated reason in `UNGATED`; 65 pre-registrations;
   `check_preregs.py` proves no registered text moved after its result existed,
   and `check_prereg_timing.py` judges that 75 of the 77 campaigns with run data
-  ran after their protocol (the other 2 are disclosed). Counts as of 2026-12-23.
+  ran after their protocol (the other 2 are disclosed). Counts as of 2026-12-24.
 - `research/analysis/RECORDS_INDEX.md` (generated) enumerates all of them;
   `OSF_REGISTRATION.md` carries the 29 OSF rows.
 - [ ] The 9 protocols written after the OSF mirror (FAIR_J, STRUCTURAL_MISMATCH,
       RETUNED, WAVE4_REPLICATION, JOINTNESS, ACTUATION, QUALITY, HELDOUT, WIDTH)
-      are git-only; the upload package is `Thesis Project/osf_upload_2026-10-16/`.
+      are git-only; upload the files `research/analysis/PREREG_*.md` themselves.
       Their pushes carry server-side times (GitHub Actions run creation), which
       are the pre-run anchor for all nine. Software Heritage (checked against its
       API 2026-10-22): JOINTNESS/ACTUATION were archived before their first run

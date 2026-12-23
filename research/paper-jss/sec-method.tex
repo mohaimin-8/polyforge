@@ -72,7 +72,8 @@ tenants meet theirs on the small tier.
 
 \emph{What is synthetic.} The price ladder of Table~\ref{tab:tiers}
 (1:10:100) is an assumption modelled on market per-request prices; every
-campaign here uses it except QUALITY, which uses the measured 1:1.475:1.518.
+campaign here uses it except QUALITY and one of LEVEL2's six experiments, which
+use the measured 1:1.475:1.518.
 The non-monotone agent latencies are an assumption too, and our own
 measurements contradict them: a GPU bench measured the three models at
 2.1, 3.1 and 3.2\,s per request, and the live-fitted plant is fastest on the
@@ -139,12 +140,16 @@ the cluster on the cheapest tier is the null controller.
 The capped HPA and KEDA arms and the quality-aware stack obey the cluster
 caps; the other layered stacks were registered without them. Auditing the
 runs for this paper, we found that the cheapest-tier stack used up to twice
-the small cluster's replica cap (about 48 replicas against 24, on every
-step) and exceeded the cache cap on most steps of the small and medium
-clusters, while \jcac{} never exceeded either cap. We report its registered
+the small cluster's replica cap (43 replicas on average against 24, above
+the cap on 99.8\% of steps), exceeded the medium cluster's replica cap on
+52\% of steps and exceeded the cache cap on 59\% and 56\% of the steps of
+those two clusters, while \jcac{} never exceeded either cap. We report its registered
 comparisons as scored and, beside them, an exploratory re-run of the same
 stack held to the caps by the wrapper that caps HPA and KEDA, with its
-registered tuning (it was not re-tuned under the caps).
+registered tuning. The runs of LEVEL (Section~\ref{sec:level}) hold that stack
+capped and re-tuned, on other seeds, and agree: in $J$, \jcac{} ties it on the
+main matrix ($-0.0025$ $[-0.0175,+0.0129]$) and trails it on the held-out
+workloads ($+0.0187$ $[+0.0012,+0.0358]$).
 
 Two asymmetries remain by design and are measured rather than removed.
 Only \jcac{} can shed, and only \jcac{} enforces the per-tenant budget. The
@@ -192,11 +197,11 @@ mean, the cache hits a shed tenant still answers pull its latency down, and
 where the small tier already misses the target (premium agent traffic) a
 shed adds no violation at all. Third, the registered weights are a choice,
 and the switching penalty $\lambda=0.05$ per changed knob is a hand-set
-constant. With it, \jcac{}'s replicas ratchet upward (11.3 increases and 0.9
+constant. With it, \jcac{}'s replicas ratchet upward (11.3 increases and 1.0
 decreases per run); with the smaller penalty the code documents as the
 corrected value (half a replica-step, 0.0067), replicas move both ways but
-\jcac{}'s $J$ worsens by 0.031, more than the equivalence margin
-(exploratory). Section~\ref{sec:threats} reports how verdicts move with the
+\jcac{}'s $J$ worsens by $0.0295$ $[0.0174,0.0416]$, on average more than the
+equivalence margin (exploratory). Section~\ref{sec:threats} reports how verdicts move with the
 weights.
 
 \subsection{Statistics}

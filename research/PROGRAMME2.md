@@ -32,7 +32,7 @@ Programme 1 ends at tag `programme-1-final`. Programme 2 follows the plan
 Reproduce every report built from committed data and check it against the committed text: `pip install -r research/requirements-campaigns.txt` (Python 3.13, as GitHub's Linux runs of it), then `python scripts/reproduce_programme2.py` (39 steps; WP9's eight campaign reports, the WP1, WP3 and WP4 pilot reports, WP22's adversarial search and the WP17 live pilot's report are rebuilt from their committed records among them; those needing downloaded inputs or not-yet-committed run data are skipped without them). Not rebuilt: reports only a re-run makes (WP22's diagnosis of regime 158 and the positive control, a 10 s run; WP17's live smoke, a check before the pilot, not a measurement) and `research/population/FEATURES.md` (the local traces).
 
 The deposit (WP16: one DOI with code, protocols, run data and the audit scripts):
-`python scripts/bundle_programme2.py --audit ../PolyForge_Audit_2026-11-11_scripts` (`--confirmatory <dir>` adds
+`python scripts/bundle_programme2.py --audit research/out/PolyForge_Audit_2026-11-11_scripts` (`--confirmatory <dir>` adds
 WP14's workflow artifact) writes the zip of one commit's tracked tree and the audit scripts, its `MANIFEST.sha256`
 and `deposit.json` to `research/out/zenodo/` (or `--out <dir>`); a folder holds one deposit, so the bundler refuses one that
 holds another commit's zip, and never replaces a built one. Publishing it on Zenodo is the author's step.
@@ -130,14 +130,14 @@ What is left is the author's, in this order (each step names the file that prepa
    `git tag wp14-round-34183619 wp14-c && git push origin wp14-round-34183619` starts the `confirmatory` workflow,
    which scores WP14 in about 15 minutes.
 2. The deposit: rebuild it from the latest pushed commit into a folder of its own
-   (`python scripts/bundle_programme2.py --audit ../PolyForge_Audit_2026-11-11_scripts --out research/out/zenodo-<commit>`;
+   (`python scripts/bundle_programme2.py --audit research/out/PolyForge_Audit_2026-11-11_scripts --out research/out/zenodo-<commit>`;
+   `research/out/` is not tracked, and every deposit holds the audit's scripts under `audit_scripts/`;
    the bundler refuses a folder holding another deposit), check it against its manifest and the commit's tree,
    then publish that zip on Zenodo (its `deposit.json` holds the metadata, licence MIT as the author chose).
-   Older folders are superseded and not to be published: `research/out/zenodo/` (built from e172c25, whose
-   reproduction predates its fix of 2026-11-20, which read a run outside a git checkout as identical),
-   `research/out/zenodo-23b718e/` (built from C, cc-by-4.0) and `research/out/zenodo-898816c/` (before the report
-   fixes of 2026-11-22 to 27 and the late registrations' entries). After WP14, a new version with
-   `--confirmatory`, into a folder of its own again.
+   Only the folder named after the latest pushed commit is to be published. All older ones are superseded, above all
+   `research/out/zenodo/` (built from e172c25, whose reproduction predates its fix of 2026-11-20, which read a run
+   outside a git checkout as identical) and `research/out/zenodo-23b718e/` (built from C, cc-by-4.0). After WP14, a
+   new version with `--confirmatory`, into a folder of its own again.
 3. WP20: fill `codecheck.yml`'s `paper` fields and request a CODECHECK; declare the tolerances in
    `testbed/REPLICATION.md` and send it to a site B. Part A's proposal is our own 95% interval, which a
    site whose true values equal ours misses about one time in six per metric;

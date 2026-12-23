@@ -176,7 +176,7 @@ CONTRADICTED = [
      "not supported; under the published actuation the opposite holds. With "
      "every knob rate-limited (±2 replicas, one cache level per interval), joint "
      "and per-knob search are equivalent on all three plants tested (WD-H4) and "
-     "differ on at most 1.04% of decisions. Coordination is worth ~1.7% of J on "
+     "differ on at most 1.04% of decisions. Coordination is worth ~1.6% of J on "
      "the matrix (JN-C1, equivalent), nothing with quality priced (QL-C1), and "
      "reverses on unseen demand (HO-C1). It pays only with ±8-replica steps on "
      "plants where AI work loads the replicas (WD-H1/H2 PASS; not on the "

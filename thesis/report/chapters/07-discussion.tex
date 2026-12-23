@@ -215,7 +215,11 @@ are read against that one claim.
         quality priced as well, joint and decoupled search tie (QL-C1), and on
         LEVEL2's GPU price ladder the best variant beats the budget-gated
         cost-aware stack and capped HPA and ties the stack without a gate
-        (L2-G1 to L2-G3).
+        (L2-G1 to L2-G3). Those two wins keep the assumed 6\,s of an agent
+        request on the small tier. With latencies that rise with the size of
+        the model, no arm of an exploratory re-run ever bought a larger tier,
+        so the price ladder no longer mattered
+        (\evfile{EXPLORATORY\_RERUNS.md}).
   \item \textbf{The calibration story is asymmetric --- and now quantified
         both ways.} The congestion fit errs against \polyforge{}
         ($a{=}0.86$), while the simulator's assumed cache curve was

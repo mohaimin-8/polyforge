@@ -68,6 +68,22 @@ decisions where the bound applies).
   test H2′. RB-H1 survives neither. The claim does not rest on JN-C1's p-value.
   It says the effect is *small*, which is its interval: 0.0022 to 0.0121,
   inside the registered margin of 0.025.
+- **"Your cheapest-tier stack had more hardware than your controller. Isn't JN-B1
+  unfair to you?"** It was: that stack was registered without the cluster caps and
+  held 43 replicas on average on the small cluster, against a cap of 24. Held to
+  the caps (`EXPLORATORY_RERUNS.md`, exploratory), it still ties on the main
+  matrix (-0.0053 [-0.0203, +0.0092]) and still wins on unseen demand, by 0.0202
+  [0.0043, 0.0358] instead of 0.0629. LEVEL and LEVEL2 held every arm to the caps
+  from the start.
+- **"Where do the model latencies come from?"** They are the plant's assumptions,
+  and one row matters: agent requests take 6 s on the small tier, 2.5 s on mid
+  and 3.5 s on large. Our own GPU bench says latency rises with model size. With a
+  rising row (0.94, 2.5 and 3.5 s) the 1.6% gain of joint search disappears
+  (-0.0009 [-0.0031, +0.0011], exploratory), and no arm ever buys a larger
+  model, so the price ladder stops mattering too. At the level field, with refused
+  requests priced, 3.5% remains on such a row for the corrected controller
+  (LV-C[MO]) and none for the best variant (L2-C[R]). Either way the effect is
+  small, which is the claim.
 - **"Did the planner see the real demand in your live runs?"** Not fully, and the
   thesis says so. In the first sitting and in the live fault test it read zero. In
   the later runs of programme 1 it read each tenant's web traffic divided by the
