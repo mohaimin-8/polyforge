@@ -1,0 +1,46 @@
+% Sources: tools/index-probe/README.md; research/benchmark/; scripts/reproduce_programme2.py;
+% scripts/bundle_programme2.py; codecheck.yml; research/PROGRAMME2.md.
+\section{Artifacts and reproduction}\label{p2:sec:artifacts}
+
+\emph{A tool.} \texttt{index-probe} (\evfile{tools/index-probe/}) computes the
+index from a log of decisions with their candidates' objective values, or from
+a user's objective and box: the exact index, or the sampled estimate of Proposition~4;
+the bound on the loss of per-knob search; and every decision outside
+Theorem~1, counted by reason. It refuses malformed input with the file, line
+and decision named. It was run on three systems with one worked example each:
+the gateway's planner, RouteBalance's fused decision and the Kubernetes pair.
+On 24,240 of RouteBalance's decisions it agreed with the analysis code to the
+last digit.
+
+\emph{A benchmark.} \evfile{research/benchmark/bench.py} scores any
+controller, given as a Python class, on plant~2 and the evaluation half of the
+population, by $J$ and by regret against the clairvoyant reference lines,
+with the shares of steps that left the caps, the move limits or the budget.
+
+\emph{Reproduction.} One command
+(\evfile{scripts/reproduce\_programme2.py}, 39 steps) rebuilds every report
+built from committed data and compares it with the committed text: the
+comparator campaigns, the pilots, the controls, the sensitivity analyses, the
+validation scores and the live pilot's report. On Linux, from a fresh clone
+and from the deposit's archive alike, 27 steps rebuild their reports
+byte for byte, 7 agree to within $10^{-8}$ in their last digits, and 5 skip
+because their inputs are downloaded data or third-party code the repository
+does not ship (RouterBench's responses, the ARC questions and answers, the
+LMSYS-Chat-1M embeddings, RouteBalance's repository). The deposit is one archive of the repository at a commit,
+with the audit scripts and a manifest of hashes, at \pending{Zenodo DOI};
+\evfile{codecheck.yml} lists the 51 files the reproduction rebuilds for an
+independent check \cite{nust2021codecheck}, \pending{CODECHECK certificate}.
+
+\emph{GPU serving curves.} Throughput and latency against concurrency for the
+Qwen2.5 tiers under vLLM 0.11.0 \cite{kwon2023vllm} on the free pool's two T4
+GPUs are reported beside the CPU results and never pooled with them; plant~2
+is not refitted from them, because the registered campaign's frozen design pins its constants
+(\evfile{research/gpu/SERVING\_CURVES.md}). Single-request latency was 31\% to
+55\% below the transformers measurements behind plant~2's mode~B, and
+saturated throughput lower: 7.9 requests/s for the mid tier on one T4 (plant~2:
+14.0) and 7.3 for the large tier across two (9.2, a swept constant). Both
+engines died at 256 requests in flight. The small tier has no curve: its engine
+died at two, compiled and in eager mode alike, the latter with an illegal
+memory access on the GPU. On this sm\_75 GPU vLLM falls back from
+FlashAttention~2 to FlexAttention and from full to piecewise CUDA graphs, so
+the curves describe that path, not GPU serving in general.

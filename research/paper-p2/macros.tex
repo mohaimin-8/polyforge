@@ -1,0 +1,29 @@
+% Macros shared by the programme-2 paper (main.tex) and the thesis chapter
+% that includes the same section files (thesis/report/chapters/09-programme2.tex).
+% Provide-only, except \evfile: a document that already defines the others
+% keeps its own.
+%
+% \evfile{research/theory/X\_Y.md}: a file of the evidence base, in small
+% typewriter type, breakable after every "/" and "\_" (a long path in a
+% narrow column otherwise overflows the margin). It replaces any earlier
+% definition; the output is otherwise the thesis's \texttt{\small #1}.
+\ExplSyntaxOn
+\tl_new:N \l__ptwo_evfile_tl
+\cs_set_protected:Npn \evfile #1
+  {
+    \tl_set:Nn \l__ptwo_evfile_tl {#1}
+    \tl_replace_all:Nnn \l__ptwo_evfile_tl { / } { / \allowbreak }
+    \tl_replace_all:Nnn \l__ptwo_evfile_tl { \_ } { \_ \allowbreak }
+    \texttt { \small \l__ptwo_evfile_tl }
+  }
+\ExplSyntaxOff
+\providecommand{\polyforge}{PolyForge}
+% A result that does not exist yet. It renders in red and in brackets, so it
+% can never be read as a number; scripts/thesis_drift.py and a grep for
+% "pending:" list every one left.
+\providecommand{\pending}[1]{\textcolor{red}{[pending: #1]}}
+\providecommand{\phiobj}{\varphi}
+\providecommand{\xD}{x^{\mathrm{D}}}
+\providecommand{\xJ}{x^{\mathrm{J}}}
+\providecommand{\xC}{x^{\mathrm{C}}}
+\providecommand{\idx}{I}

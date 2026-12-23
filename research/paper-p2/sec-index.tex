@@ -1,0 +1,131 @@
+% Sources: research/theory/INDEX_THEORY.md (definitions, Theorems 1-2, T3, T5,
+% T6, T4), research/theory/PROPERTY_CHECKS.md, research/controls/POSITIVE_CONTROL.md.
+\section{The interaction index}\label{p2:sec:index}
+
+This section defines one quantity and states what it bounds. The
+mathematics is elementary; its use is as an instrument, a number that any
+planner which scores a box of candidates already has. Every statement below
+was checked numerically on random instances (Section~\ref{p2:sec:index:checks})
+but has not yet been read by a second person, so we call the statements
+\emph{property-tested}, not proved. Proofs are in
+\evfile{research/theory/INDEX\_THEORY.md}.
+
+\subsection{Definitions}
+
+Consider one decision with knobs $k = 1, \dots, K$. Knob $k$ takes a value
+in a finite list $V_k$, and the box is $B = V_1 \times \dots \times V_K$.
+The objective $\phiobj$ maps a point of $B$ to a real number, or marks it
+infeasible. The anchor $x^0 \in B$ is the state the decision starts from,
+and $(x^0_{-k}, v)$ is $x^0$ with knob $k$ set to $v$.
+
+\begin{itemize}
+\item \emph{Main effect}: $f_k(v) = \phiobj(x^0_{-k}, v) - \phiobj(x^0)$.
+\item \emph{Remainder}: $R(x) = \phiobj(x) - \phiobj(x^0) - \sum_k f_k(x_k)$,
+  defined when $\phiobj(x)$, $\phiobj(x^0)$ and every $\phiobj(x^0_{-k}, x_k)$
+  are feasible. $R$ is zero on every axis through $x^0$.
+\item \emph{Per-knob choice} $\xD$: for each $k$, a minimiser of $f_k$ over
+  the values whose axis point is feasible. This is what $K$ independent
+  one-knob searches from $x^0$ return.
+\item \emph{Joint choice} $\xJ$: a minimiser of $\phiobj$ over $B$.
+\item \emph{Interaction index}: $\idx = \max R - \min R$ over the points of
+  $B$ where $R$ is defined. Because $R(x^0) = 0$, $\idx \ge 0$.
+\item \emph{Quantile index}: with $n$ points where $R$ is defined and
+  $j = \lceil 0.05\,n \rceil$, the $j$-th largest minus the $j$-th smallest
+  value of $R$; it is at most $\idx$.
+\end{itemize}
+
+$R$ is the anchored (cut) decomposition's interaction part
+\cite{rabitz1999hdmr}: what is left of $\phiobj$ after the effects of
+moving one knob at a time are removed. An additive objective has $R \equiv
+0$ and $\idx = 0$.
+
+\subsection{What the index bounds}
+
+\textbf{Theorem 1 (per-knob search).} If $\phiobj(x^0)$, $\phiobj(\xD)$ and
+$\phiobj(\xJ)$ are feasible and $R(\xD)$, $R(\xJ)$ are defined, then
+\begin{equation}\label{p2:eq:t1}
+0 \le \phiobj(\xD) - \phiobj(\xJ) \le R(\xD) - R(\xJ) \le \idx .
+\end{equation}
+The proof writes both points as the anchor plus main effects plus
+remainder: because $R(\xJ)$ is defined, every axis value of $\xJ$ was
+available to the per-knob search, so the main effects of $\xD$ are no worse,
+and only the remainders differ.
+
+\textbf{Theorem 2 (iterated one-knob search).} Let $\xC$ be a coordinate-wise
+minimum (no change of a single knob lowers $\phiobj$) and $R^{\mathrm{C}}$
+the remainder anchored at $\xC$. If $\phiobj(\xJ)$ is feasible and
+$R^{\mathrm{C}}(\xJ)$ is defined, then $0 \le \phiobj(\xC) - \phiobj(\xJ)
+\le -R^{\mathrm{C}}(\xJ) \le \max R^{\mathrm{C}} - \min R^{\mathrm{C}}$.
+Read as a game whose players are the knobs and whose common cost is
+$\phiobj$, $\phiobj$ is an exact potential \cite{monderer1996potential}, the
+pure equilibria are exactly the coordinate-wise minima, and iterated one-knob
+search is round-robin best response; Theorem 2 then bounds how far any
+equilibrium can be from the optimum. The reading does not extend to
+per-layer controllers with objectives of their own: unless each local
+objective equals $\phiobj$ plus a term the controller cannot influence, the
+index says nothing about where they end (two counterexamples in
+\evfile{INDEX\_THEORY.md}, one at index zero). The index measures
+interaction; it cannot see misalignment.
+
+\textbf{Proposition 3 (the bound is tight).} For every $\rho > 0$ and
+$0 < \eta < \rho$ there is a two-knob instance with $\idx = \rho$ and
+per-knob loss $\rho - \eta$, so no bound $c \cdot \idx$ with $c < 1$ holds
+for every objective; with ties broken towards the improving values, the
+bound is attained.
+
+\textbf{Proposition 4 (estimating the index by sampling).} Draw $m$ points
+uniformly, with replacement, from the $n$ points where $R$ is defined. The
+range of the sampled remainders never exceeds $\idx$, and it reaches the
+quantile index with probability at least $1 - 2(0.95)^m$; for $m = 59$ that
+is at least $0.903$. On a running system this costs $m$ evaluations of the
+objective plus one per axis value.
+
+\textbf{Scaling with step size.} For two knobs, $R$ is the mixed second
+difference over the rectangle spanned by $x^0$ and $x$. If
+$|R(x)| \le M\,|x_1 - x^0_1|\,|x_2 - x^0_2|$ in lattice steps, then
+$\idx \le 2 M \delta_1 \delta_2$, with $\delta_k$ the largest move of knob
+$k$ in the box. The loss of per-knob search therefore shrinks with the
+product of the step widths; $M$ is measured, not assumed.
+
+\subsection{What the index does not bound}\label{p2:sec:index:limits}
+
+\emph{Constraints.} Budgets and cluster caps make points infeasible. When the
+combination of per-knob winners is itself infeasible it must be repaired
+(constraint coupling), and when the anchor is infeasible the index is not
+defined. Both cases are outside Theorem~1, and every count below reports
+them separately. The hypothesis on $R(\xJ)$ cannot be dropped: a two-knob
+instance with an infeasible axis point has index 0 and loss 4, and in the
+random checks the loss exceeded the index in 2,670 of the 4,025 instances
+that failed only this hypothesis.
+
+\emph{Whole runs.} Both theorems speak about one decision with everything else
+fixed. After the first disagreement the two runs are in different states.
+The natural run-level conjecture, $E_T \le (1 + \beta/\alpha) \sum_t I_t$ for
+the summed excess $E_T$ of the per-knob run under growth $\alpha$ and
+smoothness $\beta$, is false: a two-knob family with one interacting step and
+an additive, drifting objective afterwards has $E_T = 2T$ against
+$\sum_t I_t = 2.02$, and the smallest random counterexample has $E_T = 9$
+against a bound of 8 (T = 4, a $4 \times 4$ grid). Two weaker statements
+survive as drafts: a two-step bound with the conjectured constant (0
+violations in 60,764 instances), and a constant-1 bound over a whole run when
+the interaction stays below growth times tracking slack (0 failures in 14,568
+accepted instances). Whether the planners' decisions meet that condition has
+not been measured, so no run-level statement enters this paper as a result.
+
+\subsection{Checks}\label{p2:sec:index:checks}
+
+Theorems 1 and 2 ran on 62,500 random boxes (2--4 knobs, 2--17 values each;
+additive objectives with interactions of controlled size, adversarial,
+tight and infeasible cases in 14 families), Proposition~3 on 100,000 random
+$(\rho, \eta)$ and Proposition~4 exactly on every box. No statement failed, and the
+library agreed with an independent numpy oracle on every case
+(\evfile{research/theory/PROPERTY\_CHECKS.md}). Two controls check the
+instrument rather than the mathematics
+(\evfile{research/controls/NEGATIVE\_CONTROL.md},
+\evfile{POSITIVE\_CONTROL.md}): on 2,000 random separable objectives the
+largest index was $3.6 \times 10^{-15}$ and per-knob and joint search never
+differed; Proposition~3's instance added to the real planner's score was logged with
+index 10,000 and one-step loss 9,000.05--9,004.12 on all 120 decisions, as
+constructed. The quantile index can miss a concentrated ridge: in a box of
+792 points a ridge covering 4 of them leaves the 5\% tails and the quantile
+index is 0, which is why the confirmatory predictor is the worst-case index.
