@@ -1,0 +1,254 @@
+% Sources, in order: research/theory/{INDEX_PILOT,DOSE_RESPONSE_PILOT,HEADROOM_PILOT}.md;
+% research/controls/{ADVERSARIAL_SEARCH,DIAGNOSE_158,BLIND_PREDICTIONS}.md;
+% research/external/routebalance/RESULTS.md; research/comparators/full/*/report.md;
+% research/sensitivity/{MORRIS_r20_crn,SOBOL}.md; research/speccurve/FULL_SPEC_CURVE.md;
+% testbed/wp12/PILOT.md; research/hvpa/PILOT_LIVE.md and PROTOCOL_H8.md section 2.
+\section{What the exploratory evidence shows}\label{p2:sec:results}
+
+Everything in this section is exploratory: it was run before the
+registration of Section~\ref{p2:sec:registered} and is reported as it came
+out, including the parts that cut against the account. Each subsection
+opens with its question and closes with its answer.
+
+\subsection{Does the bound hold on real planner decisions?}\label{p2:sec:bound}
+
+Four campaigns logged every decision with its full candidate box: the index
+pilot on eight existing regimes, the dose--response pilot, the adversarial
+search, and the RouteBalance decision (Table~\ref{p2:tab:bound}). Theorem~1
+applies to 1,386,936 of the 1,436,736 logged decisions; it was violated on
+none. The decisions it does not cover are counted, not dropped: on
+RouteBalance's decision, 542 needed a repair of the per-knob combination and
+513 had an infeasible anchor or a joint choice off the decomposition.
+Answer: the bound holds wherever its hypotheses hold, and the share of
+decisions outside them is between 0.6\% and 4.8\%.
+
+\begin{table}[t]
+\centering\small
+\caption{Theorem~1 on logged decisions. ``Applies'': anchor, per-knob and
+joint choices feasible and both remainders defined. Records, in row order:
+\evfile{INDEX\_PILOT.md}, \evfile{DOSE\_RESPONSE\_PILOT.md},
+\evfile{ADVERSARIAL\_SEARCH.md}, \evfile{routebalance/RESULTS.md}.}
+\label{p2:tab:bound}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+campaign & logged & applies & violations \\
+\midrule
+index pilot, 8 regimes & 391,680 & 378,584 & 0 \\
+dose--response, 25 regimes & 480,000 & 456,876 & 0 \\
+adversarial search & 395,520 & 382,995 & 0 \\
+RouteBalance's decision & 169,536 & 168,481 & 0 \\
+\midrule
+total & 1,436,736 & 1,386,936 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{How much is there to coordinate?}\label{p2:sec:headroom}
+
+Two clairvoyant reference lines frame every comparison
+(\evfile{research/theory/HEADROOM\_PILOT.md}). LB2 is a lower bound on any
+controller inside the planners' move limits (the cluster caps dualised); the
+hindsight static plan holds each tenant's best fixed state from the first
+step. Regret is $(J_{\text{arm}} - \text{LB2}) / (\text{static} - \text{LB2})$:
+0 at the bound, 1 at the static plan. On our earlier study's final matrix (300
+worlds, seven registered arms) every arm's regret lay between 1.64 and 2.07:
+every controller, joint or not, did worse on average than the best fixed
+plan chosen with hindsight. The joint and per-knob planners' mean objective
+was 0.4058 and 0.4079 against LB2's 0.3093; joint search closes 2\% of the
+per-knob planner's distance to the bound. Answer: little, at these steps;
+coordination is a small part of what separates the controllers from reference
+plans that know the realised demand. The bound is not tight: the best plan found lies a median
+11.6\% of the static plan's headroom above LB2, and within 10\% in only 43\%
+of the worlds, which is why regret is read against both reference lines.
+
+\subsection{When does joint control pay?}\label{p2:sec:dose}
+
+The dose--response pilot crossed the replica step width (1 to 16) with the
+coupling $\kappa$ (0 to 2) on the published plant, 20 design points per
+regime, all regimes and both arms on shared demand
+(\evfile{research/theory/DOSE\_RESPONSE\_PILOT.md}).
+Figure~\ref{p2:fig:dose} shows the gain of joint over per-knob search.
+At widths 1 and 2 the gain stays within $\pm 0.004$ at every coupling; its
+point estimate is negative in five of these ten regimes, significantly so in
+one ($-0.0039$ [$-0.0064$, $-0.0014$] at $\kappa = 0.5$, width 1), where
+per-knob search did better. From width 4 the
+gain grows with both factors, to $+0.0646$ [0.0436, 0.0876] at width 16 and
+twice the published coupling. Without coupling it falls with width (log--log
+slope $-0.54$). The mean index rises with width at every coupling (slopes
+0.58 to 1.14), as the scaling argument of Section~\ref{p2:sec:index}
+predicts, and so does the one-step loss of per-knob search (slopes 1.12 to
+1.30 where $\kappa > 0$). Answer: joint control pays where steps are wide
+\emph{and} capacity is shared, and not at the one- and two-replica steps
+that rate-limited autoscalers take.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{\ptwofigdir dose_response.pdf}
+\caption{Joint search pays only where steps are wide and capacity is shared.
+Gain $= J(\text{per-knob}) - J(\text{joint})$, mean over 20 design points with
+95\% bootstrap intervals, per replica step width and coupling $\kappa$
+(published plant; drawn from \evfile{DOSE\_RESPONSE\_PILOT.md} by
+\evfile{research/paper-p2/figures/make\_figures.py}).}
+\label{p2:fig:dose}
+\end{figure}
+
+\subsection{Does tuned per-knob control lose to joint control?}\label{p2:sec:wp9}
+
+Six comparator campaigns tuned each arm's configuration on the tuning half of
+the population and ran it on the evaluation half: plants A and B, the
+synthetic (\texttt{own}) and replayed (\texttt{native}) demand mixes, and
+budgets either enforced on every arm or left to the plant's own admission
+gate (Table~\ref{p2:tab:wp9}). Per-knob and iterated one-knob search tied
+joint search in five campaigns; in plant A no tenant reached its budget, so
+its two budget modes gave identical runs. In the sixth, plant B with only
+the plant's budget, joint search won by 0.0011 [0.0002, 0.0023], 0.5\% of its
+mean $J$ of 0.2023, and was better on 20 workloads and worse on 23. The
+independent per-layer planners and the rule stack lost in five of the six
+campaigns, by up to 0.0043 (2.1\% of $J$). Answer: no, not by a margin that matters; the
+arms that lose are the ones that also differ in information.
+
+\begin{table}[t]
+\centering\small
+\caption{Tuned arms against the joint planner on 120 held-out workloads:
+mean $J(\text{arm}) - J(\text{joint})$ [95\% bootstrap interval]; positive
+means joint is better. Records: \evfile{research/comparators/full/*/report.md}.}
+\label{p2:tab:wp9}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+plant, mix & budget & $J$(joint) & per\_knob & layers \\
+\midrule
+A, own & enforced & 0.2070 & $-$0.0000 [$-$0.0000, $-$0.0000] & +0.0043 [0.0026, 0.0063] \\
+A, own & plant & 0.2070 & $-$0.0000 [$-$0.0000, $-$0.0000] & +0.0043 [0.0025, 0.0064] \\
+A, native & enforced & 0.2063 & +0.0000 [$-$0.0000, 0.0000] & +0.0007 [0.0003, 0.0011] \\
+B, own & enforced & 0.2067 & $-$0.0000 [$-$0.0006, 0.0006] & +0.0003 [$-$0.0005, 0.0011] \\
+B, own & plant & 0.2023 & +0.0011 [0.0002, 0.0023] & +0.0024 [0.0015, 0.0034] \\
+B, native & enforced & 0.2015 & +0.0000 [$-$0.0000, 0.0000] & +0.0010 [0.0004, 0.0017] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Robustness.} Three analyses ask whether this verdict is an artefact
+of one plant or one set of evaluation choices
+(\evfile{research/sensitivity/}, \evfile{research/speccurve/}). A Morris
+screen of plant~B's twelve uncertain constants over 260 plants found the
+gain positive on average but small (mean $+0.0033$, range $-0.0003$ to
+$+0.0148$). Sobol indices of its six leading factors over 1,024 plants put
+most of the gain's variance on replica capacity (first-order 0.72
+[0.54, 0.90], total 0.75); congestion acts mostly through interactions
+(first-order 0.08 of a total of 0.29); the gain was positive in 1,023 of the
+1,024 plants and at most $+0.0068$. A specification curve
+\cite{simonsohn2020speccurve} of 4,608 evaluation specifications, every arm
+re-selected under each, has a median effect of zero; joint search is
+significantly better in 37\% of specifications and worse in 25\%, and the
+whole-curve sign-flip test does not reject the null ($p = 0.32$). Which of
+the two a paper reports is set by choices such as the plant and the budget
+mode (median effects $+0.0004$ in plant A, $-0.0006$ in plant B). Answer:
+the tie is robust; a win either way is a property of the evaluation.
+
+\subsection{Does the index predict the gain?}\label{p2:sec:predict}
+
+Theorem~1 bounds the one-step loss, not the gain over a whole run, so this is
+an empirical question, the one hypothesis H2 registers. Four looks at it
+disagree in instructive ways.
+\begin{itemize}
+\item \emph{Across designed regimes.} Over the 25 dose--response regimes the
+  rank correlation of the regime's gain with its mean index is $+0.74$, with
+  the quantile index $+0.74$, with the realised one-step loss $+0.79$ and with
+  the share of costly disagreements $+0.77$ (Figure~\ref{p2:fig:indexgain}).
+  Over eight older regimes the index reaches $+0.52$ and the one-step loss
+  $+0.86$ (\evfile{INDEX\_PILOT.md}). Within one regime, across its design
+  points, the candidates are weaker and inconsistent ($-0.29$ to $+0.64$).
+\item \emph{Blind.} A rule fitted on one random half of an adversarial
+  search's regimes, $G = -0.0007 + 0.454 \times \text{loss} + 0.0012 \times
+  \text{index}$, was used to predict the gains of 40 fresh regimes from the
+  joint planner alone; the predictions were committed before the per-knob
+  runs. The predictions ranked the observed gains at Spearman $+0.39$
+  (one-sided $p = 0.0063$), with mean absolute error 0.0114 against 0.0135
+  for a constant prediction. The one-step loss alone ranks them at $+0.44$,
+  the index alone at $+0.29$ (\evfile{BLIND\_PREDICTIONS.md}).
+\item \emph{Adversarial.} A search for the case that would refute H2, a
+  small index with a large gain ($\idx \le 0.25$, $G \ge 0.03$), found one:
+  regime 158 confirmed on fresh seeds at $G = +0.0417$ (s.e.~0.0085) with
+  $\idx = 0.020$ (\evfile{ADVERSARIAL\_SEARCH.md}). Its diagnosis locates the
+  gain outside Theorem~1: a hybrid arm, per-knob except on the 6\% of
+  decisions whose anchor is infeasible, where it searches jointly, falls
+  behind the joint arm by only 0.0102 (s.e.~0.0040), so about three
+  quarters of the gain comes from decisions the index does not cover
+  (\evfile{DIAGNOSE\_158.md}).
+\end{itemize}
+Answer: across regimes that differ in width and coupling, the index ranks
+the gain well ($\rho = +0.74$); on regimes it was not designed around, the
+realised one-step loss predicts better than the worst-case index, and
+decisions that start infeasible can carry a gain the index cannot see. The
+registered test (H2) uses the index, because it is what a running system can
+compute without running the alternative.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{\ptwofigdir index_gain.pdf}
+\caption{Across the 25 dose--response regimes the mean index ranks the gain
+of joint search (Spearman $+0.74$). Each point is one regime (step width
+$\times$ coupling); same data and colours as Figure~\ref{p2:fig:dose}.}
+\label{p2:fig:indexgain}
+\end{figure}
+
+\subsection{Does the index account for a published fusion result?}\label{p2:sec:rb:results}
+
+On RouteBalance's fused decision the per-knob loss is 0.19\% to 3.95\% of
+the objective at the fused optimum across its eight weight presets, against
+0.00\% to 0.89\% on our slow knobs in eleven regimes
+(\evfile{research/external/routebalance/RESULTS.md}, section 5). The index,
+as a share of the objective, overlaps between the two (5.7\%--34.9\% there,
+6.8\%--49.2\% here). Within RouteBalance's 48 preset-by-rate cells the index
+share tracks their measured reductions only weakly (Spearman $+0.36$ for
+latency, $+0.32$ for cost), and the per-knob loss tracks them negatively
+($-0.32$, $-0.26$). Answer: their per-knob search loses more per decision
+than ours, which is consistent with their large gain and our small one, but
+the index alone does not account for where their fusion paid. We had hoped
+that one quantity would explain both results; it does not.
+
+\subsection{What did the live systems show?}\label{p2:sec:live}
+
+\emph{The testbed.} A live pilot of the main contrast ran eight pairs in each
+of two regimes (\evfile{testbed/wp12/PILOT.md}). Our rule, set beforehand, was
+to register a live comparison only with a validated simulator and, for a
+superiority test, a predicted effect of at least 10\% in the joint planner's
+favour. Neither held: the simulator did
+not validate (Section~\ref{p2:sec:testbed}), and the planners themselves
+predicted the per-knob arm's $J$ \emph{lower} in the high-index regime, by
+4.29\%. The live version of this comparison was therefore not registered.
+
+\emph{The Kubernetes pair.} Fifty-four one-hour runs, six demand schedules
+per regime, each run by A4 (joint), A3 (per-knob) and A1 (HPA with VPA) in
+rotated order, none invalid (Table~\ref{p2:tab:hvpa}). Joint control's $J$
+was below per-knob control's in all three regimes, by 20.3\% to 60.4\% of the
+per-knob arm's $J$, more than the twin predicted (13.4\% to 28.0\%). Against
+HPA with VPA it was lower in two regimes and 10.2\% higher in the third,
+where the twin had predicted a 52.0\% gain. With six schedules per regime
+the paired differences are noisy ($\sigma_d$ up to 1.6 against mean
+differences of 0.2 to 1.2), and none of the six can be told from zero: against
+per-knob control the two-sided paired $t$-tests give $p = 0.13$, $0.25$ and
+$0.06$ in the table's order. The pilot's only role is to size the registered
+main runs (Section~\ref{p2:sec:registered}). Answer: on a real cluster where the
+two knobs multiply into the bill, the averages favour joint over per-knob
+control in every regime, at a sample too small to confirm it; H8's main runs
+are designed to.
+
+\begin{table}[t]
+\centering\small
+\caption{Kubernetes live pilot: gain of joint control (A4) as a share of the
+comparator's mean $J$, six schedules per regime; the twin's committed
+prediction in brackets (\evfile{research/registration/PROTOCOL\_H8.md},
+section 2; \evfile{research/hvpa/PILOT\_LIVE.md}).}
+\label{p2:tab:hvpa}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+width, $\sigma$ & twin's index & vs A3 (per-knob) & vs A1 (HPA + VPA) \\
+\midrule
+2, 0.2 & 0.0181 & +26.6\% (+13.4\%) & +25.8\% (+52.6\%) \\
+4, 0.2 & 0.0227 & +20.3\% (+19.1\%) & $-$10.2\% (+52.0\%) \\
+4, 0.05 & 0.0249 & +60.4\% (+28.0\%) & +47.0\% (+67.4\%) \\
+\bottomrule
+\end{tabular}
+\end{table}

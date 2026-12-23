@@ -197,6 +197,8 @@ conservative.}
 \subsection{Construction-level guarantees}
 \label{sec:design-theory}
 
+Withdrawn since for the first proposition, which is false for the two-sweep
+solver (\evfile{THEORY\_V2.md}, correction):
 Both propositions hold by construction of the deployed solver; neither is
 asymptotic or probabilistic, and neither claims more than the code
 delivers. Full proofs are committed with the code
@@ -204,7 +206,7 @@ delivers. Full proofs are committed with the code
 
 \begin{proposition}[Block-coordinate optimality]
 \label{prop:bco}
-Let $x^{(0)}$ be the incumbent configuration and $x^\star$ the result of
+(Withdrawn since.) Let $x^{(0)}$ be the incumbent configuration and $x^\star$ the result of
 the solver's two fixed sweeps, each replacing $x_i \leftarrow
 \arg\min_{x_i \in X_i(x_{-i})} J(x_i; x_{-i})$ over the feasible slice.
 Then $x^\star$ is a block-coordinate minimum of $J$: no single tenant can

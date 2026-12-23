@@ -1,0 +1,84 @@
+\section{Introduction}\label{p2:sec:intro}
+
+A multi-tenant gateway for large language models (LLMs) makes three
+decisions for every tenant, every few seconds: how many replicas to run, how
+much memory to give the semantic response cache, and which model tier to
+send the tenant's requests to. Production stacks make them with three
+separate controllers, the Kubernetes autoscaler \cite{k8shpa}, a cache
+policy and a router, each tuned on its own signal.
+
+Whether that separation costs anything is an open and practical question.
+Joint designs that fuse two or more of these decisions are appearing quickly
+\cite{routebalance2026,tokenscale2026,crossmodel2026,unifiedgateway2026,cheng2026joint,cascadia2026},
+and one of them reports 26--37\% lower cost from fusing model routing with
+load balancing \cite{routebalance2026}. Our own previous evaluation found the
+opposite on slower knobs: with steps of at most two replicas per interval,
+joint search was inside a registered equivalence margin of per-knob search
+(\evfile{research/analysis/RESULTS\_JOINTNESS.md}; \cite{polyforge2026zenodo}).
+A reader who must decide whether to build a joint controller has two
+published answers and no way to tell in advance which applies to their
+stack.
+
+The gap is a measurement. A joint controller's value is the loss of the
+decoupled search it replaces, and that loss depends on how strongly the
+knobs interact at the decisions the controller actually makes. Interaction
+measures are old in process control \cite{bristol1966rga,grosdidier1986interaction},
+but none is used to decide whether to coordinate autoscalers, and the joint
+designs above compare fused against decoupled on one system without a
+quantity that would carry the comparison to another.
+
+Our idea is to measure the interaction where the planner already looks.
+Any planner that scores a box of candidate settings can split each decision's
+objective into what each knob does alone and a remainder; the range of the
+remainder, the \emph{interaction index}, bounds how much the per-knob search
+loses on that decision. The index costs nothing to compute in a planner that
+scores the whole box, and a sampled estimate costs a stated number of
+evaluations in one that does not.
+
+The idea works where it was designed to: the bound held on every one of
+1,386,936 logged decisions where it applies, in four campaigns, one of them
+on a published third-party design. The gain of joint control rose with step width
+and shared capacity in a 25-regime dose--response experiment and stayed within
+$\pm 0.004$ of zero at one- and two-replica steps; tuned per-knob control tied
+joint control in five of six campaigns on 120 held-out workloads each; and on a
+real Kubernetes cluster, where replicas and CPU per pod multiply into the
+bill, the averages of a live pilot favoured joint over per-knob control in all
+three regimes, though six pairs per regime were too few to exclude zero. The idea also fails visibly: on fresh regimes the index predicts the
+gain only modestly (blind Spearman $+0.39$ for a rule that also uses the
+one-step loss), an adversarial search found a small-index regime with a large
+gain made on decisions outside the bound, our simulator did not validate
+against our testbed, and the index does not explain where the published
+fused router's gains came from.
+
+What distinguishes this study is less any one component than their
+combination under one evidence discipline: a theorem with its limits stated,
+a plant whose constants are all measured or swept, reference bounds that
+every controller is scored against, robustness analyses that show how much
+the verdict depends on evaluation choices, a live system, an external check,
+and two campaigns registered with seeds drawn from a public beacon after
+their protocols were frozen, whose results are \pending{results of both registered campaigns}.
+
+The contributions, each with where it is shown:
+\begin{itemize}
+\item an interaction index that bounds the one-step loss of per-knob search
+  and of iterated one-knob search, tight, estimable by sampling, with its
+  limits stated, including a counterexample to the natural run-level bound
+  (Section~\ref{p2:sec:index});
+\item evidence on 1.39 million logged decisions that the bound holds wherever
+  its hypotheses do, and counts of the decisions where they do not
+  (Section~\ref{p2:sec:bound});
+\item a dose--response map of when joint control pays, as a function of
+  step width and shared capacity (Section~\ref{p2:sec:dose}), and six tuned
+  comparator campaigns with a specification curve and global sensitivity
+  analysis showing how robust the tie at narrow steps is
+  (Section~\ref{p2:sec:wp9});
+\item an account of how well the index predicts the gain, including a blind
+  test, an adversarial search and a published third-party design, where it
+  falls short (Sections~\ref{p2:sec:predict}--\ref{p2:sec:rb:results});
+\item a live pilot on a second system, Kubernetes horizontal with vertical
+  autoscaling (Section~\ref{p2:sec:live});
+\item two registered campaigns with verifiable seeds (Section~\ref{p2:sec:registered});
+\item a measured plant, a workload population, reference bounds, a
+  command-line index probe and a one-command reproduction, released for
+  reuse (Section~\ref{p2:sec:artifacts}).
+\end{itemize}

@@ -9,8 +9,8 @@
 >    conference paper as prior publication), or withdraw the conference
 >    submission. Fill in the paragraph marked [PRIOR VERSION -- keep only if it applies] A shorter version of this work was
 prepared for a conference and [was not submitted / is under review at ... /
-was published as ...]. This manuscript extends it with the final level-field
-campaign, request-level shed accounting, the coordination table across
+was published as ...]. This manuscript extends it with the level-field
+campaign and its two re-tests, request-level shed accounting, the coordination table across
 settings, the budget analysis, the live case study, the full test appendix
 and the threats analysis.
 

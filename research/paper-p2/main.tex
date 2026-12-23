@@ -1,0 +1,88 @@
+% Programme 2's manuscript (WP24 preprint). Elsevier's elsarticle class, so the
+% same source serves the journal ladder the route decision names (WP21:
+% Journal of Systems and Software, then FGCS, then JPDC); the section files are
+% class-agnostic and are also \input by the thesis (chapter 9).
+% Build: latexmk -pdf main.tex   (figures: python figures/make_figures.py)
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=1.5em
+\input{macros}
+\newcommand{\ptwofigdir}{figures/}
+\journal{Journal of Systems and Software}
+
+\begin{document}
+\begin{frontmatter}
+\title{Bounding the loss of per-knob autoscaling in LLM serving stacks with a
+measurable interaction index}
+
+\author[ete]{Md.\ Mohaiminul Islam\corref{cor1}}
+\author[ete]{Farzana Akter}
+\cortext[cor1]{Corresponding author. \pending{author: e-mail address}}
+\affiliation[ete]{organization={Department of Electronics \& Telecommunication
+  Engineering, Rajshahi University of Engineering \& Technology},
+  city={Rajshahi}, postcode={6204}, country={Bangladesh}}
+
+\begin{abstract}
+Serving stacks for large language models scale replicas, size a semantic
+cache and route requests to model tiers with separate controllers, while
+recent systems fuse some of these and report large gains. Whether
+joint control pays depends on how much separate search loses, which is rarely
+measured. We define an interaction index, the range of what is left of
+a decision's objective after each knob's own effect is removed, and show
+that it bounds the one-step loss of per-knob and of iterated one-knob search
+(property-tested and tight). The bound held on all
+1,386,936 logged planner decisions where it applies. In a 25-regime
+dose--response experiment the gain of joint over per-knob search grew with
+step width and shared capacity, to $+0.065$ (8.4\% of the objective) at
+width 16, and stayed within $\pm 0.004$ at one- and two-replica steps. Tuned per-knob
+control tied joint control in five of six campaigns of 120 held-out workloads
+and lost by 0.5\% in the sixth. On a Kubernetes cluster, joint horizontal and
+vertical scaling averaged 20--60\% below per-knob control in cost plus
+lateness, in a pilot of six pairs per regime too small to exclude zero. The
+index predicts fresh regimes' gains only modestly, misses gains on decisions
+that start infeasible, and does not explain where a published fused router
+gained; our
+simulator did not validate against our testbed. Two campaigns are registered
+with seeds from a public beacon: \pending{results of both registered campaigns}. The plant,
+workloads, bounds, index probe and a one-command reproduction are released.
+\end{abstract}
+
+\begin{keyword}
+autoscaling \sep LLM serving \sep interaction index \sep decentralised
+control \sep pre-registration \sep semantic caching
+\end{keyword}
+\end{frontmatter}
+
+\input{sec-intro}
+\input{sec-setting}
+\input{sec-index}
+\input{sec-substrates}
+\input{sec-results}
+\input{sec-registered}
+\input{sec-related}
+\input{sec-threats}
+\input{sec-artifacts}
+\input{sec-conclusion}
+
+\section*{Data availability}
+The code, protocols, run records, generated reports and audit scripts are in
+the public repository \url{https://github.com/mohaimin-8/polyforge} (programme~2
+under \texttt{research/}, \texttt{testbed/} and \texttt{tools/}) and in one
+deposit at \pending{Zenodo DOI}. Downloaded datasets are not redistributed;
+scripts fetch them.
+
+\section*{Declaration of competing interest}
+The authors declare no competing interests. \pending{author: funding statement}
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references-p2,../../thesis/report/references}
+\end{document}

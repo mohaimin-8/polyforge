@@ -1,0 +1,41 @@
+% Sources: the records cited in Sections p2:sec:substrates to p2:sec:registered.
+\section{Threats to validity}\label{p2:sec:threats}
+
+\emph{Construct.} The objective's weights (cost normalised per tenant-step,
+twice the violation, half the unfairness) are our earlier study's, and a different
+weighting could move small differences across zero; the specification curve
+varies the plant and the budget modes and shows that the verdict's sign
+depends on such choices, so no sign is claimed from one specification. The
+index bounds the loss of one decision, not of a run. The run-level
+conjecture is false (Section~\ref{p2:sec:index:limits}), and the registered
+predictor is a mean over decisions, so H2 tests an empirical association
+that the theorem motivates but does not imply.
+
+\emph{Internal.} Every comparator was selected by the same protocol on the
+same tuning half and evaluated on the same held-out half with shared demand;
+a win over an untuned comparator would be a defect report, and our earlier
+study found such defects in its own first comparisons. The per-layer arms differ
+from the planners in information as well as in search, so their losses are
+not attributed to search. In the adversarial regime the gain came from
+decisions with an infeasible anchor, a mechanism the index cannot see;
+budgets and caps make such decisions possible in every campaign, and each
+count reports them.
+
+\emph{External.} The simulator did not validate against the testbed (median
+attainment error 29.8\% against a 25\% target), so the simulated results are
+statements about the plant. The testbed is one 8-core host whose two tiers
+slow each other; its model servers run on CPUs; no result here comes from a
+GPU cluster. The population is built from two public trace families and
+carries their biases. RouteBalance was modelled from its code and data, not
+run, with three fitted parameters and the simplifications its report lists.
+The Kubernetes pair is one CPU-bound service on the same host.
+
+\emph{Conclusion.} The exploratory sections contain many looks at the same
+data and are reported without correction; only the registered families are
+corrected (Holm). The Kubernetes pilot has six pairs per regime, and every one
+of its intervals includes zero. The blind test is one rule on 40 regimes. The adversarial
+search's refutation corner held 51 regimes during the search, of which 35
+had runs of their own, all from one hill-climb; one was confirmed on fresh
+seeds. The theorems are property-tested, not peer-checked. The registrations
+are late (Section~\ref{p2:sec:seeds}); the seeds were nonetheless fixed by a
+public commit a day before the randomness existed.

@@ -1,0 +1,130 @@
+% Sources: research/registration/{PROTOCOL,PROTOCOL_NOTES,PROTOCOL_H8,DEVIATIONS}.md,
+% testbed/hvpa/DEVIATIONS.md, research/comparators/SAMPLE_SIZE.md, research/PROGRAMME2.md.
+% Every \pending{} below is a number that does not exist yet: WP14 and the
+% main runs of H8 had not run when this was written.
+\section{Registered tests}\label{p2:sec:registered}
+
+The exploratory evidence chose the regimes, sized the samples and wrote the
+hypotheses; none of it is reused as confirmatory evidence. Two campaigns
+test the account on data that did not exist when their protocols were
+frozen.
+
+\subsection{A protocol whose seeds nobody could know}\label{p2:sec:seeds}
+
+A protocol is frozen in a commit $C$ of the public repository, together with
+its design file, its campaign and its scorer. $D$ is the SHA-256 of the
+protocol's bytes in $C$, and $T_0$ is the time GitHub records for the first
+CI run that the push of $C$ started. The randomness is the first round of
+drand's quicknet chain \cite{drand} due at or after $T_0 + 24$\,h, fetched from
+at least two relays that must agree, with the randomness checked against the
+signature. The master seed is $M = \mathrm{SHA\text{-}256}(D \,\|\,
+\text{randomness})$, and a run's seed is the first eight bytes of
+$\mathrm{SHA\text{-}256}(M \,\|\, \text{the run's identity})$. There is no
+alternate round and no re-roll. The campaign runs once, on GitHub Actions,
+started by pushing a tag that names the round at $C$; every step refuses a
+modified checkout and any round other than the one $T_0$ names, and the
+outputs are sealed by a published list of their hashes
+(\evfile{research/registration/PROTOCOL.md}, sections 7--8). The recipe is
+not offered as a contribution; it makes the order of protocol and data
+checkable by anyone with the repository, because the seed is fixed by the
+protocol's own bytes and by a public clock the author does not control.
+
+\emph{The registrations were late.} Both protocols state that they are
+registered on OSF before their round is due. Neither was: the rounds fell due
+on 2026-11-22, and the author decided on 2026-12-20 to register both late with
+the same $C$, $D$, $T_0$ and round, because the protocols forbid choosing
+another round (\evfile{research/registration/DEVIATIONS.md},
+\evfile{testbed/hvpa/DEVIATIONS.md}). The computation is unaffected: the
+round, $M$ and every seed are the ones $C$ fixes. What changes is the
+evidence of order. The registry entry postdates the round, so the protocol's
+public time stamp before the round is GitHub's $T_0$ for $C$, 24 hours
+earlier; before the deviation was recorded, the repository's Actions history
+held no confirmatory run and neither round had been drawn. A reader who
+discounts the registry date entirely still has a public commit that names a
+seed nobody could know at the time.
+
+\subsection{Four predictions in simulation}
+
+Hypotheses keep the numbers of their protocols: H1 to H4 here and H8 below. H5,
+the live version of the comparison, was not registered; H6, the simulator's
+validation, and H7, the published router, were settled before the freeze and
+are reported above (Sections~\ref{p2:sec:testbed}, \ref{p2:sec:rb:results}
+and~\ref{p2:sec:live}).
+
+Frozen in $C = \texttt{23b718e}$ (tag \texttt{wp14-c}),
+$D = \texttt{9067e19d\ldots1642}$, $T_0$ = 2026-11-21T13:30:20Z, drand round
+34183619 \cite{drand}. The campaign has 2,360 + $c$ runs, $c$ being the number
+of drawn workloads of class \texttt{conversation}:
+\begin{itemize}
+\item \emph{Dose part} (800 runs): 20 new regimes, each step width $w$ of
+  1, 2, 4, 8 and 16 crossed with four strata of $\kappa$ in $[0, 2]$,
+  $\kappa = 0.5\,(q + u)$ with $u$ drawn from $M$, so a regime repeats a
+  pilot's with probability zero; the 20 design points of the pilot; joint
+  and per-knob arms on shared demand.
+\item \emph{Comparison part}: 120 new workloads drawn from the population
+  process (none of the 240 that tuning or evaluation saw), plants A and B,
+  the five arms of Section~\ref{p2:sec:wp9} each at its frozen configuration.
+\end{itemize}
+A completion check ran every job of the full design once under a made-up
+seed, keeping only whether each finished: all 2,431 did, in 10.4
+worker-hours. The sample sizes come from the comparator pilot's variances
+(\evfile{research/comparators/SAMPLE\_SIZE.md}): equivalence within 2\% of
+$J$ in plant A needs 76 paired workloads and superiority at 2\% in plant B
+needs 11; the campaign draws 120. Table~\ref{p2:tab:wp14} gives the
+hypotheses, their criteria, and their results.
+
+\begin{table}[t]
+\centering\small
+\caption{The simulation campaign's registered hypotheses. $\alpha = 0.05$ with Holm's
+correction over H2--H4 \cite{holm1979}; H1 is a count. Red entries are
+results that did not exist when this text was written.}
+\label{p2:tab:wp14}
+\begin{tabular}{@{}lp{4.1cm}p{3.9cm}p{2.6cm}@{}}
+\toprule
+& prediction & supported when & result \\
+\midrule
+H1 & Theorem~1: the one-step loss never exceeds the index & at least one decision checked, none violates it & \pending{H1 checked / violations} \\
+H2 & across 20 new regimes, the mean index predicts the gain of joint search & $\rho \ge 0.8$, Holm $p < 0.05$, calibration slope in $[0.5, 1.5]$ & \pending{H2 $\rho$, $p$, slope} \\
+H3 & plant A: joint and per-knob search are equivalent & two one-sided tests reject $\pm$2\% of mean $J$(joint) \cite{lakens2017equivalence} & \pending{H3 mean $d$, 90\% CI, $p$} \\
+H4 & plant B: joint search lowers $J$ & one-sided paired $t$-test of $J$(per\_knob) $- J$(joint) $> 0$ & \pending{H4 mean $d$, 95\% CI, $p$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pilots predict, but do not decide, the outcome: H1 has held on every
+decision so far; H2's pilot correlation was $+0.74$, below its threshold of
+0.8; H3's pilot difference in plant A was zero to four decimals; and H4's
+pilot difference in plant B was $-0.0000$ [$-0.0006$, $+0.0006$], with
+budgets enforced as the registered campaign enforces them. A null on H2 or
+H4 is a result, and Section~\ref{p2:sec:conclusion} is written to stand
+either way.
+
+\subsection{H8: the second system, live}
+
+Frozen in $C_8 = \texttt{925337b}$ (tag \texttt{wp17-c}),
+$D_8 = \texttt{312957bc\ldots3105}$, $T_0$ = 2026-11-21T18:16:01Z, drand round
+34189333 (\evfile{research/registration/PROTOCOL\_H8.md}). H8a: the twin's
+mean index ranks the three live regimes by the gain of joint over per-knob
+control; with three regimes Spearman's $\rho$ is $-1$, $-0.5$, $+0.5$ or
+$+1$, so the criterion $\rho \ge 0.8$ holds exactly when the two orders
+agree, and no permutation $p$-value could fall below $1/6$, so it is a
+criterion, not a test. H8b: joint control lowers $J$ against HPA with VPA in
+each regime (one-sided paired $t$-test), with the per-knob contrast in the
+same Holm family. H8 holds when H8a holds and H8b is supported in every
+regime. The pilot would read $\rho = +0.5$ and fail H8b at width 4,
+$\sigma$ 0.2. Sizes after Holm's correction over the six contrasts are 72, 42
+and 48 schedules (162 schedules, 486 one-hour runs, about 488 hours of the
+testbed), power at least 0.92 at the pilot's variances; run orders rotate so
+that every demand shape meets every order.
+
+\begin{center}\small
+\begin{tabular}{@{}lp{4.2cm}p{4.8cm}@{}}
+\toprule
+part & supported when & result \\
+\midrule
+H8a & both orders agree ($\rho = +1$) & \pending{H8a $\rho$} \\
+H8b & Holm $p < 0.05$ in every regime & \pending{H8b per-regime $d$, $p$} \\
+per-knob contrast & reported beside H8b & \pending{A4 vs A3 per regime} \\
+\bottomrule
+\end{tabular}
+\end{center}

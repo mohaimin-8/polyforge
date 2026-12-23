@@ -1,0 +1,104 @@
+% Sources: research/plant2/{FITS,CONSTANTS}.md; research/cachereplay/out/full/REPLAY.md;
+% research/tierquality/{TIERS,SELFHOSTED}.md; research/population/{FEATURES,POPULATION}.md;
+% testbed/README.md; testbed/validation/{VALIDATION,VALIDATION_V2,COUPLING}.md;
+% research/hvpa/{VPA_MODEL,TWIN_PILOT}.md, research/registration/PROTOCOL_H8.md;
+% research/external/routebalance/{REPORT,RESULTS}.md.
+\section{Substrates}\label{p2:sec:substrates}
+
+\subsection{A plant built from measurements}\label{p2:sec:plant}
+
+Plant~2 replaces every constant of our earlier simulator that was assumed
+with one that is measured, fitted with an interval, derived by a stated
+rule, a dated public price, or swept because nothing could be measured;
+\evfile{research/plant2/CONSTANTS.md} gives each constant's status, source
+and the range the sensitivity analysis varies it over.
+\begin{itemize}
+\item \emph{Congestion.} Latency against load on the testbed's model server,
+  re-measured in November: a power form with fitted unloaded latency has
+  exponent $0.796$ and the lowest held-out error (11.6\%) of the forms tried
+  (\evfile{FITS.md}). A July run gave $0.86$; the two disagree beyond their
+  intervals, so the sensitivity range spans both. The tail ratio is flat
+  (p95/mean $1.83$; the rising tail of the July run did not replicate).
+\item \emph{Cache.} One million real first turns of LMSYS-Chat-1M
+  \cite{lmsyschat1m2024}, embedded and replayed through the gateway's own
+  cache logic (checked against its Go implementation): with cost-aware
+  eviction at cosine threshold 0.85 the hit rate saturates at 0.211, half of
+  it reached at 1.19\,MiB of heap, about 300 entries
+  (\evfile{research/cachereplay/out/full/REPLAY.md}). At the simulator's
+  cache sizes the cache knob is therefore close to on or off.
+\item \emph{Tiers.} Mode A takes price and answer quality per tier from
+  RouterBench's recorded responses \cite{routerbench2024}. Mode B's quality
+  was measured on 500 ARC questions \cite{clark2018arc}: Qwen2.5 at 0.5B,
+  1.5B, 3B and 7B answered 267, 385, 411 and 442 correctly
+  (\evfile{research/tierquality/SELFHOSTED.md}).
+\end{itemize}
+
+\subsection{Workloads as a population}\label{p2:sec:population}
+
+A workload is eight tenants, each a real 600\,s window of the BurstGPT trace
+\cite{burstgpt2024} or the Azure LLM inference traces \cite{azurellmtrace2024},
+with its rate, tokens and burstiness, refitted as a two-state Markov-modulated
+Poisson process. The population process drew 240 workloads, split into a
+tuning half and an evaluation half of 120 each, stratified by class
+(\texttt{api\_or\_code} or \texttt{conversation}, the stream family carrying
+the larger share of demand); the halves match on log rate, log budget and
+stream mix (\evfile{research/population/POPULATION.md}). Every comparator
+was tuned on the first half and is evaluated on the second, and the
+registered campaign draws 120 new workloads from the same process.
+
+\subsection{A testbed, and a simulator that did not validate}\label{p2:sec:testbed}
+
+The testbed is a kind cluster on one 8-core laptop: llama.cpp model servers
+for the small and mid tiers, the gateway with its semantic cache, k6 load and
+Prometheus (\evfile{testbed/README.md}). Before any live comparison, the
+simulator's predictions for 20 cells were committed and the cells run
+(\evfile{testbed/validation/VALIDATION.md}). The targets were a median
+absolute error of at most 25\% and a rank correlation of at least 0.8 on
+SLO attainment. The first round missed both: 65.4\% error, $\rho = +0.62$.
+Its diagnosis found capacity growing sub-linearly with pods (with each
+pool's measured capacity the error fell to 26.7\%) and, because both tiers
+share one host, each busy core of the other tier lengthening a request by
+about 23\% (\evfile{COUPLING.md}, exploratory). The second round, with
+replica scaling refitted by a rule written before it ran, met the rank
+target and missed the error target: 29.8\% and $\rho = +0.89$
+(\evfile{VALIDATION\_V2.md}). The simulator is therefore not validated
+against this testbed, and every simulated result below is a statement about
+the plant, not about a live system.
+
+\subsection{A second system: horizontal with vertical autoscaling}\label{p2:sec:hvpa}
+
+Kubernetes scales replicas through the scale subresource and, since in-place
+pod resize became stable, CPU per pod without restarting the pod. A
+CPU-bound service's cost is replicas $\times$ CPU per pod $\times$ price, a
+product, so its index is non-zero by construction. The comparator A1 is the
+same-metric pair that the vertical pod autoscaler's documentation says not to
+run together: HPA on CPU with VPA on CPU \cite{k8svpa}. A3 is the per-knob
+planner and A4 the joint planner on the same objective,
+$J = \text{cost} + 10^{-4} \times \text{late requests}$
+(\evfile{research/registration/PROTOCOL\_H8.md}). A simulator of the pair
+(the twin) reimplements VPA~1.8.1's recommender and updater, checked against
+the upstream source (\evfile{research/hvpa/VPA\_MODEL.md}). Its calibration
+found CPU per request not linear in the pod's CPU (13.4\% above the median at
+0.25 core), so the twin takes the measured curve, a rule written before any
+prediction. The twin's predictions for nine regimes (step width 1, 2 or 4;
+demand volatility $\sigma$ 0.05, 0.2 or 0.4) were committed before any live
+run, and three of them were chosen for the cluster.
+
+\subsection{A published fused router}\label{p2:sec:rb}
+
+RouteBalance \cite{routebalance2026} fuses model routing with instance load
+balancing and reports 23--60\% lower latency and 26--37\% lower cost than
+the decoupled two-tier design at equal quality, on 28 GPUs. Its decision
+chooses one of 13 (model, instance) pairs per request by maximising a
+weighted score of quality, cost and estimated latency. We read its public
+code and data as data only (none of it was installed or run) and wrote the
+decision as a two-knob box, model by instance rank within the model, with
+their latency estimate (\evfile{research/external/routebalance/REPORT.md}
+lists each simplification). Three parameters of the latency-estimate
+surrogate were fitted to the decoupled design's tier mix and to the
+scheduling round's quality range; with nothing else fitted, the model ranks
+their measured reductions against the decoupled design across 48
+preset-by-rate cells as their runs do (Spearman 0.92 for latency, 0.79 for
+cost), while its absolute latency and cost run low
+(\evfile{RESULTS.md}, sections 1--2). The index is computed on the states of
+their fused runs.

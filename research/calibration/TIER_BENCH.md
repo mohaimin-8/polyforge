@@ -583,6 +583,17 @@ fixed overhead" — is **refuted on this hardware by construction**: the feature
 that would have removed it is unavailable on the only GPUs the free pool
 grants. TPOT fell from 48.00 to 37.57 ms, not to the ~19 ms bandwidth floor.
 
+*Corrected 2026-12-23. "CUDA graphs, which are disabled" over-reads the warning
+quoted above, which the excerpt cuts off. In vLLM 0.11.0 that line
+(`vllm/v1/worker/gpu_model_runner.py:3663`) ends "; setting
+cudagraph_mode=PIECEWISE because attention is compiled piecewise", the branch
+the default configuration takes: full graphs are unavailable with FlexAttention,
+piecewise ones stay on. WP19's runs agree: the small tier's single request took
+0.693 s in the default mode and 1.165 s in eager mode, which turns compilation
+and graphs off (`research/gpu/SERVING_CURVES.md`). So the hypothesis is not
+"refuted by construction"; it was only partly tested. The measured latencies,
+throughputs and verdicts of this section are unchanged.*
+
 ## What this settles
 
 1. **The free route cannot serve B1's frozen cell.** Best measured throughput

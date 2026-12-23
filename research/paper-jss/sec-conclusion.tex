@@ -18,14 +18,18 @@ final registered campaign removed every leak we had found on both sides and
 gave the controller its documented fixes. It beat no comparator on
 synthetic, held-out or lagged demand, lost to an ungated per-layer stack and,
 under actuation lag, to capped HPA, and won once: on real, bursty demand,
-among arms that keep the budget, it beat a reactive budget gate by 2.7\%.
+among arms that keep the budget, it beat a reactive budget gate by 2.7\%. Two
+registered re-tests then gave its best variant three wins in nineteen tests,
+none of them against a per-layer stack without a budget gate.
 
 Three consequences follow. For operators: tune, cap and budget the
 per-layer loops, choose the cheapest adequate model, and enforce budgets as
 explicit gateway policy before building a coordinator; check first whether
-the deployment is in the separable regime. Where budgets are hard and demand
-is bursty, a budget-aware planner is the one place our evidence favours joint
-control. For researchers: report any joint-control gain beside a
+the deployment is in the separable regime. Where budgets are hard, a
+budget-aware planner is the one place our evidence favours joint control:
+against a budget-gated stack the corrected controller won on bursty real demand
+(2.7\%) and the best variant on synthetic demand (4.3\%) and under a measured
+GPU price ladder (10.1\%), but not on held-out demand. For researchers: report any joint-control gain beside a
 decoupled-search ablation; re-tuned, capped, budget-matched and
 cheapest-adequate baselines with the same action set; held-out demand; an
 outage price; and the number of requests each arm actually served. And for
@@ -36,8 +40,9 @@ another, so an audit of the whole programme belongs before its last word.
 
 What this study does not settle is whether the regularity holds on GPU
 model servers with batching, backlog and tier-switch lag, under multi-step
-planning, under a measured price ladder at a level field, or on a live
-system; a registered live replication of the corrected controller was
+planning, or on a live system (under a measured GPU price ladder at a level
+field, the best variant beat a cost-aware gated stack and capped HPA, and no
+ungated stack); a registered live replication of the corrected controller was
 designed and is the first experiment we would fund. Code, protocols, run
 data and the scripts that regenerate every table and figure are publicly
 archived\ifblind; the links are withheld for review.\else{} at

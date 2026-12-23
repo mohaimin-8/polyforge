@@ -1,5 +1,16 @@
 # Two propositions on the PolyForge solver (v2 Phase 8)
 
+> **Correction to Proposition 1** (found by the audit of 2026-09-26, noted here 2026-12-23).
+> The statement below, for the solver's *two fixed sweeps*, is false. The proof's last step
+> ("propagating backward") does not hold: a tenant visited before the last one to move in
+> sweep 2 has best-responded to that tenant's old value. Measured on the published solver, 23
+> of 1,830 control cycles left some tenant a strictly better unilateral move
+> (`eval/tests/test_solver_convergence.py`). The proposition holds for the convergent solver
+> (`converge_sweeps=True` with `anchor_moves=True`): updates are accepted only when they
+> strictly lower J, the configurations are finitely many, and the last sweep changes no
+> tenant, so each is a best response to the final others. Every campaign from FAIR_J on uses
+> it. The original text stays below as written; Proposition 2 is unaffected.
+
 Both statements hold *by construction of the current solver*
 (`research/jcac_sim/controller.py`); neither is an asymptotic or
 probabilistic claim. They are the theory scope V2_README Phase 8 asks for:

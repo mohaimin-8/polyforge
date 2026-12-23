@@ -1,0 +1,206 @@
+% The campaigns of 2026-09-26 to 2026-11-10 that corrected the comparators of
+% Chapter 6. Text adapted from research/paper-jss/sec-results.tex (same
+% records); LEVEL_LAG and LEVEL2 added from their records.
+\chapter{After the audit: the level playing field}
+\label{ch:level}
+
+Chapter~\ref{ch:evaluation} reports the campaigns as they were scored up to
+September 2026. An audit on 2026-09-26 found that every defect it could find
+in those comparisons had favoured the joint controller, and from then on each
+correction was made the way the methodology requires: by a new registered
+campaign on fresh shared seeds, beside the old record, never by editing it.
+This chapter reports those campaigns, ending with three that removed the
+audited leaks on both sides at once. Throughout, $\Delta J$ is \jcac{} minus
+the comparator, so negative values favour \jcac{}; a tag such as JN-C1 names
+the registered test.
+
+\section{How the initial advantage vanished}
+\label{sec:level-chain}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig22_adjudication_chain}
+\caption{How the joint controller's advantage vanished under registered
+adjudication. Each row is treatment $-$ comparator on $J$ at the
+design-point unit, as a share of the comparator's $J$, with the 95\%
+bootstrap CI (10{,}000 resamples), computed from the committed export through
+the scorer that judged it ($J_q$, priced with answer quality, in the QUALITY
+rows); hollow rows are regimes, not steps. (A)~Against HPA: $-27.5\%$ as
+first published; once the audited comparator defects are removed every later
+step's CI spans 0, ending at $+3.8\%$ on unseen demand; with replicas one
+interval late, $-4.8\%$. (B)~Against the layered stack: $-60.4\%$ against the
+registered stack and its latency-ranked tier rule; with the tier pinned to
+the cheapest model, $+4.7\%$ (CI spans 0) on the published matrix and
+$+23.3\%$ (comparator better) on unseen demand. (C)~Coordination itself:
+$-1.6\%$ on the published plant and $+1.4\%$ on unseen demand, inside the
+registered $\pm0.025$ equivalence margin both times
+(\evfile{FIGURE\_ADJUDICATION\_CHAIN.md}).}
+\label{fig:level-chain}
+\end{figure}
+
+\emph{Against reactive replica control.} The pre-audit matrix put \jcac{}
+27.5\% of HPA's $J$ ahead (Figure~\ref{fig:level-chain}). Two comparator
+defects produced that lead: only the comparators paid a $1.4581\times$
+surcharge on inference cost, and they ran a cache pinned at 128\,MB; the
+published comparator optima also lay on the edges of their tuning grids
+(\evfile{TUNING\_EXTENDED.md}). On fresh shared seeds against fair
+comparators the difference was $-0.0037$ $[-0.0234, +0.0166]$, a failed
+superiority test (FJ-H1, \evfile{RESULTS\_FAIR\_J.md}); the data rule out a
+difference larger than about 5\% of $J$ either way
+(\evfile{EQUIVALENCE\_FAIR.md}). Re-tuned per cluster size with an interior
+optimum, HPA tied again, $-0.0001$ $[-0.0239, +0.0257]$ (RT-H1,
+\evfile{RESULTS\_RETUNED.md}), but the tie hid a trade: \jcac{} spent 19.3\%
+less at 60.1\% higher mean violation, and every SLO guard of that campaign
+failed. Against re-tuned HPA, the registered lateness weight of 2 is exactly
+where the sign of $\Delta J$ changes (\evfile{SENSITIVITY\_FAIR.md}).
+\jcac{} beat KEDA at its first fair setting ($-0.0305$, FJ-H2) and tied it
+re-tuned (RT-H2). A design-point re-analysis of the published matrix against
+the fair comparators changes no registered verdict
+(\evfile{REANALYSIS\_MATRIX.md}). The paired re-run of the planning-cell
+fairness check found the published hash partition's worst case inside the
+noise of the unpaired comparison it came from (paired $\Delta$Jain $-0.0003$
+at $N = 64$), while round-robin partitioning breaches the frozen tolerance
+(\evfile{PLANNER\_CELLS\_PAIRED.md}).
+
+\emph{Against a layered stack.} The registered layered stack lost by 60.4\%
+of its $J$ and, re-tuned per size, by 53.1\% (FJ-H3, RT-H3), because its tier
+rule ranks tiers by latency and ignores price. Pinned to the cheapest model,
+the same stack tied \jcac{} ($+0.0178$ $[-0.0032, +0.0416]$, JN-B1,
+\evfile{RESULTS\_JOINTNESS.md}). The 53--60\% win measured one comparator's
+tier rule, not the value of joint control. A planner that keeps believing the
+published plant while the plant runs another form loses to the registered
+layered stack on the plant re-fitted to the deployed gateway, by $0.1052$
+(SM-H2[live], \evfile{RESULTS\_STRUCTURAL\_MISMATCH.md}).
+
+\section{What coordination is worth}
+\label{sec:level-coord}
+
+With objective, forecast, budget filter, caps and lattice held fixed, joint
+search lowered $J$ by $0.0066$ $[0.0022, 0.0121]$ relative to decoupled
+search, 1.6\% of the decoupled arm's $J$, inside the registered $\pm0.025$
+equivalence margin (JN-C1). The result does not hinge on the cache curve:
+under the curve fitted to real LMSYS prompts and under a high one the
+reduction was 1.4\% and 1.1\% of $J$ (CS, \evfile{RESULTS\_CACHE\_SENSITIVITY.md}).
+With answer quality priced into the objective the two searches tied
+($+0.0012$, QL-C1, \evfile{RESULTS\_QUALITY.md}); on real BurstGPT windows the
+gain was 0.6\% (\evfile{RESULTS\_TRACE\_AUDITED.md}); and on unseen,
+non-periodic demand decoupled search was the better of the two, inside the
+margin (HO-C1, \evfile{RESULTS\_HELDOUT.md}). Re-scoring the cost term with
+the 120 scored steps instead of 119 moves one registered verdict, RV-W4,
+across its threshold, from FAIL to PASS (\evfile{COST\_NORMALISATION.md},
+exploratory).
+
+\section{What the complete policy rests on}
+\label{sec:level-policy}
+
+\emph{Shedding.} \jcac{} shed AI traffic on 7.2\% of tenant-steps: on the mean
+design point 10.1\% of AI requests (5.7\% of all requests) went unanswered,
+and on the BurstGPT windows 42.8\% of all requests pooled
+(\evfile{RESULTS\_SHED\_ACCOUNTING.md}, \evfile{SHED\_POOLED.md}). The
+decoupled arm shed as often, so the savings come from shedding, not from
+coordination. Forbidden to shed, \jcac{} cost 19\% more and lost to capped HPA
+(JOINTNESS). That registered variant is handicapped by its fallback, which cuts
+capacity while still serving over budget; with a fallback that holds its
+configuration, an exploratory re-run kept the extra cost but closed most of
+the gap in $J$, so the cost of forbidding shedding is the firmer finding.
+
+\emph{Budgets.} Re-running the comparators under \jcac{}'s budget filter made
+them lose to it (BM-H1, BM-H2, \evfile{RESULTS\_BUDGET\_MATCHED.md}), but the
+filter could only trim their replicas; it lowered their spend by about 1\% and
+left them over budget on 2.2--3.2\% of tenant-steps. That shows that trimming
+replicas does not meet a budget when model spend dominates, not that \jcac{}
+beats a budget-compliant autoscaler; the budget-filtered cheapest-tier stack
+still tied (BM-H3).
+
+\emph{Actuation lag.} With replica changes taking effect one interval late,
+\jcac{} beat capped HPA by 4.8\% and capped KEDA by 6.5\% with both SLO guards
+intact (AC-H3, AC-H4, \evfile{RESULTS\_ACTUATION.md}): a planner with a
+horizon anticipates what a reactive rule can only follow. It still tied the
+cheapest-tier stack (AC-H1), and the win did not hold at a level field
+(Section~\ref{sec:level-final}): there the corrected controller lost to capped
+HPA under lag (LV-L2) and the best variant tied both (L2-L2, L2-L3).
+
+\emph{Generalisation.} On two held-out Markov-modulated workloads the
+cheapest-tier stack beat \jcac{} by $0.0629$ $[0.0268, 0.1065]$, 23.3\% of the
+stack's $J$ (HO-B1); on the 96 real BurstGPT windows \jcac{} beat only the
+static share (TA-H4); and on a plant re-fitted to the deployed gateway's
+measurements it trailed the uncapped cheapest-tier stack by $0.0268$ (RV-L3,
+\evfile{RESULTS\_REVIEWER\_FOLLOWUP.md}). The convergent solver used from
+FAIR\_J on plans a cycle in a median 30.9, 65.9 and 171.5\,ms at 8, 16 and 32
+tenants, against 22.6, 74.7 and 141.5\,ms for the two-sweep solver it
+replaced (\evfile{PLANNER\_TIMING\_SOLVERS.md}, descriptive).
+
+\section{At a level field: the final campaigns}
+\label{sec:level-final}
+
+LEVEL removed the audited leaks on both sides at once: every refused request
+charged at the small tier's price ($J_L$), every arm held to the cluster caps,
+and a per-layer stack with a budget-aware gateway as the fair comparator for
+the budget (\evfile{RESULTS\_LEVEL.md}). All 8{,}832 runs were valid; of
+eleven registered tests one passed. On the main matrix the corrected
+controller beat no comparator; under one-interval actuation lag it lost to the
+gated stack and to capped HPA, the reverse of ACTUATION, because its corrected
+switching penalty pays for every replica that arrives late; on the held-out
+workloads the gated stack beat it by $0.1230$. The one registered win came on
+the BurstGPT windows, where budgets bind hardest: among the arms that keep
+the budget, it beat the gated stack by $0.0152$ $[0.0118, 0.0186]$, 2.7\% of
+the stack's $J_L$. Coordination grew once outages were priced: joint search
+beat decoupled search by 1.3--4.5\% of $J_L$.
+
+LEVEL\_LAG asked whether restoring the published switching penalty (the
+ratchet) repairs the loss under lag (\evfile{RESULTS\_LEVEL\_LAG.md}): four of
+five tests passed. Under lag the ratchet variant beat the corrected
+controller by $0.0650$ and the gated stack by $0.0301$ in $J_L$, but not
+capped HPA ($-0.0119$ $[-0.0330, +0.0106]$, LL-H3 FAIL).
+
+LEVEL2 tested that best variant against every level comparator, nineteen
+tests in one Holm family (\evfile{RESULTS\_LEVEL2.md}); three passed. It beat
+the budget-gated stack on the main matrix ($-0.0183$ $[-0.0345, -0.0022]$,
+L2-M1) and, on the measured GPU price ladder, the cost-aware gated stack
+($-0.0394$, L2-G1) and capped HPA ($-0.0547$, L2-G3). Every other test on the
+main matrix, with the monotone agent row and under lag was a tie, as was the
+cost-aware stack without a gate on the price ladder (L2-G2). On the held-out
+workloads all three comparators were better ($+0.0258$ to $+0.0456$). On the
+BurstGPT windows this variant kept a smaller edge over the gated stack than the
+corrected controller had ($-0.0048$ $[-0.0080, -0.0017]$) and failed its test
+($p = 0.011$ against a Holm threshold of $0.0045$, L2-T1), while the arms that
+ignore the budget were better by about 0.12. With this variant coordination was
+worth 0.3--2.3\% of $J_L$, inside the registered $\pm0.01$ margin on five of six
+substrates. Across LEVEL and LEVEL2 no per-layer stack without a budget gate
+lost to the joint controller, in any of seven registered tests.
+
+\section{Why coordination buys little}
+\label{sec:level-width}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig23_width_mechanism}
+\caption{Coordination between one tenant's knobs grows with how far one
+interval may move, and only where the layers share capacity (48 AI-carrying
+design points $\times$ 5 replications per plant). Left: the gain $G$ of joint
+over decoupled search, as a share of the decoupled arm's $J$, with 95\%
+bootstrap CIs, on the published rate-limited lattice ($\pm2$ replicas, one
+cache level per interval) and on a wide one ($\pm8$ replicas, any cache
+level): rate-limited $+1.3\%$ / $+0.7\%$ / $+0.9\%$, wide $+0.8\%$ / $+3.2\%$ /
+$+3.6\%$ (live-fitted / published / coupled plant). Right: the share of the
+joint search's best responses that decoupled search would have chosen
+differently, at most 1.04\% on the rate-limited lattice and at most 0.23\% at
+either width on the live-fitted plant. Wide steps raise the joint arm's own
+$J$ on every plant (WD-H5) (\evfile{FIGURE\_WIDTH.md}).}
+\label{fig:level-width}
+\end{figure}
+
+Decoupled search sees every term of a move's effect except the cross terms
+between knobs, so it recovers the joint move unless a cross term reverses a
+per-knob choice; first-order gains grow with the step and cross terms with
+its square, so small steps make reversals rare. The WIDTH campaign tested the
+two predictions this makes, on three plants (\evfile{RESULTS\_WIDTH.md};
+Figure~\ref{fig:level-width}). On the rate-limited lattice the gain was
+0.7--1.3\% of $J$ and equivalent to zero on every plant (WD-H4), and the two
+searches chose differently in at most 1.04\% of best responses. With wide
+steps the gain rose by $0.0187$ on the published plant and $0.0315$ on the
+coupled one (WD-H1, WD-H2); on the live-fitted plant, where AI work never
+loads the replicas, it did not rise (WD-H3). Wide steps also made the joint
+controller itself worse on every plant (WD-H5): coordination pays only in a
+regime this controller should avoid. Chapter~\ref{ch:programme2} turns this
+heuristic into a bound that holds decision by decision.

@@ -1,0 +1,34 @@
+\section{Conclusion}\label{p2:sec:conclusion}
+
+How much a per-knob search loses against a joint one is, decision by
+decision, bounded by a number the planner already has: the range of what is
+left of its objective after each knob's own effect is removed. On 1.39
+million logged decisions in four campaigns the bound never failed where it
+applies. At the one- and two-replica steps that rate-limited autoscalers
+take, the loss was near zero and so was the gain of joint control: tuned
+per-knob control tied joint control on 120 held-out workloads in five of six
+campaigns, and every controller, joint or not, lost more to the hindsight
+static plan than coordination could recover. The gain appeared where steps
+were wide and capacity shared, rising to a few hundredths of $J$, and, in the
+averages of a pilot too small to exclude zero, on a real cluster where two
+knobs multiply into the bill. The index ranks designed
+regimes by their gain but predicts fresh ones only modestly, less well than
+the realised one-step loss, and it cannot see gains made on decisions that
+start infeasible or explain where a published fused router's gains came from.
+
+For practitioners this suggests a test before building a joint controller:
+log the candidate boxes the existing planner scores, compute the index and
+the one-step loss with \texttt{index-probe}, and coordinate only where both
+are large. For researchers it suggests reporting, beside any joint-versus-
+decoupled comparison, the step widths, the shared capacity and the share of
+decisions outside the bound, because those set the answer.
+
+The registered tests decide what this paper may claim beyond its pilots:
+whether the index predicts the gain on regimes drawn after registration
+(H2: \pending{H2 verdict}), whether joint and per-knob search are equivalent
+in an API-backed gateway (H3: \pending{H3 verdict}) and differ in self-hosted
+pools (H4: \pending{H4 verdict}), and whether the account carries to a live
+Kubernetes system (H8: \pending{H8 verdict}). Whatever they show, the bound,
+the tool and the benchmark stand; what remains open is a run-level bound
+under conditions a real planner can be shown to meet, a validated simulator,
+and the same measurements on GPU clusters.

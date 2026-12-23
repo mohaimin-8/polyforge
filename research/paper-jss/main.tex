@@ -68,7 +68,8 @@ Multi-tenant gateways for large language models (LLMs) usually run replica
 autoscaling, semantic caching and model routing as independent controllers.
 Whether one controller of all three does better, all else held fixed, is
 rarely measured. We built such a joint controller and evaluated it in twelve
-pre-registered simulation campaigns (33,612 runs). With steps of at most two
+pre-registered simulation campaigns (33,612 runs) and two registered re-tests
+(12,312 runs). With steps of at most two
 replicas and one cache level per interval, joint search lowered the
 objective (cost, SLO violation and unfairness) by 1.6\% relative to
 decoupled search, inside the registered equivalence margin; a registered
@@ -76,16 +77,15 @@ width experiment traces this to local separability under rate-limited
 steps. Our initial 27.5--60\% gains over per-layer baselines came from
 comparator defects, and an audit then found leaks on both sides: free
 outages and a budget only the joint controller could keep, a comparator
-above the cluster caps, and an unmeasured latency assumption. A final
-campaign removed them together: it charged every refused request, gave a
-per-layer stack a gateway budget gate, and gave the joint controller its
-documented fixes. The controller beat no comparator on synthetic, held-out
-or lagged demand, lost to an ungated stack and, under actuation lag, to
-capped HPA, and won once: on real BurstGPT demand, among arms that keep the
-budget, it beat the gated stack by 2.7\%. With outages priced, coordination
-rose to 1.3--4.5\% of the objective but bought no win. Tuned, capped and
-budgeted per-layer controllers are the stronger default; we give seven
-evaluation rules that would have caught our errors.
+above the cluster caps, and an unmeasured latency assumption. The twelfth
+campaign removed them together. The controller beat no comparator on
+synthetic, held-out or lagged demand and won once, against a budget-gated
+stack on real BurstGPT demand, by 2.7\%. With outages priced, coordination
+rose to 1.3--4.5\% of the objective. The best variant found passed three of
+nineteen re-tests, and no per-layer stack without a budget gate lost to the
+joint controller at that level field. Tuned and capped per-layer controllers
+are the stronger default; where a budget is a hard constraint the evidence is
+mixed. We give seven evaluation rules that would have caught our errors.
 \end{abstract}
 
 \begin{keyword}
@@ -155,7 +155,8 @@ minus the wide lattice). PASS requires the one-sided Wilcoxon test at its
 Holm threshold within the campaign's family \emph{and} a bootstrap interval on
 the registered side of zero, so a test can fail with $p$ below its
 threshold or with an interval that excludes zero. Survives: whether a PASS
-also survives a correction across all 157 $p$-valued tests of the programme
+also survives a correction across all 181 $p$-valued tests of the programme,
+the two re-tests of Section~\ref{sec:level} included
 (Holm, family-wise; BY, Benjamini--Yekutieli false-discovery rate) or only
 its campaign's family. For LEVEL the effect is the treatment minus the
 comparator on $J_L$. 27 of the 69 tests passed.

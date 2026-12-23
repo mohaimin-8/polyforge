@@ -264,7 +264,7 @@ jobs:
       - name: Harness tests
         run: python -m pytest eval/tests -q
       - name: Programme-2 theory tests (interaction index, reference points)
-        run: python -m pytest research/theory research/control2 research/plant2 research/population research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity tools/index-probe research/registration research/test_run_queue.py research/test_offload.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q
+        run: python -m pytest research/theory research/control2 research/plant2 research/population research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity research/gpu research/paper-p2 tools/index-probe research/registration research/test_run_queue.py research/test_offload.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q
       - name: Testbed tests (WP10 to WP12, WP17; no cluster), in their own process
         # Not with the research suites above: testbed modules and research modules share names
         # (until 2026-11-20 both had an `arms`), and one session would serve both from one.

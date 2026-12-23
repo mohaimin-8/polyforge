@@ -79,7 +79,14 @@ stack, and under actuation lag to the gated stack and to capped HPA, because
 the corrected hysteresis that helps it elsewhere pays for every late replica.
 It won once: on real BurstGPT demand, among arms that keep the budget, it beat
 the budget-gated stack by 2.7\%. With outages priced, coordination rose to
-1.3--4.5\% of the objective, and still bought no win.
+1.3--4.5\% of the objective, and still bought no win. Two registered re-tests
+followed. Restoring the published hysteresis repaired the loss under lag
+against the gated stack but not against capped HPA; and that best variant,
+tested against every comparator in nineteen tests, passed three: it beat the
+budget-gated stack on synthetic demand and, under a measured GPU price ladder,
+a cost-aware gated stack and capped HPA. It lost on held-out demand, its
+smaller edge on the BurstGPT windows failed its test, and in neither campaign
+did a per-layer stack without a budget gate lose to the joint controller.
 
 These are negative results about a controller we designed, and we report
 them as the contribution, together with the mechanism that explains them
@@ -92,11 +99,12 @@ paper makes six contributions:
   settings joint search changes the objective by between $-1.4\%$ and
   $+1.6\%$ relative to decoupled search, inside the equivalence margin; with
   outages priced it gains 1.3--4.5\%, directional everywhere.
-\item \textbf{A final test at a level field}
+\item \textbf{A test at a level field, and two re-tests}
   (Section~\ref{sec:level}, Table~\ref{tab:level}): with every audited
   leak removed on both sides, the joint controller beats no comparator on
   synthetic, held-out or lagged demand, and beats a budget-gated stack only
-  on real BurstGPT demand.
+  on real BurstGPT demand; its best variant passes three of nineteen
+  registered re-tests, none against a per-layer stack without a budget gate.
 \item \textbf{A mechanism confirmed under pre-registration}
   (Section~\ref{sec:width}, Fig.~\ref{fig:width}): coordination grows with
   how far one interval may move a tenant, and only where the layers share

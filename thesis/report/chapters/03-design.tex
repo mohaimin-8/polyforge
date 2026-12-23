@@ -4,7 +4,7 @@
 \polyforge{} is an adaptive control plane for multi-tenant clusters serving
 hybrid workloads. This chapter walks the control loop end to end
 (Figure~\ref{fig:architecture}), then presents the \jcac{} formulation and
-the two construction-level guarantees the deployed solver carries.
+the two construction-level guarantees its solver carries.
 
 \section{The control loop, end to end}
 \label{sec:design-loop}
@@ -128,37 +128,49 @@ online-seasonal variant exists for demand with a detected period. The
 evaluation shows the right reading is \emph{per-stream}: no fixed method
 dominates across three real traces; the winner tracks measured periodicity.
 
-The solver is not a MIP: it runs two fixed Gauss--Seidel sweeps over
-tenants, each block update exactly minimizing $J$ over the $\le 60$
-candidates of one tenant with the others held fixed (ADR 0014 records why
-enumeration beats a solver dependency at this lattice size).
+The solver is not a MIP: it sweeps the tenants in turn, each block update
+exactly minimizing $J$ over the $\le 60$ candidates of one tenant with the
+others held fixed (ADR 0014 records why enumeration beats a solver dependency
+at this lattice size). The published solver stops after two sweeps; the
+convergent one, used by every campaign of Chapter~\ref{ch:level}, repeats
+until a sweep changes no tenant.
 
 \section{Construction-level guarantees}
 \label{sec:design-theory}
 
-Both propositions hold \emph{by construction of the deployed solver}
+Both propositions hold \emph{by construction of the solver}
 (\evfile{research/\allowbreak jcac\_sim/\allowbreak controller.py}); neither is asymptotic or
-probabilistic. Full proofs are committed in
-\evfile{research/analysis/THEORY\_V2.md}; the statements and proof shapes
-follow.
+probabilistic. The first holds for the convergent solver only: an earlier
+version of this thesis stated it for the two-sweep one, which was wrong.
+\evfile{research/analysis/THEORY\_V2.md} has the original statements, the
+correction and the second proof in full.
 
-\begin{proposition}[Block-coordinate optimality]
+\begin{proposition}[Block-coordinate optimality of the convergent solver]
 \label{prop:bco}
-Let $x^{(0)}$ be the incumbent configuration and $x^\star$ the result of the
-solver's two fixed sweeps, each replacing
+Let each tenant's move set be anchored at the incumbent configuration, and let
+the solver sweep the tenants in a fixed order, replacing
 $x_i\leftarrow\arg\min_{x_i\in X_i(x_{-i})}J_i(x_i;x_{-i})$ over the feasible
-slice. Then $x^\star$ is a block-coordinate minimum of $J$: no single tenant
-can lower the global objective by unilaterally changing its own
-configuration.
+slice only when that strictly lowers $J$, until a full sweep changes no
+tenant. Then it terminates, and its result $x^\star$ is a block-coordinate
+minimum of $J$: no single tenant can lower the global objective by
+unilaterally changing its own configuration.
 \end{proposition}
 
-\emph{Proof shape.} Each block update is an exact minimization over a finite
-set containing the incumbent, so $J$ is non-increasing across updates.
-A tenant's best response depends on the others only through sums and the
-satisfaction multiset, and the feasible slice depends only on residual-cap
-sums, which are order-independent; a backward-propagation argument over the
-last moved tenant in sweep two shows every tenant ends at a best response to
-the final configuration. $\square$
+\emph{Proof.} Every accepted update strictly lowers $J$ and the set of
+configurations is finite, so only finitely many updates are accepted. The
+last sweep changed nothing, so in it every tenant was compared with its whole
+feasible slice against the final configuration of all the others, and none had
+a strictly better choice. $\square$
+
+\textbf{Correction.} The thesis first stated this for the published solver,
+which stops after two sweeps. That is false: a tenant visited before the last
+one to move in the second sweep has best-responded to that tenant's \emph{old}
+configuration. Measured on the published solver, 23 of 1{,}830 control cycles
+left some tenant a strictly better move (audit of 2026-09-26,
+\evfile{eval/tests/test\_solver\_convergence.py}). On instances of two and three
+tenants, small enough for an exhaustive joint optimum, the anchored two-sweep
+solver matched it in all 120 (\evfile{COORD\_GAP\_ANCHORED.md}); what the error
+cost was the guarantee, not a measured loss there.
 
 \textbf{Scope.} A block-coordinate minimum is \emph{not} guaranteed to be
 the global minimizer: the Jain coupling is non-separable, and a simultaneous

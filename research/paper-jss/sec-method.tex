@@ -231,7 +231,11 @@ the cluster caps and an over-punitive never-shed fallback, which flattered
 the comparators; an unmeasured agent latency row; and a switching penalty
 that ratchets \jcac{}'s replicas upward. The twelfth campaign, LEVEL, removes
 them together, with every change opt-in so that published arms replay
-bit-identically.
+bit-identically. Two registered campaigns followed it: LEVEL\_LAG restores the
+published switching penalty (the ratchet) to the corrected controller and
+re-runs the lag and instant-actuation matrices; LEVEL2 re-tests that variant
+against every level comparator, adding a measured GPU price ladder, in one
+Holm family of nineteen.
 
 \emph{Objective.} $J_L$ is $J$ plus an outage price: every refused AI
 request is charged the small tier's price,
@@ -293,14 +297,17 @@ HELDOUT ran on design points that no earlier analysis had seen. Two earlier
 campaigns cited in Section~\ref{sec:chain} (EVICTION\_PARITY and
 ORDER\_PERMUTATION) were committed after their first runs and are disclosed
 as such. The 69 $p$-valued tests of the twelve campaigns are listed with
-their verdicts in~\ref{app:tests}; the programme-wide ledger of all 63
-protocols counts 157 such tests, of which 82 passed and 64 survive a
+their verdicts in~\ref{app:tests}. The two re-tests that followed LEVEL
+(LEVEL\_LAG, 2{,}400 runs, four of five tests passed; LEVEL2, 9{,}912 runs,
+three of nineteen) are reported in Section~\ref{sec:level} and are not in
+Table~\ref{tab:campaigns}. The programme-wide ledger of all 65 protocols,
+re-tests included, counts 181 such tests, of which 89 passed and 66 survive a
 programme-wide Holm correction, plus 88 interval- or rule-based readings
 without a $p$-value.
 
 \begin{table}[t]
 \caption{The twelve registered campaigns: seven core campaigns, four
-follow-ups and the final level-field campaign (LEVEL, five experiments). Points: design points or BurstGPT windows. PASS: $p$-valued
+follow-ups and the level-field campaign (LEVEL, five experiments). Points: design points or BurstGPT windows. PASS: $p$-valued
 tests passed, out of those registered (equivalence readings excluded).
 BM runs three new arms against registered rows; the SA re-run of the JN
 and TA runs (request counters only) is descriptive and not counted.}

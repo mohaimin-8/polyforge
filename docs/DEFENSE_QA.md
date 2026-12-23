@@ -6,7 +6,68 @@ evidence lives. Nothing here softens a result; the project's position is
 that every one of these has a better answer *stated in advance* than
 improvised at the podium.
 
+## Read this first: what changed (2026-12-23)
+
+The answers below were written between July and September 2026, before the
+comparators were corrected, and are kept as the history of the argument. The
+thesis now makes a different central claim (chapters 1, 7 and 10). **Where an
+answer below disagrees with this section, this section is right.**
+
+**The claim now.** In a gateway whose replicas, cache and model tier move in
+rate-limited steps, searching the three knobs together rather than separately
+improves the objective by at most 4.5% in every registered setting (1.6% on the
+main matrix, JN-C1), and the loss of separate search is bounded, decision by
+decision, by an interaction index (0 violations on the 1,386,936 logged
+decisions where the bound applies).
+
+### Questions to expect now
+
+- **"You changed your thesis statement. Why believe this one?"** Because the
+  first one failed our own registered tests. Every early win traced to a
+  comparator defect that favoured our controller: an eviction charge, a pinned
+  128 MB cache, tuned optima on the edges of their grids, a layered stack that
+  ignored price. Corrected one registered campaign at a time, the win went: J
+  ties fair HPA (-0.0037 [-0.0234, +0.0166], FJ-H1) and re-tuned HPA (RT-H1).
+  Every record that withdrew the old claim is still there to read.
+- **"So the result is a null?"** A null with a mechanism and an instrument.
+  WIDTH: coordination grows only where one interval can move far on a plant
+  whose layers share capacity (WD-H1, WD-H2, WD-H4). The index turns that into a
+  bound a planner can compute on its own decisions (`tools/index-probe/`).
+- **"When does joint control pay, then?"** With wide steps and shared capacity:
+  up to 8.4% of J at width 16 and twice the published coupling (exploratory,
+  `DOSE_RESPONSE_PILOT.md`). And against a *budget-gated* stack, where its
+  variants passed five registered tests (LV-T1, LL-H2, LL-H5, L2-M1, L2-G1) but
+  lost on held-out demand (LV-O1, L2-O1). No stack without a budget gate lost
+  to it in any of seven registered tests.
+- **"Your Kubernetes pilot shows 20 to 60%. Isn't that the opposite?"** Those are
+  averages over six pairs per regime, and every interval includes zero
+  (two-sided p = 0.13, 0.25, 0.06). The pilot sizes the registered main runs
+  (H8); it confirms nothing.
+- **"Is the simulator validated?"** No. With predictions committed first, it
+  missed the testbed's SLO attainment by a median 29.8% against a 25% target,
+  while ranking the cells well (rho 0.89, `VALIDATION_V2.md`). Simulated results
+  are statements about the plant.
+- **"You registered WP14 and H8 late."** Yes, and both deviation logs say so. The
+  round, the seeds and the analysis were fixed by a public commit 24 hours
+  before the randomness existed; the registry entry only comes after it.
+
+### Which answers below changed
+
+| # | what is right now |
+|---|---|
+| 1, 14, 20 | The ordinal check was a wiring check: its planner read zero demand for every tenant, so it ranks nothing (`ERRATUM_ZERO_DEMAND_PLANNER.md`). |
+| 5 | Parity at that cost holds only against the comparators as published. Against re-tuned HPA the controller trades 19.3% lower cost for 60.1% higher violation (RT-H1). |
+| 8, 15 | The GPU tier ratio is 1:1.475:1.518; the first figure measured CPU offload. "Still wins" in #15 is against the published comparators. |
+| 10 | At first, not well enough, and it was the project's largest error: see the first question above. |
+| 16 | The 27.5% lead over HPA came from the comparators' defects, not from the cache curve. |
+| 17 | Two protocols were committed after their first runs, by 37 and 4 minutes, both disclosed; five later ones were pushed only after their runs. |
+| 21 | It has run since, on one rented GPU host: the published controller lost to its own tier-only ablation (WL-H1), and a corrected one beat the three valid arms, in-sample, with two replications. |
+| 22, 29 | Besides the cost percentage, the composite-J wins are withdrawn too. |
+| 25 | Proposition 1 is false for the two-sweep solver (23 of 1,830 cycles left a tenant a better move) and holds for the convergent one (`THEORY_V2.md`, correction). |
+
 ## 1. "Your headline numbers come from your own simulator."
+
+*Superseded in part: see "Read this first" at the top.*
 
 True, and framed that way everywhere ("decision quality under the stated
 system model"). Three things bound the gap:
@@ -67,13 +128,16 @@ appear once, as the prereg gate outcome, and are never headlined below
 
 ## 5. "Your SLO story moved the goalposts."
 
+*Superseded in part: see "Read this first" at the top.*
+
 The ledger says otherwise, and the ledger is the answer: six
 pre-registrations, all committed and pushed before their runs, two
 confirmatory SLO failures published as failures (v2 H1, v3 H1′), one
 mechanism confirmation (H2′), and a stopping rule that forbids a third
 attempt inside this thesis (`RESULTS_MASTER.md` consolidates it). The
-final SLO claim — violation parity with tuned reactive scalers at
-−43…−48% cost — is what survived, not what was hoped for. Goalpost-moving
+final SLO claim of that time (superseded, see the top) — violation parity
+with tuned reactive scalers at −43…−48% cost — is what survived, not what was
+hoped for. Goalpost-moving
 is invisible when it happens in private; this project's whole point is
 that it happened in public, in the git history.
 
@@ -116,12 +180,14 @@ truthfully there.
 
 ## 8. "Your cost model mixes two economies."
 
+*Superseded in part: see "Read this first" at the top.*
+
 It does, deliberately, and they are separable in the model: replica-hours
 are priced as infrastructure ($0.048/replica-hr, and the live arm meters
 real replica-seconds), while model-tier calls are priced at market API
 ratios (1:10:100). A self-hosting operator should read the tier ratios as
-relative GPU-time costs (the tier bench measured 1:1.5:16.6 latency ratios
-on real hardware — same ordering, compressed scale, disclosed in
+relative GPU-time costs (1:1.475:1.518 on two T4s; the first figure,
+1:1.5:16.6, is superseded, because the largest model had spilled to the CPU:
 `TIER_BENCH.md`). Spot pricing, MIG partitioning, and fractional GPUs are
 cost levers below the model's altitude and are named as out of scope.
 Reconfiguration friction is not ignored: the realism ablation bills
@@ -145,6 +211,8 @@ llm-d/AIBrix/Dynamo optimizes cost-vs-SLO-vs-fairness jointly across a
 tenant portfolio.
 
 ## 10. "Were the baselines actually tuned, or strawmen?"
+
+*Superseded in part: see "Read this first" at the top.*
 
 Grid-searched on the paper's own composite objective, per baseline, with
 the sweeps committed (`eval/baselines/TUNING.md`, grids in
@@ -245,6 +313,8 @@ the advantage is not an 8-tenant artifact — and portfolio fairness holds
 
 ## 14. "Your live ordinal check disagreed with the simulator."
 
+*Superseded in part: see "Read this first" at the top.*
+
 It did, and it is published as measured (`PHASE7_ORDINAL.md`, protocol
 frozen at f0157cd before any live number existed): the J winner flips in
 both cells. The content of the disagreement matters: live, the two arms
@@ -265,12 +335,14 @@ cache and tier levers.
 
 ## 15. "You never tested cost sensitivity to the tier-price ratios."
 
+*Superseded in part: see "Read this first" at the top.*
+
 Now measured, and it holds. The matrix prices tiers at API ratios
 (1:10:100) while the GPU bench measures a far flatter ratio (same
 ordering, compressed scale, disclosed).
 
 **Correction, session 44 — the flattening is larger than first reported.**
-The figure previously quoted here, **1:1.516:16.64**, came from a run whose
+The figure previously quoted here, **1:1.516:16.64** (superseded), came from a run whose
 `large` row was CPU-offloaded: a 16 GB card could not hold the 7B, so that
 row measured the offload, not the tier. Re-measured on `GPU T4 x2` with
 **zero modules offloaded to cpu/disk**, the ratio is **1:1.475:1.518**
@@ -299,6 +371,8 @@ wins cost — adaptation the fixed-decision reading cannot show. `SENSITIVITY_J.
 
 ## 16. "Your 'calibration errs against us' line is only half true."
 
+*Superseded in part: see "Read this first" at the top.*
+
 The congestion fit (a=0.86) errs against PolyForge's lean postures; the
 assumed cache curve erred *for* the in-matrix cache benefit (measured h(K):
 hmax 0.285 vs the assumed 0.85 — `SEMANTIC_CACHE.md`). Both directions are
@@ -316,6 +390,8 @@ primarily the cache curve — the J margin against HPA narrows (−27.5% →
 gap this question named is measured shut.
 
 ## 17. "Pre-registration without a registry is self-refereed."
+
+*Superseded in part: see "Read this first" at the top.*
 
 The anchor is GitHub push-event forensics: every protocol was committed and
 pushed before its first run, and amendments were declared pre-run in the
@@ -401,6 +477,8 @@ rather than the question deflected.*
 
 ## 20. "Your one live experiment disagreed with the simulator — so why trust any simulated number?"
 
+*Superseded in part: see "Read this first" at the top.*
+
 This is the deepest question in the defense, and "we scoped it out" is not the
 answer. The disagreement is real, pre-registered, and published
 (`PHASE7_ORDINAL.md`, protocol frozen at f0157cd before any live number
@@ -437,6 +515,8 @@ remaining experiment).
 
 ## 21. "The joint 3-knob controller — your central novelty — has never run live with all three knobs. Isn't the contribution unproven?"
 
+*Superseded in part: see "Read this first" at the top.*
+
 Correct on the fact, and it is the honest number-one open item; the answer is
 to be precise about what *is* and *is not* established, and to name the exact
 experiment that would close it.
@@ -467,6 +547,8 @@ primary remaining experiment and state exactly what result would falsify the
 claim.
 
 ## 22. "−70% is against HPA/KEDA/FIRM, which over-provision. Against a well-configured 2026 serving engine, does the win survive?"
+
+*Superseded in part: see "Read this first" at the top.*
 
 First, the premise: the −70% is **withdrawn** as a like-for-like cost claim
 (#29) — what survives is the feasibility result, that the per-tenant budget
@@ -597,6 +679,8 @@ p95 is still the finest latency statistic) remain, and the limitations
 list them.
 
 ## 25. "Is your solver actually 'exact'? And did your controller even obey its own actuation clamps?"
+
+*Superseded in part: see "Read this first" at the top.*
 
 The first question was measured, and measuring it caught the second — the
 most instructive sequence in the project.
@@ -804,6 +888,8 @@ corroboration in a single-tenant model, with the multi-tenant extension named
 as the open item.
 
 ## 29. "You withdrew your own −70% headline (see #22). What is left of the cost claim?"
+
+*Superseded in part: see "Read this first" at the top.*
 
 The withdrawal is the answer, and it was pre-committed. After the campaigns
 closed, an audit of the baseline implementations (the V-series, sessions

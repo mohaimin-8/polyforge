@@ -9,8 +9,8 @@ coordination itself (RQ2, Section~\ref{sec:coordination}), and then ask
 what the corrected complete-policy comparison rests on: cluster size,
 shedding, budgets, lag and the demand it was tuned for
 (Sections~\ref{sec:remains}--\ref{sec:generalise}). Section~\ref{sec:level}
-reports the final campaign, which removed every audited leak on both sides at
-once; Section~\ref{sec:width} gives the mechanism, and Section~\ref{sec:live}
+reports the campaign that removed every audited leak on both sides at once,
+and its two re-tests; Section~\ref{sec:width} gives the mechanism, and Section~\ref{sec:live}
 what ran on a real cluster. Throughout, $\Delta J$ is \jcac{} minus the comparator, so negative
 values favour \jcac{}; tags such as JN-C1 name the registered test.
 
@@ -366,11 +366,11 @@ uncapped cheapest-tier stack by $0.0268$ (RV-L3). None of the joint controller's
 advantages over a tuned, cheapest-model per-layer stack holds outside the
 setting it was designed in.
 
-\subsection{At a level field: the final campaign}
+\subsection{At a level field: LEVEL and its two re-tests}
 \label{sec:level}
 
 \begin{table}[t]
-\caption{LEVEL, the final campaign (8{,}832 runs, all valid, fresh seeds):
+\caption{LEVEL, the level-field campaign (8{,}832 runs, all valid, fresh seeds):
 the corrected joint controller minus each comparator on $J_L$ (the objective
 with every refused request charged the small tier's price), mean paired
 difference over design points or windows and 95\% bootstrap CI (negative:
@@ -434,6 +434,28 @@ coordination; it does not make it zero. When a refused request costs money,
 the planner has more to trade between cache and tier, and the gain grows by
 about two-thirds over JOINTNESS. It still bought no win against a level
 per-layer stack.
+
+Two registered re-tests followed. LEVEL\_LAG asked whether restoring the
+published switching penalty repairs the loss under lag; four of five tests
+passed. Under lag the ratchet variant beat the corrected controller by
+$0.0650$ $[0.0455, 0.0848]$ and the gated stack by $0.0301$
+$[0.0158, 0.0453]$ in $J_L$, but not capped HPA ($-0.0119$
+$[-0.0330, +0.0106]$, LL-H3). LEVEL2 then tested that variant against every
+level comparator, nineteen tests in one Holm family on 9{,}912 runs, and three
+passed: it beat the budget-gated stack on the main matrix by $0.0183$
+$[0.0022, 0.0345]$, 4.3\% of the stack's $J_L$, and, under a measured GPU price
+ladder, the cost-aware gated stack by $0.0394$ (10.1\%) and capped HPA by
+$0.0547$. Every other test on the main matrix, with the monotone agent row and
+under lag was a tie, as was the cost-aware stack without a gate under the price
+ladder. On held-out demand all three comparators were better ($+0.0258$ to
+$+0.0456$). On the BurstGPT windows this variant kept a smaller edge over the
+gated stack than the corrected controller had ($-0.0048$
+$[-0.0080, -0.0017]$, 0.8\%) and failed its test ($p = 0.011$ against a Holm
+threshold of $0.0045$), while the arms that ignore the budget were better by
+about 0.12. With this variant coordination was worth 0.3--2.3\% of $J_L$,
+inside the $\pm0.01$ margin on five of six substrates. Across LEVEL and LEVEL2
+no per-layer stack without a budget gate lost to the joint controller, in any
+of seven registered tests.
 
 \subsection{Why coordination buys little}
 \label{sec:width}

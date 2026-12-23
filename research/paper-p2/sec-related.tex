@@ -1,0 +1,56 @@
+% Sources: the plan's verified register (Part B1, B5), each entry matched on
+% OpenAlex 2026-12-21 (references-p2.bib); thesis/report/references.bib.
+\section{Related work}\label{p2:sec:related}
+
+\emph{Joint designs for LLM serving.} Several recent systems decide two or
+more serving knobs together. RouteBalance fuses model routing with instance
+load balancing and measures large gains over the decoupled design
+\cite{routebalance2026}; TokenScale coordinates the scaling of prefill and
+decode pools and ablates the coordination \cite{tokenscale2026}; cross-model
+autoscaling rebalances replicas across models on Kubernetes
+\cite{crossmodel2026}; a unified gateway chooses model, execution site and
+KV-cache action together \cite{unifiedgateway2026}; others jointly allocate
+models, provisioning, parallelism and routing \cite{cheng2026joint,cascadia2026}.
+A vision paper from the vLLM semantic-router project states that workload,
+routing and pool decisions are not independent \cite{wrp2026}. These works
+build a joint design and compare it with a decoupled one on their system. We
+ask the prior question, how much a decoupled search can lose and on which
+systems, and give a quantity that bounds it decision by decision. Our
+negative results on slow knobs and their positive result on a fused
+per-request decision are compatible (Section~\ref{p2:sec:rb:results}).
+
+\emph{Interaction in decentralised control.} That loops interact, and that the
+interaction should be measured before a controller is decentralised, is an
+old idea: the relative gain array \cite{bristol1966rga} and the interaction
+measures that followed \cite{grosdidier1986interaction}, and the comparison
+of distributed with centralised predictive control \cite{scattolini2009dmpc}.
+Those measures are defined for continuous plants near an operating point; the
+index here is defined on the finite box a discrete planner already scores,
+and bounds the loss of one decision exactly rather than asymptotically.
+Decentralised self-adaptive systems are mapped by Quin et al.\
+\cite{quin2021decentralized}; reading the knobs as players of a potential
+game \cite{monderer1996potential} gives Theorem~2 its game-theoretic form.
+
+\emph{Decompositions of a function.} The remainder is the interaction part
+of an anchored decomposition \cite{rabitz1999hdmr}, the same split that
+variance-based sensitivity analysis \cite{sobol2001indices,saltelli2008primer}
+and functional ANOVA of hyperparameters \cite{hutter2014fanova} average over
+a distribution. We keep the worst case over the box, because a planner's
+loss is a property of the one decision it makes.
+
+\emph{Evaluating controllers.} Calibrated baselines often match learned or
+elaborate controllers once they are tuned fairly
+\cite{khilji2026incentives,zhang2026drl}, and reproducible cloud evaluation has
+stated principles \cite{papadopoulos2021reproducible,herbst2018quantifying},
+paired measurement on shared machines \cite{bulej2020duet} and reporting rules
+\cite{hoefler2015benchmarking}. Regret against an offline optimum is standard
+in the theory of online capacity scaling \cite{lin2011rightsizing}; we report
+it in an empirical evaluation. Multiverse and specification-curve analyses
+\cite{steegen2016multiverse,simonsohn2020speccurve} have recently been applied in
+software engineering \cite{cassee2026forking}; we apply one to a controller
+comparison. Pre-registration \cite{nosek2018prereg}, equivalence testing
+\cite{lakens2017equivalence}, simulation validation \cite{sargent2013validation}
+and the statistics of randomised algorithms \cite{arcuri2011stats} supply the
+method. A validated queueing model of LLM serving exists for H100s
+\cite{ramani2026queueing}; plant~2 instead measured its own constants on the
+hardware available.

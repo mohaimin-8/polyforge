@@ -3,98 +3,119 @@
 
 \section{What was established}
 
-This thesis set out to test whether per-layer local optima compose in
-multi-tenant hybrid serving, and answered with a built system and a
-pre-registered measurement campaign. The answer: they do not compose. A
-controller that plans replicas, semantic-cache budget, and model tier
-together beats every tuned per-layer baseline on the composite objective in
-every campaign that tested it --- the 1{,}800-run matrix, two real-trace
-replays, the 2026-stack concurrency arm, the tenant-scale slice, and an
-offline-trained learned controller over the same action space --- and is
-the only Pareto-undominated system in the matrix, non-dominated in 48 of
-60 cells under any weighting. Removing jointness worsens the cost term
-against the published layered comparator by $+2884\%$, and by a margin
-$86\%$ smaller once that comparator's tier defect is repaired; the smaller
-number is the composition gap made honest.
+This thesis asked whether per-layer local optima compose in multi-tenant
+hybrid serving. Its first campaigns answered no. Its adjudicated record
+answers: very nearly, at the steps the knobs actually take, and says why.
+Against fairly tuned comparators the joint controller ties HPA on the composite
+objective ($-0.0037$ [$-0.0234$, $+0.0166$], FJ-H1; $-0.0001$ re-tuned, RT-H1, a
+trade of 19\% lower cost for 60\% higher violation). In the level-playing-field
+campaign, which put every arm under the same caps and outage price and gave
+the per-layer stack a budget gate, it beat no comparator on the main matrix
+(LEVEL, one of eleven registered tests passed). Its best variant passed three
+of nineteen (LEVEL2): against the budget-gated stack on the main matrix, and
+against the cost-aware gated stack and capped HPA on the measured GPU price
+ladder. No per-layer stack without a budget gate lost to the joint controller
+in either campaign; the best variant lost to every comparator on held-out
+workloads, and on the real BurstGPT windows to both arms tested that ignore the
+budget (Chapter~\ref{ch:level}). Coordination itself is worth about 1.6\% of $J$
+under rate-limited steps, inside the registered equivalence margin (JN-C1),
+and at most 4.5\% once refused requests are priced (LEVEL); the width
+experiment shows the mechanism:
+decoupled search recovers the joint move unless one interval can move far on
+a plant whose layers share capacity (WD-H1, WD-H2, WD-H4).
 
-The cost \emph{percentage} that once headlined this thesis --- $-70\%$
-against tuned reactive scalers on replayed real demand --- is withdrawn.
-An audit after the campaigns closed found that every comparator carried an
-eviction charge and a pinned cache no \jcac{} arm paid, and that only
-\jcac{} was ever held to the per-tenant budget; re-scored under three
-pre-registered corrections, the like-for-like advantage does not survive
-its own rank tests. What survives is sharper than a percentage: the
-per-tenant budget is a promise only a controller holding the tier knob can
-keep, because capping a replica-only controller moves its tier spend by
-exactly nothing. That is the thesis's cost claim.
+The second study turned that mechanism into an instrument
+(Chapter~\ref{ch:programme2}). The loss of searching the knobs separately is
+bounded, decision by decision, by an interaction index the planner already
+computes; the bound held on all 1,386,936 logged decisions where it applies.
+The gain of joint control rose with step width and shared capacity in a
+25-regime dose--response experiment and stayed within $\pm0.004$ of zero at one-
+and two-replica steps; tuned per-knob control tied joint control in five of
+six comparator campaigns on held-out workloads; and on a real Kubernetes
+cluster, where replicas and CPU per pod multiply into the bill, joint control
+averaged 20--60\% below per-knob control in cost plus lateness, in a live pilot
+of six pairs per regime whose intervals all include zero. The
+index predicts fresh regimes' gains only modestly (blind Spearman $+0.39$),
+and two registered campaigns test the account on data drawn after their
+protocols were frozen: \pending{WP14 and H8 results}.
 
-Around that central result: an honest SLO account (parity at
-$-43\ldots{-48\%}$ cost, a confirmed forecasting mechanism, two published
-confirmatory failures, a stopping rule, and a severity reversal on one real
-trace stated beside the advantage on the other); real-data cache results
-with a quality denominator no surveyed cache paper publishes, and the
-ceiling on that quality located in response stochasticity rather than
-retrieval; fairness wins over two dedicated baselines at the stated
-altitude with the controller's own fairness term honestly nulled; a
-security frontier showing per-tenant cache partitioning dominates padding
-and jitter defenses against a demonstrated AUC-0.88 timing side channel,
-confirmed at chance over the wire; two construction-level guarantees on the
-deployed solver, a single-tenant cost-separation result and its
-multi-tenant extension computed exactly and falsified; live evidence at
-three depths, including a three-knob live plane on which the published
-controller lost to its own ablation and the corrected controller then beat
-every arm at iso-fairness; and a working Kubernetes-native implementation
-held to CI gates throughout.
+\section{What was withdrawn}
 
-The methodological result may outlast the numbers: forty-eight
-pre-registrations pushed before their runs, immutable closed campaigns,
-effect sizes over p-values, substrate separation, adjudication by new
-record rather than by edit, a published honest-nulls ledger, and a
-reproduction gate that re-derives every record, figure and caption from
-the committed data --- demonstrated in a systems evaluation at thesis
-scale, in public git history.
+The cost percentages that once headlined this thesis, $-70\%$ against tuned
+reactive scalers on replayed BurstGPT demand and $-42\%$ on Azure, are
+withdrawn as comparative claims: every comparator carried an eviction charge
+and a pinned cache that no \jcac{} arm paid (Section~\ref{sec:eval-adjudication}).
+So are the readings that the composite objective is won ``in every
+campaign'' and that \polyforge{} is ``the only Pareto-undominated system''.
+The 53--60\% win over the registered layered stack measured that stack's
+price-blind tier rule; pinned to the cheapest model the stack ties (JN-B1).
+The cost advantage that remains lives in shedding: forbidden to shed, the
+controller costs 19\% more (JOINTNESS). The citable
+cost claim is feasibility: a replica-only reactive controller cannot keep a
+per-tenant budget under AI load, and a controller that holds the tier knob
+can; a per-layer stack with a budget-aware gateway keeps it too
+(Chapter~\ref{ch:level}). Each withdrawn claim stays on the record beside
+the campaign that withdrew it.
+
+\section{What else stands}
+
+Real-data cache results with a quality denominator: a 29.6\% adaptive hit
+rate at cosine 0.85 on LMSYS-Chat-1M prompts, with measured hit precision
+and its ceiling located in response stochasticity rather than retrieval.
+Fairness at the control-plane altitude against FIRM- and VTC-style
+baselines, with the caveat that its cost figure was taken against
+comparators that carried the withdrawn eviction charge. A measured defence
+frontier for a shared semantic cache, in which per-tenant partitioning
+dominates padding and jitter against a timing side channel at AUC 0.88; the
+channel itself is prior art, and the wire execution ran over loopback on one
+host. Two construction-level results: block-coordinate optimality of the
+convergent solver, first claimed for its two-sweep predecessor and corrected
+(Section~\ref{sec:design-theory}), and a bounded self-calibration scale. Live
+evidence at three depths: a 24-hour soak that served 25.8 million requests
+with none dropped and failed two of its four criteria; a three-knob live
+plane on which the published controller lost to its own tier-only ablation
+(WL-H1) and a corrected, calibrated controller then beat three valid arms on
+one host, two replications, in-sample. And a working Kubernetes-native
+implementation held to its CI gates throughout.
+
+The methodological result may outlast the numbers: protocols committed before
+their runs, with two exceptions disclosed, immutable closed campaigns, effect sizes over $p$-values,
+substrate separation, adjudication by new record rather than by edit, a
+published ledger of nulls, seeds drawn from a public beacon after a
+protocol is frozen, and a reproduction gate that re-derives every record,
+figure and caption from the committed data. That discipline is what
+withdrew the thesis's own first headline.
 
 \section{Future work}
 
 \begin{itemize}
-  \item \textbf{A damper for the corrected controller.} The three-knob
-        live plane (Section~\ref{sec:eval-live-plane}) is done: the
-        corrected controller wins at iso-fairness but oscillates its
-        replica count in a slow swing, and the obvious damper --- a dwell
-        on reversals --- failed its pre-registered test. The next damper
-        must act on the plant-estimate feedback (asymmetric fast-up /
-        slow-down learning of the tier-latency offset), and it is a new
-        controller design with a new pre-registration, not a knob.
-  \item \textbf{The cost claim on an engine-optimized stack.} The
-        feasibility result --- only a tier-holding controller meets the
-        per-tenant budget --- was established against orchestration-layer
-        reactive baselines. Whether, and how much of, the advantage
-        survives on top of a serving engine that already batches,
-        disaggregates and manages its KV cache is untested.
-  \item \textbf{Token-level demand signals.} Swap the request-rate
-        \texttt{DemandSource} for TTFT/queue-depth/KV-pressure signals from
-        an llm-d-class engine, keeping the planner unchanged --- the
-        designed migration path onto the 2026 substrate
-        (Section~\ref{sec:bg-substrate}).
-  \item \textbf{p99 live restatement.} The live path measures wall-time
-        latency; extending the ordinal protocol to p99 removes the
-        simulator's p95 scope limit.
-  \item \textbf{Planner scaling past 128 tenants.} Planning cells,
-        incremental fairness partial sums, and a faster inner loop are the
-        named levers against the measured 1.45 growth exponent.
-  \item \textbf{Adopting the empirical cache curve.} Feeding the measured
-        $h(K)$ fit into the model constants is a new pre-registered
-        experiment by the project's own rules --- deliberately left for one.
-  \item \textbf{Prefix/KV-cache layers and token-level fairness.} Both sit
-        below \polyforge{}'s altitude and compose with it; a joint
-        portfolio-plus-engine study is the natural next thesis.
+  \item \textbf{Score the registered campaigns.} WP14 (H1--H4 in
+        simulation) and H8 (the Kubernetes pair, about 488 testbed hours)
+        are frozen with their seeds named; they run once and are reported as
+        scored, whatever they show.
+  \item \textbf{A run-level bound.} The natural bound over a whole run is
+        false; a draft that holds needs the interaction to stay below growth
+        times tracking slack, a condition not yet measured on any planner.
+  \item \textbf{A validated simulator.} The simulator missed the testbed's
+        SLO attainment by 29.8\% against a 25\% target; capacity that grows
+        sub-linearly with pods and two tiers sharing one host explain most of
+        the miss.
+  \item \textbf{GPU clusters.} Every live comparison here ran on one host;
+        the same measurements on a GPU cluster, beside the CPU results and
+        never pooled with them, are the next external check.
+  \item \textbf{A damper for the corrected controller.} Its replica count
+        oscillates in a slow swing, and the obvious damper failed its
+        registered test; the next one must act on the plant-estimate
+        feedback, as a new design with a new registration.
+  \item \textbf{Token-level demand signals and engine-level knobs.} Swap the
+        request-rate demand source for queue-depth and KV-pressure signals
+        from an llm-d-class engine; prefix and KV-cache layers sit below
+        \polyforge{}'s altitude and compose with it.
 \end{itemize}
 
 \section{Closing remark}
 
 The strongest sentence this project can write is not a percentage. It is
-that every percentage in it can be traced --- to a protocol committed before
-the run, a script that regenerates it, and a git history that would have
-exposed any other way of obtaining it. That standard is portable to any
-systems evaluation, and it is the practice this thesis most hopes to see
-reused.
+that every percentage in it can be traced --- to a protocol, a script that
+regenerates it, and a git history that shows which came first. The thesis's first headline did not
+survive that standard; the standard is why a reader can trust what did.

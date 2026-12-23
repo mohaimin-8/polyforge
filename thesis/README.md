@@ -6,13 +6,23 @@ Appendix A and `RESULTS_MASTER.md`).
 
 | Artifact | Source | Build | Output |
 |---|---|---|---|
-| Thesis report (~43 pp.) | `report/main.tex` + `report/chapters/` | `report/build.ps1` (or `latexmk -pdf main.tex`) | `report/main.pdf` |
-| Defense slides (16 frames) | `slides/slides.tex` | `slides/build.ps1` | `slides/slides.pdf` |
+| Thesis report (~90 pp.) | `report/main.tex` + `report/chapters/` | `report/build.ps1` (or `latexmk -pdf main.tex`) | `report/main.pdf` |
+| Defense slides (18 frames) | `slides/slides.tex` | `slides/build.ps1` | `slides/slides.pdf` |
 
 Both need a TeX distribution (built with MiKTeX 25.12 on Windows; any
 TeX Live works). Figures are included directly from
 `eval/results/figures/*.pdf` — do not move that directory relative to
 `thesis/`.
+
+## Status (2026-12-23)
+
+The thesis statement changed: its first form (local optima do not compose; the
+joint controller dominates tuned per-layer baselines) is withdrawn by later
+registered campaigns, and chapter 1 says so. Chapter 7 reports those campaigns
+(2026-09-26 to 2026-11-10); chapter 9 is programme 2, included from the section
+files of `research/paper-p2/`, so an edit there changes both documents. Red
+`[pending: ...]` marks are results that do not exist yet. The abstract
+(`report/main.tex`) is now inside the drift check.
 
 ## Status (2026-09-16)
 
