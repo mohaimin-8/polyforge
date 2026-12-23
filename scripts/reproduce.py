@@ -152,6 +152,10 @@ CAMPAIGN_RECORDS = [
     ("analysis_shed_accounting.py", [], "RESULTS_SHED_ACCOUNTING.md"),
     # EXPLORATORY (2026-11-09): the same counts pooled over requests.
     ("analysis_shed_pooled.py", [], "SHED_POOLED.md"),
+    # EXPLORATORY (2026-12-24): the re-runs the journal manuscript quotes, from
+    # metrics_exploratory_reruns.csv.gz (exploratory_reruns.py) and the
+    # registered exports.
+    ("analysis_exploratory_reruns.py", [], "EXPLORATORY_RERUNS.md"),
     # PREREG_LEVEL (2026-11-09): the joint controller against comparators with
     # every audited leak removed, five experiments, from
     # metrics_matrix_level{,_mono,_lag,_heldout,_trace}.csv.gz.
