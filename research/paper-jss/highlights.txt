@@ -3,6 +3,6 @@ upload as a separate file named "Highlights")
 
 - Joint search beat decoupled search by at most 4.5% of the objective
 - Rate-limited steps make replica, cache and model-tier control locally separable
-- With every audited leak removed, it beat no per-layer stack on synthetic demand
-- Its one registered win: keeping budgets on real BurstGPT demand, by 2.7%
+- With every audited leak removed, no ungated per-layer stack lost to it
+- Registered level-field wins: 1 of 11 tests, then 3 of 19 for its best variant
 - Initial 27.5-60% gains were comparator defects; seven evaluation rules follow
