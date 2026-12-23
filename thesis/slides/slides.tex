@@ -14,9 +14,9 @@
 
 \newcommand{\dz}{d_z}
 
-\title{PolyForge: Joint Cross-Layer Control of Replicas,\\
+\title[PolyForge]{PolyForge: Joint Cross-Layer Control of Replicas,\\
 Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
-\author{Md.\ Mohaiminul Islam \\ {\small Supervisor: Farzana Akter, Assistant Professor, ETE, RUET}}
+\author[Md.\ Mohaiminul Islam]{Md.\ Mohaiminul Islam \\ {\small Supervisor: Farzana Akter, Assistant Professor, ETE, RUET}}
 \date{September 2026}
 
 \begin{document}
@@ -40,16 +40,21 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 
 \begin{frame}{Thesis statement}
   \begin{quote}
-    Per-layer local optima do \alert{not} compose. A controller that plans
-    replicas, cache budget, and model tier \alert{together} --- one
-    receding-horizon optimization against
-    $J = \text{cost} + 2\cdot\text{violation} + 0.5\,(1-\text{Jain})$ ---
-    dominates tuned per-layer baselines.
+    Under the rate-limited steps production autoscalers take, per-layer
+    local optima \alert{very nearly} compose: planning replicas, cache budget
+    and model tier \alert{together} improved the objective by at most 4.5\%
+    over planning them separately, and at a level field no ungated per-layer
+    stack lost to the joint controller. The loss of per-knob control is
+    bounded by a measurable \alert{interaction index}; it grows where steps
+    are wide and the layers share capacity.
   \end{quote}
   \vfill
-  Tested under \textbf{48 pre-registered protocols} (pushed before runs),
-  \textbf{tuned} baselines, paired seeds, effect sizes with bootstrap CIs
-  --- and \textbf{published nulls}.
+  \small The statement this thesis began with --- local optima do not
+  compose, and the joint controller dominates tuned per-layer baselines ---
+  is \textbf{withdrawn}: correcting the comparators, one registered campaign
+  at a time, removed the advantage. Pre-registered protocols (pushed before
+  runs), tuned baselines, paired seeds, bootstrap CIs, \textbf{published
+  nulls}.
 \end{frame}
 
 \begin{frame}{PolyForge in one loop}
@@ -71,8 +76,9 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 
 \begin{frame}{Methodology: the part built to be attacked}
   \begin{itemize}
-    \item 48 pre-registrations committed \textbf{and pushed before any run};
-          closed campaigns immutable; stopping rules enforced.
+    \item 65 protocols, committed \textbf{before} their runs (two
+          exceptions, disclosed); closed campaigns immutable; stopping rules
+          enforced.
     \item Baselines (HPA, KEDA, FIRM, GPTCache-LRU, static, VTC-replica,
           iso-cost) \textbf{grid-tuned on our own objective}.
     \item Paired seeds; citable unit $=$ $\dz$ with 95\% bootstrap CI;
@@ -83,16 +89,48 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Headline matrix: 1{,}800 runs, 500 ablations}
+\begin{frame}{Headline matrix, as first published --- withdrawn}
   \centering
-  \includegraphics[height=0.62\textheight]{fig03_pareto_cost_violation.pdf}
+  \includegraphics[height=0.55\textheight]{fig03_pareto_cost_violation.pdf}
 
-  \small Wins composite $J$ vs.\ every tuned baseline
-  ($|\dz|$ 0.66--1.44); only Pareto-undominated system --- non-dominated in
-  48/60 cells under \emph{any} weighting.
-  Ablations: $-$jointness $= +2884\%$ cost vs.\ the published layered
-  comparator; $86\%$ smaller once its tier defect is repaired (LF-H1) ---
-  the smaller number is the claim.
+  \small As published (withdrawn after the audit): composite-$J$ wins vs.\
+  every tuned baseline ($|\dz|$ 0.66--1.44). The comparators carried an
+  eviction charge, a pinned cache and edge-of-grid tuning that JCAC did not;
+  KEDA and static also sit on the cost--violation front.
+  Ablations: $-$jointness $= +2884\%$ cost (withdrawn: it measured
+  the layered comparator's tier-rule defect, JN-B1).
+\end{frame}
+
+\begin{frame}{After the audit: the level playing field}
+  \begin{itemize}
+    \item Fair comparators, fresh seeds: JCAC \alert{ties} HPA
+          ($-0.0037$ [$-0.023$, $+0.017$], FJ-H1); re-tuned HPA ties too,
+          at $-19\%$ cost and $+60\%$ violation (RT-H1).
+    \item The $53$--$60\%$ win over the layered stack was its price-blind
+          tier rule: pinned to the cheapest model it ties (JN-B1).
+    \item Coordination $=$ $1.6\%$ of $J$, inside the equivalence margin
+          (JN-C1); the savings come from \alert{shedding}.
+    \item LEVEL (every leak removed): beats \alert{no} comparator on the
+          main matrix, 1 of 11 tests; best variant 3 of 19 (LEVEL2), and
+          no stack without a budget gate ever lost to it.
+    \item WIDTH: coordination grows only with wide steps where AI work
+          loads the replicas --- and wide steps make JCAC worse (WD-H5).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{When does joint control pay? (second study)}
+  \centering
+  \includegraphics[height=0.45\textheight]{../../research/paper-p2/figures/dose_response.pdf}
+
+  \small\raggedright
+  Interaction index $=$ range of a decision's remainder after per-knob
+  effects: it \textbf{bounds} the one-step loss of per-knob search --- held
+  on all 1{,}386{,}936 logged decisions where it applies. Gain $\approx 0$ at
+  1--2 replica steps; grows with width and shared capacity. Per-knob ties
+  joint in 5 of 6 tuned campaigns; Kubernetes pilot: joint averaged $-20$
+  to $-60\%$ vs.\ per-knob, 6 pairs per regime, every CI includes 0. Index
+  predicts fresh regimes only modestly (blind $\rho = +0.39$). Registered with beacon seeds:
+  \alert{WP14, H8 pending}.
 \end{frame}
 
 \begin{frame}{Joint control, visible in one trace}
@@ -130,7 +168,8 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 \begin{frame}{The SLO story, told honestly}
   \begin{itemize}
     \item v2 H1: beat tuned HPA/KEDA on violation? \alert{FAIL} --- parity,
-          at $-43\ldots{-48\%}$ cost.
+          at $-43\ldots{-48\%}$ cost against the baselines as published;
+          against re-tuned HPA, $-19\%$ cost for $+60\%$ violation (RT-H1).
     \item v3 H1$'$ (overload cells): \alert{FAIL} --- reactive scalers buy
           attainment at \textbf{3.2--3.4$\times$ spend}; only PolyForge
           honors the capacity cap.
@@ -173,8 +212,9 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
       \small\textbf{Fairness (control-plane altitude)}
       \begin{itemize}\small
         \item vs.\ FIRM: Jain 0.9689 / 0.9294 ($\dz{=}1.0$).
-        \item vs.\ tuned VTC-replica: wins $J$ ($\dz{=}{-1.12}$) \emph{and
-              Jain itself} (0.9705 / 0.9599) at $-35\%$ cost.
+        \item vs.\ tuned VTC-replica: higher \emph{Jain itself} (0.9705 /
+              0.9599); its $J$ and cost margins are as published (eviction
+              charge).
         \item Own $\gamma$-term: \alert{published null}.
       \end{itemize}
     \end{column}
@@ -185,7 +225,7 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
               alone.
         \item Per-tenant partitioning $\to$ chance (0.50) at 24\% latency
               cost, 76\% hits kept --- dominates padding \& TTL jitter.
-              \alert{Confirmed over the wire} (real gateway, AUC 0.502).
+              \alert{Confirmed} on the real gateway over loopback (AUC 0.502).
       \end{itemize}
     \end{column}
   \end{columns}
@@ -196,9 +236,10 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 
 \begin{frame}{Theory, at the code's altitude}
   \begin{itemize}
-    \item \textbf{Prop.\ 1}: the two-sweep solver returns a
+    \item \textbf{Prop.\ 1}: the \emph{convergent} solver returns a
           block-coordinate minimum of $J$ --- no tenant improves
-          unilaterally. (Not claimed: global optimality; Jain coupling is
+          unilaterally. \alert{Corrected}: false for the first, two-sweep
+          solver (23 of 1{,}830 cycles). (Not claimed: global optimality; Jain coupling is
           non-separable.)
     \item \textbf{Prop.\ 2}: self-calibration scale is confined to
           $[0.5,1]$, only ever conservative, and returns to full trust in
@@ -211,18 +252,19 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 \begin{frame}{Validity: what bounds the simulator gap}
   \begin{itemize}
     \item \textbf{Calibration errs against us}: congestion fit $a{=}0.86$
-          vs.\ assumed 1.0; GPU tier bench confirms ordering (1:1.5:16.6).
-    \item \textbf{Real data carries the claims}: BurstGPT $+$ Azure demand,
-          LMSYS prompts.
-    \item \textbf{Live, replica-only}: ordinal check recorded a
-          \alert{DISAGREE} (live parity; cache/tier inert by construction);
+          vs.\ assumed 1.0; GPU tier bench confirms ordering (1:1.475:1.518).
+    \item \textbf{Not validated live}: predictions for 20 testbed cells
+          missed SLO attainment by 29.8\% (target 25\%), rank correlation 0.89.
+    \item \textbf{Live, replica-only}: the ordinal check is a wiring
+          check, no longer read as a ranking (its planner read zero demand);
           a valid 24\,h soak (25.8M requests, 0 dropped, SK-H4 PASS;
           SK-H1/H3 \alert{FAIL}); load spreads across nodes (MN-H1 PASS); a
           real trace live matches the sim's cost ordering (TL-H1 PASS).
     \item \textbf{Live, three knobs, rented L40S host}: the published
           controller \alert{lost to its own tier-only ablation} (B1, WL-H1
-          FAIL); the corrected controller beats all four arms at
-          iso-fairness (B1$'$, WL-H1$'$ PASS, CIs $<0$); the fitted
+          FAIL); the corrected controller beats the three valid arms at
+          iso-fairness (B1$'$, WL-H1$'$ PASS; replica-only arm void; one host,
+          two reps, in-sample); the fitted
           simulator matches live in 3/4 cells (WL-H3$'$ PASS); the dwell
           damper \alert{fails} (B1$''$, WL-H6/H7 FAIL).
   \end{itemize}
@@ -233,47 +275,50 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 \end{frame}
 
 \begin{frame}{Contributions}
-  \begin{enumerate}
-    \item First joint replicas$+$cache$+$tier controller with per-tenant
-          dollar accounting.
-    \item The composition gap, measured and adjudicated: jointness wins
-          $J$ in every campaign, incl.\ vs.\ a learned (RL) controller; the
-          cost \emph{percentage} vs.\ tuned scalers is withdrawn --- what
-          stands is that only a tier-holding controller can keep a
-          per-tenant budget.
-    \item Honest SLO account: parity at $-43\ldots{-48\%}$ cost; mechanism
-          confirmed; two failures published; severity reverses on BurstGPT,
-          stated beside the Azure advantage.
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{1pt}
+    \item A joint replicas$+$cache$+$tier controller with per-tenant
+          dollar accounting, built and deployed.
+    \item An adjudicated comparison: the first headlines (composite-$J$
+          wins, $-70\%$ cost) are withdrawn; against fair, equally
+          constrained comparators JCAC ties HPA; a replica-only controller
+          cannot keep a per-tenant budget, a tier-holding one can.
+    \item The mechanism of the null (WIDTH) and an interaction index that
+          bounds the loss of per-knob control, with two registered campaigns.
+    \item Honest SLO account: a cost-for-violation trade vs.\ re-tuned HPA;
+          a win under actuation lag that a level field did not keep; two
+          failures published.
     \item Real-data cache results \emph{with a quality denominator}.
     \item Fairness wins at stated altitude; own term nulled in public.
-    \item Cache side-channel attack $+$ dominant defense frontier,
-          confirmed over the wire.
-    \item Two construction-level solver guarantees; a single-tenant cost
+    \item Dominant defense frontier for a (prior-art) cache side channel,
+          confirmed over loopback.
+    \item Two construction-level solver results (one corrected); a single-tenant cost
           separation from the plant constants; its multi-tenant extension
           computed exactly and \emph{falsified}.
     \item Live evidence at three depths, incl.\ a three-knob live plane on
-          which the published controller lost and the corrected one won.
+          which the published controller lost to its own ablation.
     \item A pre-registered, null-publishing, adjudicate-by-new-record
-          systems methodology --- 48 protocols, in git, diffable.
+          systems methodology, in git, diffable --- the reason the first
+          headline was withdrawn.
   \end{enumerate}
 \end{frame}
 
 \begin{frame}{What remains, and closing}
-  \textbf{Done since the proposal:} the live ordinal slice (DISAGREE
-  published); the 24\,h soak; multi-node and real-trace live sittings; the
-  wire attack; the V-series adjudication that withdrew the cost percentage;
-  the \textbf{three-knob live plane} B1 $\to$ B1$'$ $\to$ B1$''$ on a
-  rented GPU host; a reproduction gate that re-derives every record, figure
-  and caption.
+  \textbf{Done since the proposal:} the live wiring check (its DISAGREE no
+  longer read as a ranking); the 24\,h soak; multi-node and real-trace live
+  sittings; the wire attack; the adjudication that withdrew the cost
+  percentage; the \textbf{three-knob live plane} B1 $\to$ B1$'$ $\to$ B1$''$;
+  the level-playing-field campaigns; the second study (interaction index,
+  dose--response, Kubernetes pilot, two registered campaigns); a
+  reproduction gate that re-derives every record, figure and caption.
   \vfill
-  \textbf{Remaining:} a damper for the corrected controller that acts on
-  the plant-estimate feedback, not on move reversals --- a new design and a
-  new pre-registration; the cost claim on an engine-optimized stack; a live
-  p99 number.
+  \textbf{Remaining:} score the registered campaigns (WP14, H8); a run-level
+  bound; a validated simulator; GPU-cluster measurements.
   \vfill
   \begin{quote}
     The strongest sentence in this thesis is not a percentage --- it is
-    that every percentage traces to a protocol committed before the run.
+    that every percentage traces to a protocol, a script and a git
+    history that shows which came first.
   \end{quote}
 \end{frame}
 

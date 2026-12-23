@@ -70,6 +70,21 @@ def test_the_committed_report_is_what_a_fresh_build_produces():
      r"\title{Per-layer optima do not compose: joint replica, semantic-cache and"),
     ("per-layer optima do not compose", r"campaign. They do not compose. Returning to the contributions of"),
     ("per-layer optima do not compose", r"    Per-layer local optima do \alert{not} compose. A controller that plans"),
+    # 2026-12-23: the Discussion chapter, the design chapter and the slides as they stood.
+    ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",
+     r"final SLO claim --- parity at $-43\ldots{-48\%}$ cost --- is what survived,"),
+    ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",
+     r"violation \emph{parity} with tuned reactive scalers at 43--48\% lower cost."),
+    ("joint control strictly better than any single-knob baseline",
+     r"strictly better cost-at-fixed-fairness decision quality than any single-knob"),
+    ("joint control strictly better than any single-knob baseline",
+     r"  \item \textbf{Tier-price sensitivity: measured, and the win survives.}"),
+    ("Proposition 1 stated for the two-sweep solver",
+     r"    \item \textbf{Prop.\ 1}: the two-sweep solver returns a"),
+    ("Proposition 1 stated for the two-sweep solver",
+     r"Both propositions hold \emph{by construction of the deployed solver}".replace(r"\emph{", "").replace("}", "")),
+    ("GPU tier latency ratio 1:1.5:16.6", r"GPU-time costs --- the tier bench measured 1:1.5:16.6 latency ratios on real"),
+    ("GPU tier latency ratio 1:1.5:16.6", r"bench measured 1:1.516:16.64 (same ordering, compressed scale). The"),
 ])
 def test_each_claim_pattern_finds_the_sentence_it_exists_for(label, sample):
     mod = _mod()
@@ -84,6 +99,19 @@ def test_the_compose_pattern_ignores_the_open_question():
     pattern = next(p for lbl, p, _, _ in mod.CONTRADICTED if lbl == "per-layer optima do not compose")
     assert not re.search(pattern, "sound alone; whether their local optima compose had not been tested. We")
     assert not re.search(pattern, r"  \textbf{Question: do per-layer local optima compose?}")
+
+
+@pytest.mark.parametrize("sample", [
+    # What the chapters say now: the same subjects, none of the withdrawn claims.
+    r"\begin{proposition}[Block-coordinate optimality of the convergent solver]",
+    r"T4s (\evfile{RESULTS\_TIER\_RATIO\_V2.md}): 1:1.475:1.518 with every layer on two",
+    r"SLO & against re-tuned HPA, $-19\%$ cost at $+60\%$ violation (RT-H1); parity",
+])
+def test_the_2026_12_23_patterns_ignore_the_corrected_sentences(sample):
+    mod = _mod()
+    added = mod.CONTRADICTED[-4:]
+    assert added[0][0].startswith("SLO: parity") and added[-1][0].startswith("GPU tier")
+    assert not [label for label, pattern, _, _ in added if re.search(pattern, sample)]
 
 
 def test_no_row_still_recommends_the_layered_stack_win():

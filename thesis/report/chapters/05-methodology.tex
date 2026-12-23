@@ -8,9 +8,13 @@ happened under them --- including the hypotheses that failed.
 \section{Pre-registration}
 \label{sec:method-prereg}
 
-Every confirmatory campaign's protocol --- hypotheses, sole treatment,
-analysis script, and stopping rule --- was committed and pushed to the
-public repository \emph{before its first run}. The first seven were
+A confirmatory campaign's protocol --- hypotheses, sole treatment, analysis
+script, and stopping rule --- is committed to the public repository
+\emph{before its first run}. Two campaigns broke the rule and are disclosed by
+the timing gate: EVICTION\_PARITY and ORDER\_PERMUTATION were committed 37 and 4
+minutes after their first runs. Five later protocols (RV, TA, CS, BM and the
+request-counting re-run) were committed before their runs and pushed only
+afterwards. The first seven were
 \evfile{PREREG\_V2.md}, \evfile{PREREG\_V3.md}, \evfile{PREREG\_TRACE.md},
 \evfile{PREREG\_TRACE2.md}, \evfile{PREREG\_VTC.md}, plus the v1 gate and
 the Phase-4 acceptance frozen in the roadmap documents; forty-eight
@@ -62,8 +66,8 @@ Three substrates carry the evidence, and they are never mixed in one table:
         ($a{=}0.86$ vs.\ assumed $1.0$) means the model over-penalizes high
         utilization, i.e.\ errs \emph{against} \polyforge{}'s lean postures
         --- and its tier constants were checked against a real GPU bench
-        (measured latency ratios 1:1.5:16.6; same ordering as the priced
-        1:10:100, compressed scale, disclosed).
+        (measured latency ratios 1:1.475:1.518; same ordering as the priced
+        1:10:100, on a far flatter scale, disclosed).
   \item \textbf{Real data replayed through the simulator}: BurstGPT
         v2.0~\citep{burstgpt2024} demand (10{,}632{,}194 requests, 335
         days), Azure LLM inference 2024~\citep{azurellmtrace2024} demand
@@ -92,8 +96,10 @@ way; all $n{=}96$ confirmatory intervals exclude zero, and the $+0.07$
 violation trade carries its own CI). P-values appear once, as prereg gate
 outcomes, and are never headlined below ${\sim}10^{-6}$. A
 declared-before-run weight-sensitivity sweep perturbs the objective weights
-across 425 cells spanning all campaigns: the win direction never flips, and
-416/425 cells keep $p<0.01$ (\evfile{SENSITIVITY\_J.md}).
+across 425 cells spanning the campaigns of Chapter~\ref{ch:evaluation}: against
+the comparators as published the win direction never flips, and 416/425 cells
+keep $p<0.01$ (\evfile{SENSITIVITY\_J.md}). Against re-tuned comparators it does
+flip, at the registered weight itself (Section~\ref{sec:level-chain}).
 
 \section{Metrics}
 \label{sec:method-metrics}

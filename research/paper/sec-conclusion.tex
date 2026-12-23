@@ -1,18 +1,23 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-We set out to test whether per-layer local optima compose in multi-tenant
-hybrid serving, and answered with a built system and a pre-registered
-campaign. They do not compose. Returning to the contributions of
-Section~\ref{sec:intro} with their verdicts:
+\emph{This conclusion is superseded; every claim of its first two paragraphs
+was withdrawn by later registered campaigns (see
+\texttt{research/paper-jss}).} We set out to test whether per-layer local
+optima compose in multi-tenant hybrid serving, and answered with a built
+system and a pre-registered campaign. They do not compose (withdrawn).
+Returning to the contributions of Section~\ref{sec:intro} with their
+verdicts:
 
 \emph{Joint cross-layer control.} A controller that plans replicas,
 semantic-cache budget and model tier together beats every tuned per-layer
-baseline on the composite objective in every campaign that tested it---the
+baseline on the composite objective in every campaign that tested it
+(withdrawn: those comparators were defective)---the
 1,800-run matrix, two real-trace replays, the concurrency arm, the
 tenant-scale slice, and an offline-trained learned controller over the
 same action space---and it is the only Pareto-undominated system in the
-matrix, non-dominated in 48 of 60 cells under any weighting. The two
+matrix (withdrawn: KEDA and static share the front), non-dominated in 48 of
+60 cells under any weighting. The two
 propositions hold by construction, and the coordinate-descent gap to the
 exact joint optimum is measured at 1\% median. Removing jointness worsens
 the cost term against the published layered comparator by $+2884\%$, and by

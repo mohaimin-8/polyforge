@@ -45,6 +45,10 @@
 \newcommand{\jcac}{JCAC}
 \newcommand{\dz}{d_z}
 \newcommand{\evfile}[1]{\texttt{\small #1}}     % evidence-file pointer
+% Programme 2's shared macros (\pending, \phiobj, ...; a breakable \evfile)
+% and the folder of its figures, for chapter 9's shared section files.
+\input{../../research/paper-p2/macros}
+\newcommand{\ptwofigdir}{../../research/paper-p2/figures/}
 
 \title{\polyforge{}: Joint Cross-Layer Control of Replicas, Semantic Cache,
 and Model Tier for Multi-Tenant Hybrid Serving}
@@ -78,44 +82,48 @@ and Model Tier for Multi-Tenant Hybrid Serving}
 \noindent
 Multi-tenant platforms increasingly serve \emph{hybrid} workloads --- classic
 CRUD traffic and AI inference from the same tenants on the same
-infrastructure. The layers that govern the cost and quality of that serving
---- replica autoscaling, semantic response caching, and model-tier routing ---
-are today controlled by independent, per-layer policies. This thesis argues,
-and then measures, that per-layer local optima do not compose into a joint
-optimum: a controller that plans \emph{replicas, semantic-cache budget, and
-model tier together}, against one cost--SLO--fairness objective, dominates
-tuned per-layer baselines.
+infrastructure --- through three layers that are controlled separately:
+replica autoscaling, semantic response caching and model-tier routing. This
+thesis asks whether those per-layer local optima compose, builds a
+controller that plans \emph{replicas, semantic-cache budget and model tier
+together}, and measures it under pre-registered protocols, correcting its
+own comparisons when they proved unfair.
 
-\polyforge{} is that controller: a Kubernetes-native control plane with a
-five-class workload taxonomy, an online classifier, a receding-horizon joint
-planner (\jcac{}), and an operator that actuates plans under guardrails. The
-evaluation is fully pre-registered --- seven protocols committed and pushed
-before their first run --- with tuned baselines, paired seeds, effect sizes
-with bootstrap confidence intervals, and published nulls.
+\polyforge{} is a Kubernetes-native control plane with a workload
+classifier, a receding-horizon joint planner (\jcac{}) and an operator that
+actuates plans under guardrails. Its first campaigns put it ahead of every
+tuned baseline. An audit then found that every comparator carried an
+eviction charge, a pinned cache and edge-of-grid tuning that the joint
+controller did not, and those headlines, among them $-70\%$ cost on
+replayed BurstGPT demand, are withdrawn. Against fair, re-tuned and equally
+constrained comparators the controller ties HPA on the composite objective,
+beats no comparator on a final level-playing-field matrix (one of eleven
+registered tests passed), and its best variant passes three of nineteen, none
+of them against a per-layer stack free of a budget gate. Coordination itself is
+worth about 1.6\% of the objective under rate-limited steps, inside a
+registered equivalence margin, and at most 4.5\% once refused requests are
+priced; a width experiment shows why: it grows only where one interval
+can move far on a plant whose layers share capacity.
 
-As measured: on a 1{,}800-run blocked factorial matrix \polyforge{} beats
-every tuned baseline (HPA, KEDA, FIRM-replica, GPTCache-LRU, static) on the
-composite objective and on cost ($|\dz|$ 0.66--1.44); on replayed real demand
-(BurstGPT, 10.63M requests) the powered confirmatory replay ($n{=}96$) shows
-$-70\%$ cost against tuned HPA/KEDA/FIRM ($p \le 4.3\times10^{-6}$) with a
-disclosed $+0.07$ violation trade; on real LMSYS-Chat-1M prompts the adaptive
-semantic cache reaches 29.6\% hit rate at cosine $0.85$ ($+93\%$ over a
-non-strawman fixed baseline) with hit \emph{precision} measured rather than
-assumed; fairness beats both a FIRM-style and a VTC-style baseline on Jain's
-index at lower cost; and a timing side channel in shared semantic caches is
-demonstrated (AUC 0.88) and closed by per-tenant partitioning at 24\% latency
-cost, dominating padding and TTL-jitter defenses. Two pre-registered SLO
-hypotheses failed and are published as failures; the honest SLO claim is
-violation \emph{parity} with tuned reactive scalers at 43--48\% lower cost.
-All headline numbers are decision-quality measurements under a stated system
-model, calibrated against a real inference server and a real GPU tier bench.
-Live-cluster validation is ordinal-only by design; both arms are
-live-verified end to end, and the pre-registered ordinal check is reported
-as measured: at the replica-only live projection the two controllers tie,
-and the simulator's ranking does not reproduce --- a published
-disagreement whose mechanisms (the inert live cache lever, disclosed
-pre-run, and a measured sim-side overestimate of reactive lateness) are
-analyzed in the evaluation.
+A second study turns that mechanism into an instrument. An interaction index
+computed from the planner's own candidate scores bounds the one-step loss of
+per-knob search; the bound held on all 1{,}386{,}936 logged decisions where it
+applies. The gain of joint control rose with step width and shared capacity
+and stayed within $\pm0.004$ of zero at one- and two-replica steps; tuned
+per-knob control tied joint control in five of six campaigns on held-out
+workloads; and in a live pilot on a real Kubernetes cluster joint horizontal
+and vertical scaling averaged 20--60\% below per-knob control in cost plus
+lateness, with too few pairs to exclude zero. Two campaigns
+are registered with seeds drawn from a public randomness beacon:
+\pending{WP14 and H8 results}.
+
+What else stands: a 29.6\% semantic-cache hit rate at cosine 0.85 on real
+LMSYS-Chat-1M prompts with measured hit precision; fairness above FIRM- and
+VTC-style baselines on Jain's index; a defence frontier against a timing side
+channel that is itself prior art; a 24-hour soak that served 25.8 million
+requests with none dropped and failed two of its four criteria; and a
+reproduction gate that re-derives every
+record from the committed data.
 \end{abstract}
 
 \tableofcontents
@@ -129,7 +137,9 @@ analyzed in the evaluation.
 \input{chapters/04-implementation}
 \input{chapters/05-methodology}
 \input{chapters/06-evaluation}
+\input{chapters/06b-level-field}
 \input{chapters/07-discussion}
+\input{chapters/09-programme2}
 \input{chapters/08-conclusion}
 
 % ===== Appendices ==========================================================
@@ -137,6 +147,6 @@ analyzed in the evaluation.
 \input{chapters/appendix-traceability}
 
 \bibliographystyle{plainnat}
-\bibliography{references}
+\bibliography{references,../../research/paper-p2/references-p2}
 
 \end{document}

@@ -27,8 +27,9 @@ manifest --- DOI \url{https://doi.org/10.5281/zenodo.22801195}~\citep{polyforge2
 \textbf{Claim} & \textbf{Evidence record} & \textbf{Protocol / regeneration} \\
 \midrule
 \endhead
-Wins composite $J$ and cost vs.\ all five tuned baselines, 1{,}800-run
-matrix; raw per-metric gate FAIL &
+As published, withdrawn after the audit (Chapter~\ref{ch:level}): wins
+composite $J$ and cost vs.\ all five tuned baselines, 1{,}800-run matrix;
+raw per-metric gate FAIL &
 \evfile{RESULTS.md} &
 v1 gate frozen in roadmap; \evfile{run\_analysis.py} \\
 \addlinespace
@@ -52,7 +53,7 @@ $\dz{=}{+}0.46$; side channel AUC 0.88 $\to$ 0.50 &
 \evfile{ADVANCED.md}, figs.\ 13--17 &
 \evfile{advanced.py} \\
 \addlinespace
-v2: H1 FAIL (parity at $-43\ldots{-48\%}$ cost), H2 PASS ($-11\%$ vs.\ v1);
+v2, as published: H1 FAIL (parity at $-43\ldots{-48\%}$ cost), H2 PASS ($-11\%$ vs.\ v1);
 iso-cost gate outcomes &
 \evfile{RESULTS\_V2.md} &
 \evfile{PREREG\_V2.md}; \evfile{analysis\_v2.py} \\
@@ -224,16 +225,18 @@ $\gamma$-term null under injected interference &
 \evfile{FAIRNESS\_V2.md} &
 \evfile{fairness\_v2.py} \\
 \addlinespace
-Objective-weight sensitivity: direction never flips in 425 cells &
+Objective-weight sensitivity: direction never flips in 425 cells, against
+the comparators as published &
 \evfile{SENSITIVITY\_J.md} &
 \evfile{sensitivity\_j.py} (declared before run) \\
 \addlinespace
-Solver propositions (block-coordinate optimality; calibration bounds) &
-\evfile{THEORY\_V2.md} &
+Solver propositions (block-coordinate optimality of the convergent solver;
+calibration bounds) &
+\evfile{THEORY\_V2.md}, with the correction of the first &
 proofs against \evfile{research/\allowbreak jcac\_sim/\allowbreak controller.py} \\
 \addlinespace
 Congestion calibration $a{=}0.86$ (errs against us); GPU tier ordering
-1:1.5:16.6 &
+1:1.475:1.518 (the first 1:1.5:16.6 is superseded: CPU spill) &
 \evfile{research/\allowbreak calibration/\allowbreak CALIBRATION.md},
 \evfile{TIER\_BENCH.md} &
 calibration scripts; \evfile{kaggle\_tier\_bench.py} \\
@@ -252,6 +255,62 @@ frozen pre-run &
 Baseline tuning grids and bounds &
 \evfile{eval/baselines/TUNING.md} &
 grids in \evfile{eval/baselines/grids/} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textit{Chapter~\ref{ch:level}: after the audit}} \\
+\addlinespace
+\jcac{} ties fair and re-tuned HPA (FJ-H1, RT-H1); the 53--60\% layered
+win is that stack's tier rule (JN-B1) &
+\evfile{RESULTS\_FAIR\_J.md}, \evfile{RESULTS\_RETUNED.md},
+\evfile{RESULTS\_JOINTNESS.md}, \evfile{EQUIVALENCE\_FAIR.md} &
+\evfile{PREREG\_FAIR\_J.md}, \evfile{PREREG\_RETUNED.md},
+\evfile{PREREG\_JOINTNESS.md}; \evfile{analysis\_fair\_j.py},
+\evfile{analysis\_retuned.py}, \evfile{analysis\_jointness.py} \\
+\addlinespace
+Coordination 1.6\% of $J$ at rate-limited steps (JN-C1); grows only with
+wide steps where AI work loads the replicas (WD-H1, WD-H2, WD-H4) &
+\evfile{RESULTS\_JOINTNESS.md}, \evfile{RESULTS\_WIDTH.md} &
+\evfile{PREREG\_WIDTH.md}; \evfile{analysis\_width.py} \\
+\addlinespace
+Level field: no win on the main matrix (LEVEL, 1 of 11); the ratchet under
+lag (LEVEL\_LAG, 4 of 5); best variant 3 of 19 (LEVEL2) &
+\evfile{RESULTS\_LEVEL.md}, \evfile{RESULTS\_LEVEL\_LAG.md},
+\evfile{RESULTS\_LEVEL2.md} &
+\evfile{PREREG\_LEVEL.md}, \evfile{PREREG\_LEVEL\_LAG.md},
+\evfile{PREREG\_LEVEL2.md}; \evfile{analysis\_level.py},
+\evfile{analysis\_level\_lag.py}, \evfile{analysis\_level2.py} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textit{Chapter~\ref{ch:programme2}: the interaction index (map: \evfile{research/PROGRAMME2.md})}} \\
+\addlinespace
+The index bounds the one-step loss of per-knob search; 0 violations on
+1{,}386{,}936 decisions where it applies &
+\evfile{research/theory/INDEX\_THEORY.md}, \evfile{PROPERTY\_CHECKS.md},
+\evfile{INDEX\_PILOT.md}, \evfile{DOSE\_RESPONSE\_PILOT.md},
+\evfile{research/controls/ADVERSARIAL\_SEARCH.md},
+\evfile{research/external/routebalance/RESULTS.md} &
+\evfile{scripts/reproduce\_programme2.py} (39 steps) \\
+\addlinespace
+Gain of joint search against step width and coupling &
+\evfile{research/theory/DOSE\_RESPONSE\_PILOT.md} &
+\evfile{dose\_response\_pilot.py}; figure:
+\evfile{research/paper-p2/figures/make\_figures.py} \\
+\addlinespace
+Tuned per-knob control ties joint control in 5 of 6 campaigns &
+\evfile{research/comparators/full/*/report.md} &
+\evfile{tune.py}; \evfile{rerender.py} \\
+\addlinespace
+Kubernetes pilot: joint 20--60\% below per-knob &
+\evfile{research/hvpa/PILOT\_LIVE.md};
+\evfile{research/registration/PROTOCOL\_H8.md} (section 2) &
+\evfile{testbed/hvpa/pilot.py}; \evfile{main\_runs.py sizes} \\
+\addlinespace
+The simulator did not validate against the testbed (29.8\% vs.\ 25\%) &
+\evfile{testbed/validation/VALIDATION\_V2.md} &
+\evfile{testbed/validation/score.py} \\
+\addlinespace
+Registered campaigns WP14 (H1--H4) and H8, registered late &
+\evfile{research/registration/PROTOCOL.md}, \evfile{PROTOCOL\_H8.md},
+\evfile{DEVIATIONS.md} &
+\evfile{confirm.py}, \evfile{facts.py}; results \pending{WP14, H8} \\
 \bottomrule
 \end{longtable}
 \end{small}

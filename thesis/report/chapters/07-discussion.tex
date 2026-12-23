@@ -15,14 +15,17 @@ model. Three things bound the gap. First, \emph{calibration direction}: the
 congestion form was fitted against a real inference server and the model
 over-penalizes high utilization ($a{=}0.86$ vs.\ assumed $1.0$) --- it errs
 against \polyforge{}'s lean postures; the GPU tier bench confirms tier
-ordering on real hardware. Second, \emph{real data}: the cost and
-forecasting claims are restated on replayed BurstGPT demand ($n{=}96$
-confirmatory) and the cache claims are measured on real LMSYS prompts.
-Third, the \emph{live ordinal check}: the kind-cluster experiment asks only
-whether the simulator's ranking reproduces, with the HPA arm verified and
-the \jcac{} arm gated behind an executable actuation check. What is not
-claimed: absolute dollars or latencies transferring to any production
-fleet.
+ordering on real hardware. Second, \emph{real data}: the forecasting claims
+are restated on replayed BurstGPT demand and the cache claims are measured on
+real LMSYS prompts; the cost claim did not survive that same demand once its
+comparators were corrected (Chapter~\ref{ch:level}). Third, \emph{live
+checks}, and they did not validate the simulator: the replica-only ordinal
+check tested wiring only, and when predictions for 20 testbed cells were
+committed before the cells ran, the simulator missed SLO attainment by a
+median of 29.8\% against a 25\% target, although it ranked the cells well
+($\rho = 0.89$; Section~\ref{p2:sec:testbed}). What is not claimed: that a
+simulated result would hold on a live system, or that absolute dollars or
+latencies transfer to any production fleet.
 
 \paragraph{``Your economy and your model constants are convenient.''}
 Each was re-run with the constant replaced by the measured one, under a
@@ -34,8 +37,10 @@ true hit/miss mixture percentile (\evfile{RESULTS\_MIXTURE\_P95.md}), and
 with the measured latency model adopted ($a{=}0.86$;
 \evfile{RESULTS\_LM\_ADOPTION.md}), the composite-$J$ win against all five
 baselines reproduces at $p<0.01$ in every rerun --- the same direction
-against the originally tuned comparators, and therefore carrying the same
-adjudication as the headline (Section~\ref{sec:eval-adjudication}). All
+against the originally tuned comparators, and therefore withdrawn with the
+headline (Section~\ref{sec:eval-adjudication}, Chapter~\ref{ch:level}): the
+reruns show that the published direction did not come from the constants, not
+that it was right. All
 three structural forms together (\evfile{RESULTS\_STRUCTREAL.md}) and the
 tier-price break-even sweep (\evfile{BREAKEVEN\_TIER.md},
 \evfile{BREAKEVEN\_TIER\_V2.md}) are exploratory and quoted as such: where
@@ -48,10 +53,11 @@ non-wins sit under forms that deliberately compress cost-driven separation
 or demand strict violation-then-cost dominance --- they bound the shape of
 the claim rather than refute it (\evfile{OBJECTIVE\_FORM.md}, exploratory,
 no confirmatory claim). The deployed solver is not the exact joint
-optimum, and the gap is measured: the two-sweep coordinate descent lands
-within 1\% median and 5\% maximum of an exhaustive joint optimum at every
-tenant count tested, for the published and the anchored controller alike
-(CG-H1 PASS; \evfile{COORD\_GAP.md}, \evfile{COORD\_GAP\_ANCHORED.md}).
+optimum across tenants, and the gap is measured only where an exhaustive
+optimum can be computed: on instances of two and three tenants the published
+two-sweep solver matched it in all 83 scored (37 more left the one-move
+lattice and were set aside) and the anchored one in all 120 (CG-H1 PASS;
+\evfile{COORD\_GAP.md}, \evfile{COORD\_GAP\_ANCHORED.md}).
 Past the 128-tenant planner wall, hash-based planning cells hold the
 per-cell p95 under the 3\,s operator timeout through 1{,}024 tenants
 (PS-H1 PASS) at a global-Jain cost the first assignment exceeded
@@ -85,21 +91,27 @@ citation unit is the paired effect size with a bootstrap CI
 (Section~\ref{sec:method-stats}); p-values appear once, as prereg gate
 outcomes.
 
-\paragraph{``Your SLO story moved the goalposts.''} The ledger says
-otherwise, and the ledger is the answer: forty-eight pre-registrations pushed
-before their runs, two confirmatory SLO failures published as failures, one
-mechanism confirmation, and a stopping rule forbidding a third attempt. The
-final SLO claim --- parity at $-43\ldots{-48\%}$ cost --- is what survived,
-not what was hoped for. Goalpost-moving is invisible when it happens in
-private; here it happened in public, in the git history, where it can be
-diffed.
+\paragraph{``Your SLO story moved the goalposts.''} The ledger is the
+answer: two confirmatory SLO failures published as failures, one mechanism
+confirmation, and a stopping rule forbidding a third attempt. The first
+account to come out of them, parity at $-43\ldots{-48\%}$ cost, held only
+against the comparators as published and is superseded: against HPA re-tuned
+per cluster size the controller trades 19.3\% lower cost for 60.1\% higher
+violation, and every SLO guard of that campaign failed (RT-H1,
+Chapter~\ref{ch:level}). Goalpost-moving is invisible when it happens in
+private; here each move is a dated protocol in the git history, where it can
+be diffed.
 
 \paragraph{``Were the baselines actually tuned, or strawmen?''}
-Grid-searched on the paper's own composite objective, per baseline, sweeps
-committed. The grids are bounded at a vendor-sane envelope because $J$
-improves monotonically toward over-provisioning --- an unbounded grid would
-tune every baseline into a cost blowout and \emph{flatter} \polyforge{}.
-Iso-cost variants remove the ``it just spends less'' objection, and their
+At first, not well enough, and that was the largest error of this project.
+Each was grid-searched on the thesis's own objective with the sweeps
+committed, but the audit of September 2026 found published optima on the
+edges of their grids, an eviction charge and a pinned cache that no \jcac{}
+arm had, and a layered stack whose tier rule ignored price. Every defect
+found had favoured \jcac{}. The comparators were then corrected, re-tuned per
+cluster size, held to the same caps and given a budget gate, one registered
+campaign at a time, and the advantage went with the defects
+(Chapter~\ref{ch:level}). Iso-cost variants remove the ``it just spends less'' objection, and their
 gate is reported FAIL-honest where it fails.
 
 \section{Construct scope}
@@ -112,7 +124,7 @@ continuous-batching engine. \polyforge{}'s fairness is capacity allocation
 across tenants at the control plane, the claims are scoped to that altitude,
 and the \texttt{vtc\_replica} baseline is a replica-level transplant of
 VTC's least-service-first idea, stated as such. Beating it on Jain says
-\polyforge{} allocates capacity more evenly at lower cost --- not that it
+\polyforge{} allocates capacity more evenly --- not that it
 schedules tokens more fairly. Token-level fair schedulers would run
 \emph{inside} each replica pool \polyforge{} sizes; the two are
 complementary.
@@ -121,8 +133,9 @@ complementary.
 infrastructure (\$0.048/replica-hr; the live arm meters real
 replica-seconds) while model-tier calls are priced at market API ratios
 (1:10:100). A self-hosting operator should read the tier ratios as relative
-GPU-time costs --- the tier bench measured 1:1.5:16.6 latency ratios on real
-hardware: same ordering, compressed scale, disclosed. Spot pricing, MIG
+GPU-time costs, which are far flatter: 1:1.475:1.518 with every layer on two
+T4s (\evfile{RESULTS\_TIER\_RATIO\_V2.md}). The 1:1.5:16.6 first measured is
+superseded, because the largest model had spilled to the CPU. Spot pricing, MIG
 partitioning, and fractional GPUs are below the model's altitude and named
 out of scope. Reconfiguration friction is not ignored: the realism ablation
 bills startup lag and cold caches; multi-minute large-model pulls exceed
@@ -139,36 +152,33 @@ Staleness and TTL are out of scope and listed as such.
 \label{sec:disc-limits}
 
 \paragraph{The single load-bearing claim.} Breadth invites the question of
-what one thing this thesis proves. The load-bearing claim is narrow and
-falsifiable: \emph{under a stated, partially-calibrated system model, jointly
-controlling replicas, cache, and model tier across a tenant portfolio yields
-strictly better cost-at-fixed-fairness decision quality than any single-knob
-reactive baseline tuned on the same objective, without a fairness or ---
-outside the overload regime --- SLO regression.} Everything else (the
+what one thing this thesis shows. The load-bearing claim is narrow and
+falsifiable: \emph{under a stated, partially calibrated system model, with
+replicas, cache and model tier moving in rate-limited steps, searching the
+three knobs together rather than separately improves the objective by at most
+4.5\% in every registered setting, and the loss of separate search is bounded,
+decision by decision, by the interaction index.} The claim this paragraph
+carried until December 2026, that joint control beats any single-knob baseline
+tuned on the same objective, is withdrawn (Chapter~\ref{ch:level}). Everything else (the
 real-trace replays, the forecasting decomposition, the cache and isolation
 measurements, the scaling and chaos campaigns) is supporting or scope-bounding
 evidence for that claim, not a co-equal contribution. The limitations below
 are read against that one claim.
 
 \begin{itemize}
-  \item \textbf{Substrate.} Headline numbers are simulator decision quality;
-        live validation is ordinal-only, and its pre-registered check
-        recorded a disagreement --- live parity between the arms at the
-        replica-only projection (Section~\ref{sec:eval-live}). The
-        simulator's ranking is therefore \emph{unconfirmed} live, and the
-        thesis claims stand on the simulator and real-data-replay substrates
-        alone.
-  \item \textbf{The live figure exercises one knob, and that knob did not
-        separate the arms.} The live data plane burns fixed CPU per request
-        kind, so cache and tier are inert there; the frozen caption states
-        this, and the measured live parity in \texttt{ai\_cacheable} ---
-        where the sim's separation flows through the cache economy --- is
-        the disclosure made concrete. A live substrate with real cache and
-        tier levers --- the joint controller's central novelty, which no live
-        run has yet exercised in full --- is the named closure, now
-        pre-registered
-        (\evfile{research/analysis/PREREG\_WAVE4\_LIVE\_PLANE.md}) and gated
-        only on a GPU-capable host.
+  \item \textbf{Substrate.} Headline numbers are simulator decision quality,
+        and the simulator is not validated against a live system: it missed
+        the testbed's SLO attainment by 29.8\% against a 25\% target
+        (Section~\ref{p2:sec:testbed}). The thesis claims stand on the
+        simulator and real-data-replay substrates alone.
+  \item \textbf{All three knobs have run live on one host only.} On the kind
+        cluster the data plane burns fixed CPU per request kind, so cache and
+        tier are inert there. The three-knob plane
+        (\evfile{research/analysis/PREREG\_WAVE4\_LIVE\_PLANE.md},
+        Section~\ref{sec:eval-live-plane}) ran on one rented GPU host: one run
+        per arm and cell at first, then two replications of a controller
+        calibrated on the cells it was scored on. Its registered five-seed
+        replication was not funded and has not run.
   \item \textbf{Latency is p95, request-level.} The simulator's tail beyond
         p95 is not credible and is not reported; token-level dynamics (TTFT,
         decode-length tails, head-of-line blocking under continuous
@@ -189,17 +199,18 @@ are read against that one claim.
   \item \textbf{Production scale.} SageServe-class fleets serve more in a
         day than the entire replay; the 10.63M-request demand replay is the
         honest analog at decision level, and no stronger claim is made.
-  \item \textbf{Tier-price sensitivity: measured, and the win survives.}
-        The headline matrix prices tiers at API ratios (1:10:100); the GPU
-        bench measured 1:1.516:16.64 (same ordering, compressed scale). The
-        pre-registered rerun of the full 1{,}800-run matrix at that measured
-        GPU corner (\evfile{research/analysis/RESULTS\_TIER\_RATIO.md}) holds:
-        the cost win against all five baselines survives (TR-H1 PASS 5/5) and
-        so does composite $J$ (TR-H2 PASS 5/5), and given cheap mid-tier
-        inference the joint controller \emph{re-plans} into it (mid-tier steps
-        $1.7\% \to 13.7\%$) and still wins. The headline still runs on the
-        published economy for bit-reproducibility; this rerun is the
-        sensitivity evidence, not a replacement.
+  \item \textbf{Tier-price sensitivity.} The headline matrix prices tiers at
+        API ratios (1:10:100). Pre-registered reruns of the full 1{,}800-run
+        matrix at GPU ratios (\evfile{research/analysis/RESULTS\_TIER\_RATIO.md},
+        at a ratio since superseded, and \evfile{RESULTS\_TIER\_RATIO\_V2.md} at
+        the corrected 1:1.475:1.518) kept the published direction, against the
+        comparators as published; given cheap mid-tier inference the joint
+        controller \emph{re-plans} into it. Against corrected comparators,
+        measured GPU prices do not bring the advantage back: with answer
+        quality priced as well, joint and decoupled search tie (QL-C1), and on
+        LEVEL2's GPU price ladder the best variant beats the budget-gated
+        cost-aware stack and capped HPA and ties the stack without a gate
+        (L2-G1 to L2-G3).
   \item \textbf{The calibration story is asymmetric --- and now quantified
         both ways.} The congestion fit errs against \polyforge{}
         ($a{=}0.86$), while the simulator's assumed cache curve was
@@ -212,14 +223,23 @@ are read against that one claim.
         system, ours included --- realized hit rate halves ($0.106 \to
         0.051$), the cache-centric baseline is devalued most, and the joint
         controller stops paying for cache it can no longer use ($362 \to 136$
-        MB) --- yet HK-H1 ($J$) and HK-H2 (cost) both PASS 5/5. The margin
-        against HPA narrows ($-27.5\% \to -19.4\%$ aggregate) but does not
-        close: the advantage was never primarily cache-driven.
+        MB) --- yet HK-H1 ($J$) and HK-H2 (cost) both PASS 5/5 against the
+        comparators as published, the lead over HPA narrowing from $-27.5\%$ to
+        $-19.4\%$. The assumed curve therefore did not create that lead; the
+        comparators' defects did (Chapter~\ref{ch:level}). What coordination
+        itself is worth barely depends on the curve: 1.1--1.6\% of $J$ under
+        three of them (\evfile{RESULTS\_CACHE\_SENSITIVITY.md}).
   \item \textbf{Pre-registration is anchored in git forensics}, not an
-        external registry: protocols were pushed before runs, and
-        amendments were self-adjudicated. The strongest counter-evidence is
-        the record itself --- two failed confirmatory hypotheses and five
-        further negatives published in full.
+        external registry, and it is not spotless. The timing gate
+        (\evfile{scripts/check\_prereg\_timing.py}) finds two campaigns of the
+        77 it can judge whose first run came before the protocol's commit,
+        EVICTION\_PARITY by 37 minutes and ORDER\_PERMUTATION by 4; both are
+        disclosed. Five later protocols (RV, TA, CS, BM and the
+        request-counting re-run) were committed before their runs but pushed
+        only afterwards, so their order rests on commit times the author
+        controls. Amendments were self-adjudicated. The strongest
+        counter-evidence is the record itself: failed hypotheses published in
+        full, down to the thesis's own headline.
   \item \textbf{Per-tenant forecasting is supported one aggregation level
         down, not at true per-tenant granularity.} The three real traces are
         aggregate workload streams, not per-tenant SaaS demand. The
@@ -234,7 +254,8 @@ are read against that one claim.
   \item \textbf{Chaos measured in simulation; live chaos still deferred.}
         The failure-injection campaign ran in the scoring engine with
         controllers blind (\evfile{research/analysis/RESULTS\_CHAOS\_SIM.md},
-        540/540): a dead planner for one minute still beats a \emph{healthy}
+        540/540), against HPA as published and not re-scored since the audit: a
+        dead planner for one minute still beats a \emph{healthy}
         HPA (CH-H1 PASS, $d_z{=}{-}1.69$), \jcac{} keeps its $J$ win under an
         identical 50\% replica kill (CH-H2 PASS), and a one-minute freeze
         costs \jcac{} \emph{less} than a frozen HPA --- a proactively-planned
@@ -275,20 +296,18 @@ are read against that one claim.
         the three knobs sit above, and the mapping is direct
         (RELATED\_WORK \S4); what \polyforge{} adds is the joint,
         dollar-accounted, fairness-aware decision across a tenant portfolio,
-        which none of them optimize. But the fraction of the orchestration-level
-        win that survives on top of an engine-level-optimized stack is
-        untested and is named future work, not implied away.
-  \item \textbf{The advantage is conditional on the operator's SLO
-        tolerance.} SLO attainment is a published parity, not a win
-        (v2 H1, v3 H1$'$ both FAIL), and the composite-$J$ advantage narrows
-        under violation-first weightings --- the nine losses in the weight
-        sweep all sit at $w_v{=}4$
-        (\evfile{research/analysis/SENSITIVITY\_J.md}), the profile of a
-        latency-strict operator. The honest positioning follows: \polyforge{}
-        wins for cost-sensitive, SLO-tolerant tenant portfolios; an operator
-        who prices a violation far above a dollar of spend sits outside the
-        regime where the trade is favorable, and the thesis says so rather
-        than averaging that operator away.
+        which none of them optimize. Whether coordinating the knobs is worth
+        anything on top of an engine-level-optimized stack is untested and is
+        named future work, not implied away.
+  \item \textbf{The comparison turns on the SLO weight.} SLO attainment was
+        never a win (v2 H1, v3 H1$'$ both FAIL). Against the comparators as
+        published, the composite-$J$ advantage narrowed under violation-first
+        weightings (\evfile{research/analysis/SENSITIVITY\_J.md}); against HPA
+        re-tuned per cluster size, the registered lateness weight of 2 is
+        exactly where the sign changes (\evfile{SENSITIVITY\_FAIR.md}). An
+        operator who weighs lateness more should prefer the tuned reactive
+        scaler; one who weighs it less may prefer \jcac{}'s cheaper, later
+        service.
   \item \textbf{The evidence chain is self-contained.} Simulator, baselines,
         objective function, trace ETL, and analysis are one author's code on
         one machine; the GPU tier-bench replication reproduces the author's
@@ -307,13 +326,14 @@ are read against that one claim.
 
 \section{The honest-nulls ledger as a contribution}
 
-Eight published negatives travel with the wins: v2 H1, v3 H1$'$, the
-underpowered first replay, the $\gamma$-term null, the seasonal
+Eight published negatives travelled with the first campaigns: v2 H1, v3
+H1$'$, the underpowered first replay, the $\gamma$-term null, the seasonal
 non-transfer, the structurally impossible raw per-metric gate, the cache
-hit-quality result, and the live ordinal check (the simulator's $J$ winner
-flips to live parity in both cells, published as measured). None was hidden;
-several redirected the design (Holt as
-recommended default; per-stream forecasting; per-tenant caches). The
-methodological claim of this thesis --- pre-registration with published
-nulls in a systems evaluation --- is independent of any performance number
-and, in the surveyed literature, unique to this work.
+hit-quality result, and the live ordinal check, since reclassified as a
+wiring check. None was hidden; several redirected the design (Holt as
+recommended default; per-stream forecasting; per-tenant caches). The largest
+negative came later and is the thesis's own first headline
+(Chapter~\ref{ch:level}). Pre-registration with published nulls in a systems
+evaluation is no longer unique to this work \citep{khilji2026incentives}; what
+this thesis adds is a worked example of the practice carried through to the
+withdrawal of its own central claim, with every step in public git history.

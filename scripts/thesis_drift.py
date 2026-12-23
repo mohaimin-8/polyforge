@@ -48,7 +48,10 @@ FIGURES = REPO_ROOT / "eval" / "results" / "figures"
 OUT = REPO_ROOT / "docs" / "THESIS_DRIFT.md"
 
 DOCUMENTS = (
-    sorted((REPO_ROOT / "thesis" / "report" / "chapters").glob("*.tex"))
+    # The thesis's abstract lives in main.tex, not in a chapter; until
+    # 2026-12-21 it was outside this scan and still stated withdrawn claims bare.
+    [REPO_ROOT / "thesis" / "report" / "main.tex"]
+    + sorted((REPO_ROOT / "thesis" / "report" / "chapters").glob("*.tex"))
     + [REPO_ROOT / "thesis" / "slides" / "slides.tex"]
     + sorted((REPO_ROOT / "research" / "paper").glob("*.tex"))
     # The defence Q&A is prose that quotes the records too, and is rehearsed from.
@@ -160,6 +163,33 @@ CONTRADICTED = [
      "live-fitted plant, WD-H3), and those steps raise J (WD-H5). The 53–60% "
      "layered-stack win measured a price-blind tier rule (JN-B1).",
      "RESULTS_JOINTNESS.md, RESULTS_QUALITY.md, RESULTS_HELDOUT.md, RESULTS_WIDTH.md"),
+    # --- 2026-12-23: found by re-reading the Discussion chapter, which this gate
+    # had passed while its "single load-bearing claim" was the withdrawn thesis ---
+    ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",
+     r"43\D{1,14}48\}?\s*\\?%",
+     "holds only against the comparators as published. Against HPA re-tuned per "
+     "cluster size the reading is a trade, 19.3% lower cost for 60.1% higher "
+     "violation, and every SLO guard of that campaign failed (RT-H1).",
+     "RESULTS_RETUNED.md"),
+    ("joint control strictly better than any single-knob baseline",
+     r"strictly\s+better\s+cost-at-fixed-fairness|wins for cost-sensitive|\bwin survives",
+     "not shown: with corrected comparators J ties fair and re-tuned HPA (FJ-H1, "
+     "RT-H1), and at a level field no per-layer stack without a budget gate lost "
+     "to the joint controller (LEVEL, LEVEL2). The tier-price reruns kept the "
+     "published comparators.",
+     "RESULTS_FAIR_J.md, RESULTS_RETUNED.md, RESULTS_LEVEL.md, RESULTS_LEVEL2.md"),
+    ("Proposition 1 stated for the two-sweep solver",
+     r"two-sweep solver (?:returns|and bounded)|solver's two fixed sweeps|"
+     r"by construction of the deployed solver",
+     "false: two sweeps can leave a tenant a strictly better move (23 of 1,830 "
+     "control cycles, audit 2026-09-26). It holds for the convergent solver "
+     "(converge_sweeps), which every campaign from FAIR_J on uses.",
+     "THEORY_V2.md"),
+    ("GPU tier latency ratio 1:1.5:16.6",
+     r"1\s*:\s*1\.5(?:16)?\s*:\s*16\.6",
+     "superseded: the 7B row had spilled layers to the CPU. With every layer on "
+     "two T4s the ratio is 1:1.475:1.518.",
+     "RESULTS_TIER_RATIO_V2.md"),
 ]
 
 # A registered hypothesis tag, as records_index.py reads it.

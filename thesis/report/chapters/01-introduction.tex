@@ -31,19 +31,29 @@ target, and one set of tenants --- and asks whether local optima compose.
 \section{Thesis statement}
 
 \begin{quote}
-\emph{Per-layer local optima do not compose into a joint optimum. A
-controller that plans replicas, semantic-cache budget, and model tier
-together --- one receding-horizon optimization per control interval, against
-a single objective in cost, SLO compliance, and cross-tenant fairness ---
-dominates tuned per-layer baselines on that objective, and does so with
-per-tenant dollar accounting and budget guardrails that no surveyed system
-provides.}
+\emph{Whether per-layer local optima compose is a property of the decision
+that can be measured. In a gateway whose replicas, semantic-cache budget and
+model tier move in the rate-limited steps production autoscalers take, they
+very nearly do: planning the three together, against one objective in cost,
+SLO compliance and fairness, improved that objective by at most 4.5\% over
+planning them separately in every registered setting, and at a level field no
+per-layer stack free of a budget gate lost to the joint controller. The loss of
+controlling the knobs separately is bounded, decision by decision, by an
+interaction index the planner already computes; it is small at narrow steps
+and grows where steps are wide and the layers share capacity.}
 \end{quote}
 
-The claim is tested, not asserted: against five baselines each grid-tuned on
-the thesis's own objective, under pre-registered protocols (seven at the
-first campaign, forty-eight by the last) whose hypotheses --- including the
-ones that failed --- were committed and pushed before the first run.
+This is not the statement the thesis began with. It began by claiming, in a
+claim since withdrawn, that per-layer optima do not compose and that the
+joint controller dominates tuned per-layer baselines. The first campaigns appeared to show it.
+Correcting the comparators, one registered campaign at a time, removed the
+advantage (Chapter~\ref{ch:level}); a second study measured why
+(Chapter~\ref{ch:programme2}). The original claim, every correction and the
+statement above are all tested rather than asserted, under protocols whose
+hypotheses --- including the ones that failed --- were committed before
+their first run (two exceptions are disclosed in
+Section~\ref{sec:method-prereg}), and the withdrawn claim stays on the record
+beside the campaigns that withdrew it.
 
 \section{What was built}
 
@@ -75,37 +85,48 @@ statement end to end (Chapter~\ref{ch:design}):
 \section{Contributions}
 
 \begin{enumerate}
-  \item \textbf{Joint cross-layer control.} The first surveyed controller to
-        co-optimize replicas, semantic-cache budget, and model tier against
-        one multi-tenant objective (Chapter~\ref{ch:design}); ablating
-        jointness worsens the objective's cost term --- by $+2884\%$ against
-        the published layered comparator, and by a margin $86\%$ smaller
-        once that comparator's absorbing-tier defect is repaired
-        (Section~\ref{sec:eval-v1}); the smaller number is the claim.
-  \item \textbf{A measured composition result, and its adjudication.} On a
-        1{,}800-run blocked factorial with tuned baselines, \polyforge{} wins
-        the composite objective against every baseline ($|\dz|$ 0.66--1.44)
-        and is the only Pareto-undominated system --- non-dominated in 48 of
-        60 cells under \emph{any} weighting; the composite-$J$ win holds in
-        every later campaign that tested it, including against an
-        offline-trained learned joint controller over the same action space.
-        The \emph{cost} component was then re-scored against comparators
-        corrected for three confounds found after the campaigns closed
-        (Section~\ref{sec:eval-adjudication}): the replayed-BurstGPT $-70\%$
-        and Azure $-42\%$ headlines are \textbf{withdrawn} as like-for-like
-        comparisons, and what survives is a feasibility result --- the
-        per-tenant budget is satisfiable only by a controller holding the
-        tier knob, and no replica-only reactive controller can meet it under
-        AI load by any decision available to it.
-  \item \textbf{An honest SLO result.} Two pre-registered attempts to beat
+  \item \textbf{Joint cross-layer control, built and deployed.} A controller
+        that co-optimizes replicas, semantic-cache budget and model tier
+        against one multi-tenant objective, with per-tenant dollar
+        accounting and budget guardrails, implemented end to end
+        (Chapter~\ref{ch:design}).
+  \item \textbf{An adjudicated comparison.} The first campaigns put the
+        controller ahead of every tuned baseline; each comparator defect
+        found afterwards had favoured it, and each was corrected by a new
+        registered campaign beside the old record
+        (Section~\ref{sec:eval-adjudication}, Chapter~\ref{ch:level}). What
+        survives: against fairly tuned and equally constrained comparators
+        the controller ties HPA (FJ-H1, RT-H1) and beats no comparator on the
+        final level-playing-field matrix (LEVEL); its best variant passes 3
+        of 19 tests, against two budget-gated stacks and one capped HPA, and
+        none against an ungated stack (LEVEL2). The replayed
+        BurstGPT $-70\%$ and Azure $-42\%$ cost headlines are
+        \textbf{withdrawn}; the surviving cost claim is feasibility --- a
+        replica-only reactive controller cannot keep a per-tenant budget
+        under AI load, and a controller holding the tier knob can.
+  \item \textbf{The mechanism of the null.} Coordination is worth about
+        1.6\% of $J$ under rate-limited steps, inside the registered
+        equivalence margin (JN-C1); a registered width experiment shows it
+        growing only where one interval can move far on a plant whose layers
+        share capacity (WD-H1, WD-H2, WD-H4), a regime that also makes the
+        controller itself worse (WD-H5).
+  \item \textbf{An interaction index that says when joint control pays.} A
+        bound on the one-step loss of per-knob search that held on all
+        1,386,936 logged decisions where it applies; a dose--response map of
+        the gain over step width and shared capacity; six tuned comparator
+        campaigns, a specification curve and a global sensitivity analysis;
+        a live pilot on a second, Kubernetes system; and two
+        campaigns registered with seeds drawn from a public beacon
+        (Chapter~\ref{ch:programme2}).
+  \item \textbf{An honest SLO account.} Two pre-registered attempts to beat
         tuned reactive scalers on raw violation failed and are published as
-        failures; what holds is violation parity at $-43$\ldots$-48\%$ cost,
-        a confirmed forecasting mechanism (seasonal $<$ trend on violation
-        where real periodicity exists, $p=6\times10^{-4}$), and a
-        declared-exploratory win in the spike regime where reaction is
-        structurally impossible (Section~\ref{sec:eval-v3}). On the
-        unbounded severity metric the synthetic and Azure advantage is real
-        and the BurstGPT one reverses; both are stated together, always.
+        failures; against re-tuned HPA the controller trades 19\% lower cost
+        for 60\% higher violation (RT-H1), and with replicas one interval
+        late it beat capped HPA and KEDA with its SLO guard intact (AC-H3,
+        AC-H4), a win the level-field campaigns did not keep (LV-L2, L2-L2,
+        L2-L3). A forecasting
+        mechanism (seasonal $<$ trend on violation where real periodicity
+        exists, $p=6\times10^{-4}$) is confirmed (Section~\ref{sec:eval-v3}).
   \item \textbf{Real-data cache results with a quality denominator.} On real
         LMSYS-Chat-1M prompts: 29.6\% adaptive hit rate at cosine 0.85
         ($+93\%$ over a 10\%-of-working-set fixed cache), dollar-weighted
@@ -114,39 +135,46 @@ statement end to end (Chapter~\ref{ch:design}):
         stochasticity ceiling (Section~\ref{sec:eval-cache}).
   \item \textbf{Fairness at the control-plane altitude.} Beats a FIRM-style
         baseline on Jain's index ($\dz{=}1.0$) and a VTC-style replica-level
-        transplant \emph{on Jain itself} at $-35\%$ cost; the controller's
-        own fairness term is honestly nulled under injected interference
+        transplant \emph{on Jain itself}; its $-35\%$ cost figure was taken
+        against comparators that carried the withdrawn eviction charge, so
+        only the fairness reading is claimed. The controller's own fairness
+        term is honestly nulled under injected interference
         (Section~\ref{sec:eval-fairness}).
-  \item \textbf{A security frontier for shared semantic caches.} A timing
-        side channel leaking prompt membership at AUC 0.88, and a defense
-        comparison in which per-tenant partitioning restores
-        attacker-to-chance at 24\% latency cost, dominating padding and TTL
-        jitter (Section~\ref{sec:eval-security}).
+  \item \textbf{A defence frontier for shared semantic caches.} The timing
+        side channel that leaks prompt membership from a shared semantic
+        cache is prior art (Early Bird); measured here at AUC 0.88, it is
+        closed by per-tenant partitioning at 24\% latency cost, which
+        dominates padding and TTL jitter; the wire execution ran over
+        loopback on one host (Section~\ref{sec:eval-security}).
   \item \textbf{Construction-level theory.} Block-coordinate optimality of
-        the planner's two-sweep solver and boundedness/contraction of its
-        self-calibration scale, stated at exactly the altitude the code
-        delivers (Section~\ref{sec:design-theory}); a single-tenant cost
+        the planner's convergent solver, a correction of an earlier statement
+        about its two-sweep predecessor that was false, and
+        boundedness/contraction of its self-calibration scale
+        (Section~\ref{sec:design-theory}); a single-tenant cost
         separation between reactive and predictive control computed from
         the plant constants alone, shown to be exactly the information
         asymmetry of observational aliasing; and its multi-tenant extension
         computed exactly and \emph{falsified} against the measured arms
         (Section~\ref{sec:eval-summary}).
-  \item \textbf{Live evidence at three depths.} A replica-only ordinal check
-        on a kind cluster (disagreement, published), a valid 24-hour soak
-        (25.8M requests, nothing dropped, two of four hypotheses failed and
-        published), a real trace driving the real cluster, and a three-knob
-        live plane on a rented GPU host on which the published controller
-        \emph{lost} to its own ablation, the corrected controller then beat
-        every arm at iso-fairness, and the obvious damper for its
-        oscillation failed (Section~\ref{sec:eval-live}).
-  \item \textbf{A pre-registered systems methodology.} Forty-eight
-        protocols pushed before their runs, tuned baselines, paired effect
-        sizes with bootstrap CIs, stopping rules, substrate separation, an
-        adjudication practice in which confounds found after a campaign
-        closes are answered by a new pre-registered record and never by
-        editing the old one, and a published honest-nulls ledger
-        (Chapter~\ref{ch:methodology}) --- a methodological contribution
-        independent of any performance number.
+  \item \textbf{Live evidence at three depths.} A replica-only wiring check
+        on a kind cluster (its planner read zero demand, so it ranks
+        nothing), a valid 24-hour soak (25.8M requests, nothing dropped, two
+        of four hypotheses failed and published), a real trace driving the
+        real cluster, and a three-knob live plane on a rented GPU host on
+        which the published controller \emph{lost} to its own tier-only
+        ablation (WL-H1), a corrected, calibrated controller then beat the
+        three valid arms on one host, two replications, in-sample, and the
+        obvious damper for its oscillation failed
+        (Section~\ref{sec:eval-live}).
+  \item \textbf{A pre-registered systems methodology.} Protocols committed
+        before their runs, tuned baselines, paired effect sizes with
+        bootstrap CIs, stopping rules, substrate separation, an adjudication
+        practice in which confounds found after a campaign closes are
+        answered by a new pre-registered record and never by editing the old
+        one, seeds drawn from a public beacon after a protocol is frozen,
+        and a published honest-nulls ledger (Chapter~\ref{ch:methodology})
+        --- a methodological contribution independent of any performance
+        number, and the reason the first headline was withdrawn.
 \end{enumerate}
 
 \section{Scope and honesty of claims}
@@ -160,12 +188,14 @@ were checked against a real GPU latency bench. Real data enters three ways:
 replayed BurstGPT demand (10.63M requests) and Azure LLM inference 2024
 demand (44.1M requests) for the cost and forecasting claims, and real
 LMSYS-Chat-1M prompts for the cache claims. Live-cluster validation never
-compares absolutes across substrates. The replica-only ordinal check
-recorded a \emph{disagreement} (live parity between the arms), published as
-measured; the three-knob live plane that followed on a rented GPU host is
-the one place where every knob is live and every arm is scored on the same
+compares absolutes across substrates. The replica-only ordinal check is a
+wiring check, not a ranking: its planner read zero demand for every tenant,
+so its joint arm held its initial configuration (an erratum found after the
+run); the three-knob live plane that followed on a rented GPU host is the
+one place where every knob is live and every arm is scored on the same
 cells, and its verdicts --- the published controller's loss, the corrected
-controller's win, the damper's failure --- are reported in
+controller's win over the three valid arms (one host, two replications,
+in-sample), the damper's failure --- are reported in
 Section~\ref{sec:eval-live} exactly as their frozen protocols scored them.
 What is \emph{not} claimed: any comparative cost percentage against the
 originally tuned baselines (withdrawn, Section~\ref{sec:eval-adjudication}),
@@ -180,7 +210,11 @@ fairness, and the 2026 serving stack. Chapter~\ref{ch:design} presents the
 architecture, the \jcac{} formulation, and the two propositions.
 Chapter~\ref{ch:implementation} covers the implementation and its
 engineering gates. Chapter~\ref{ch:methodology} defines the pre-registered
-methodology. Chapter~\ref{ch:evaluation} reports all campaigns ---
-wins, nulls, and failures. Chapter~\ref{ch:discussion} confronts threats to
-validity. Chapter~\ref{ch:conclusion} concludes.
+methodology. Chapter~\ref{ch:evaluation} reports the campaigns up to
+September 2026 --- wins, nulls, and failures --- and
+Chapter~\ref{ch:level} the campaigns that corrected their comparators, up to
+the final level-playing-field matrix. Chapter~\ref{ch:discussion} confronts
+threats to validity. Chapter~\ref{ch:programme2} reports the second study:
+the interaction index, when joint control pays, and the registered tests.
+Chapter~\ref{ch:conclusion} concludes.
 Appendix~\ref{app:traceability} maps every claim to its committed evidence.

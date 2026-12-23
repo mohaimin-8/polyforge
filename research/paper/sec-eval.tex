@@ -44,7 +44,8 @@ against comparators carrying the budget rule BP-H1a/b FAIL on both traces.
 What stands: the per-tenant budget is satisfiable only by a controller
 holding the tier knob. \\
 SLO & closed honestly: parity, bounded &
-Violation parity with tuned HPA/KEDA at $-43$ to $-48\%$ cost; beats FIRM.
+As published (superseded by RT-H1): violation parity with tuned HPA/KEDA at
+$-43$ to $-48\%$ cost; beats FIRM.
 In overload, reactive scalers buy attainment at 3.2--3.4$\times$ the spend
 (H1$'$ FAIL); the forecast mechanism is confirmed (H2$'$ PASS). On the
 unbounded severity metric the synthetic advantage is understated by the
@@ -63,7 +64,7 @@ Cache & closed, real-data headline &
 29.6\% hits at cosine 0.85 and 48.8\% at 0.70 on real LMSYS-Chat-1M;
 $+93\%$ over a 10\%-of-working-set fixed cache; \$0.296 saved per 1,000
 queries; precision measured with its stochasticity ceiling. \\
-Security & won, uncontested &
+Security & won (novelty claim withdrawn: the channel is prior art) &
 Timing side channel at AUC 0.88; per-tenant partitioning restores chance
 at 24\% latency cost, dominating padding and TTL jitter; AUC 0.502 over
 the wire. \\
@@ -108,7 +109,7 @@ Headline matrix, 1,800 runs & 300 & HPA, KEDA, FIRM, Static, GPTCache & $-0.99$,
 Second matrix (\texttt{jcac\_v2}) & 300 & same five & $-1.12$, $-1.29$, $-1.51$, $-1.10$, $-0.65$ & $\le 6.7{\times}10^{-25}$ \\
 Overload matrix (\texttt{jcac\_seasonal}) & 240 & HPA, KEDA, FIRM & $-0.53$, $-0.46$, $-0.86$ & $\le 1.3{\times}10^{-11}$ \\
 VTC slice, interference injected & 100 & VTC-replica & $-1.12$ & $3.3{\times}10^{-19}$ \\
-BurstGPT replay, $n = 96$ & 96 & HPA, KEDA, FIRM & $-0.43$, $-0.43$, $-0.47$ & $\le 5.5{\times}10^{-5}$ \\
+BurstGPT replay, $n = 96$ (withdrawn comparison) & 96 & HPA, KEDA, FIRM & $-0.43$, $-0.43$, $-0.47$ & $\le 5.5{\times}10^{-5}$ \\
 Azure LLM 2024 replay & 72 & HPA, KEDA, FIRM & $-1.64$, $-1.64$, $-1.85$ & $\le 5.3{\times}10^{-22}$ \\
 2026-stack concurrency arm & 300 & tuned concurrency scaler (KPA/AIBrix shape) & $-0.96$ & $1.3{\times}10^{-44}$ \\
 32-tenant slice & 20 & HPA, KEDA, concurrency & $-1.19$, $-1.02$, $-1.22$ & $\le 2.2{\times}10^{-4}$ \\
@@ -338,7 +339,8 @@ most (Figure~\ref{fig:adaptive-realism}).
 \paragraph{The second matrix (\evfile{PREREG\_V2.md}, 2,100 runs)} The
 protocol froze \texttt{jcac\_v2} (Holt plus adaptive capacity) and two
 hypotheses. H1 failed: SLO violation is not significantly below tuned
-HPA/KEDA. What holds is violation parity at $-43$ to $-48\%$ cost and a
+HPA/KEDA. As published (superseded by RT-H1), what holds is violation parity
+at $-43$ to $-48\%$ cost and a
 clear win over FIRM ($p = 2{\times}10^{-19}$). H2 passed: no large-effect
 self-regression, and cost improves $-11\%$ over the first controller
 ($p = 4{\times}10^{-36}$). The iso-cost gate reshapes the by-construction
@@ -840,13 +842,13 @@ read it.
 \toprule
 \textbf{Campaign} & \textbf{Substrate} & \textbf{Design} & \textbf{Pre-registered verdicts} \\
 \midrule
-Ordinal check & kind cluster, real HPA, k6 load & 2 arms $\times$ 2 cells $\times$ 3 reps, 12/12 valid & DISAGREE: $J$ winner flips in both cells; live arms at parity on every metric \\
+Ordinal check & kind cluster, real HPA, k6 load & 2 arms $\times$ 2 cells $\times$ 3 reps, 12/12 valid & DISAGREE: $J$ winner flips in both cells; no longer read as a ranking (its planner read zero demand) \\
 24\,h soak & kind cluster, CRUD plane & 1 arm, 24\,h\,00\,m\,11\,s, 25.8M requests & SK-H1 FAIL (recovery band, 1 of 8 injections); SK-H2 PASS; SK-H3 FAIL (hourly p95 $\le 8.0072$\,ms, 6 of 25 buckets); SK-H4 PASS (0 dropped, 0 restarts) \\
 Multi-node placement & four-node kind cluster & 1 sitting & MN-H1 PASS (busiest node 0.3815 $< 0.90$); MN-H2 PASS \\
 Real trace, live & kind cluster; BurstGPT window 0 & 2 arms & TL-H1 PASS (cost ordering matches the simulator); TL-H2 vacuous (both rank equal on violation); TL-H3 PASS (demand delivered within 1/60-rps quantisation) \\
 Live chaos and p99 & kind cluster, shared-PostgreSQL data plane & joint arm only, 1 execution per cell & LC-H1 PASS (planner crash and 60\,s API-server throttle absorbed at zero violation; degenerate form); P99-H1: live p99 verdict matches p95 \\
 B1, three-knob plane & one L40S host, real inference tier & 4 arms $\times$ 4 cells $\times$ 1 rep & WL-H1 FAIL (published controller $+23.3\%$ vs.\ tier-only at equal fairness); WL-H2 PASS in all 16 windows \\
-B1$'$, calibrated controller & same host & 5 arms $\times$ 4 cells $\times$ 2 reps & WL-H1$'$ PASS (beats all four arms, CIs $< 0$, block-bootstrap robust); WL-H4 PASS in 4/4 cells; WL-H3$'$ PASS (fitted simulator matches live winner in 3/4 cells) \\
+B1$'$, calibrated controller & same host & 5 arms $\times$ 4 cells $\times$ 2 reps & WL-H1$'$ PASS (beats the three valid arms, CIs $< 0$; the four-arm reading is withdrawn, the replica-only arm is void); WL-H4 PASS in 4/4 cells; WL-H3$'$ PASS (fitted simulator matches live winner in 3/4 cells) \\
 B1$''$, dwell damper & same host & 3 arms $\times$ 4 cells $\times$ 2 reps & WL-H6 FAIL (churn not halved); WL-H7 FAIL (non-inferiority to the calibrated arm not shown; beats tier-only $-31.4\%$) \\
 \bottomrule
 \end{tabularx}
@@ -880,7 +882,8 @@ CRUD cell the simulator's HPA concedes 0.0417 violation under the burst
 while real HPA at this amplitude, under the small-cluster capacity cap,
 never violates: the simulator overestimates reactive-scaler lateness in
 this cell, a model datum recorded as such, in a direction that favoured
-the joint controller in-simulator. The verdict is DISAGREE and it stands.
+the joint controller in-simulator. The verdict is DISAGREE and it stands as
+scored; it is no longer read as a ranking (the planner read zero demand).
 What the campaign establishes is that the full loop runs live---features
 to planner to operator actuation, mechanically gated---with capacity
 parity held and neither arm degrading; what it does not establish is
@@ -1089,7 +1092,7 @@ that survives a competent tier rule (LF-H1: delta $-86.4\%$ vs.\ published)
 Forecasting & Holt $-26.9\%$ RMSE on real BurstGPT; the winner tracks
 measured periodicity across three traces & seasonal $-44.8\%$ (synthetic;
 did not transfer); ``Holt is best'' \\
-SLO & parity at $-43$ to $-48\%$ cost; mechanism $p = 6{\times}10^{-4}$;
+SLO & as published, parity at $-43$ to $-48\%$ cost; mechanism $p = 6{\times}10^{-4}$;
 severity half of \texttt{hpa\_fair}'s on synthetic and Azure with the
 BurstGPT reversal ($58\times$) beside it & ``beats HPA/KEDA on violation'';
 ``half the overshoot'' alone \\
@@ -1100,11 +1103,12 @@ precision-vs-$\tau$ shape and strata & synthetic saturation; ``69\% of hits
 are wrong'' (ignores the ceiling) \\
 Security & AUC 0.88 $\to$ 0.50 at 24\% latency, 76\% hits kept; 0.502 over
 the wire & --- \\
-Live, replica-only & loop verified end to end; ordinal check DISAGREE; 24\,h
+Live, replica-only & loop verified end to end; ordinal check DISAGREE
+(no longer read as a ranking); 24\,h
 soak valid (SK-H4 PASS) with SK-H1/SK-H3 FAIL; MN-H1 PASS; TL-H1 PASS &
 ``sim ranking confirmed live'' from the ordinal check alone \\
 Live, three knobs & published controller loses to tier-only (WL-H1 FAIL);
-corrected controller beats all four arms at iso-fairness (WL-H1$'$ PASS,
+corrected controller beats the three valid arms at iso-fairness (four-arm reading withdrawn; WL-H1$'$ PASS,
 block-bootstrap robust); fitted simulator matches live in 3/4 cells; dwell
 damper fails (WL-H6/H7) & any claim for the published controller on the
 live plane; any absolute dollar transfer \\
