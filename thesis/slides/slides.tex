@@ -257,17 +257,17 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
     \item \textbf{Not validated live}: predictions for 20 testbed cells
           missed SLO attainment by 29.8\% (target 25\%), rank correlation 0.89.
     \item \textbf{Live, replica-only}: the ordinal check is a wiring
-          check, no longer read as a ranking (its planner read zero demand);
-          a valid 24\,h soak (25.8M requests, 0 dropped, SK-H4 PASS;
-          SK-H1/H3 \alert{FAIL}); load spreads across nodes (MN-H1 PASS); a
-          real trace live matches the sim's cost ordering (TL-H1 PASS).
-    \item \textbf{Live, three knobs, rented L40S host}: the published
-          controller \alert{lost to its own tier-only ablation} (B1, WL-H1
-          FAIL); the corrected controller beats the three valid arms at
-          iso-fairness (B1$'$, WL-H1$'$ PASS; replica-only arm void; one host,
-          two reps, in-sample); the fitted
-          simulator matches live in 3/4 cells (WL-H3$'$ PASS); the dwell
-          damper \alert{fails} (B1$''$, WL-H6/H7 FAIL).
+          check only (its planner read zero demand); a valid 24\,h soak
+          (25.8M requests, 0 dropped, SK-H4 PASS; SK-H1/H3 \alert{FAIL});
+          load spreads across nodes (MN-H1 PASS); a real trace matches the
+          sim's cost ordering (TL-H1 PASS).
+    \item \textbf{Live, three knobs, one rented GPU host}: the published
+          controller \alert{lost to its own tier-only ablation} (WL-H1 FAIL);
+          a corrected one beats the three valid arms at iso-fairness (WL-H1$'$
+          PASS; two reps, in-sample); the fitted simulator matches live in 3/4
+          cells (WL-H3$'$ PASS); the damper \alert{fails} (WL-H6/H7 FAIL).
+    \item \textbf{Found later}: in these live runs the planner read web demand
+          \alert{too low} behind several pods; the effect is not measured.
   \end{itemize}
   \vfill
   Not claimed: any cost percentage vs.\ the originally tuned baselines;
