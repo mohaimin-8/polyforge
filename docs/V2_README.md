@@ -63,7 +63,8 @@ scheduling bound) — v2 adds a small proposition and a small live confirmation 
 - [x] `research/analysis/analysis_v2.py` emits the v1-vs-v2 paired comparison as
       `RESULTS_V2.md` (RESULTS.md untouched); wired into `run_analysis.py`.
 - [~] Acceptance H1: **FAIL, reported as measured** — `jcac_v2` SLO violation is at
-      parity with HPA/KEDA (not significantly below), though at −43%/−48% cost. v2
+      parity with HPA/KEDA (not significantly below), though at −43%/−48% cost (withdrawn
+      as a comparison since: `RESULTS_EVICTION_PARITY.md`, `RESULTS_RETUNED.md`). v2
       *does* beat FIRM on SLO (p=2e-19). H2 (no self-harm vs v1): **PASS** — v2 is
       −11% cost vs v1 (p=4e-36) with no large-effect regression. Per prereg §6 the
       null is published; v1 stays the headline system.

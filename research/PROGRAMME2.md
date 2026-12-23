@@ -73,7 +73,8 @@ What the pilots say so far, in one line each (details in the files above):
   now uses that curve, which makes the cache knob close to on/off at the simulator's sizes.
 - WP17's live pilot (54 one-hour runs, none invalid; six schedules per regime): joint control's J was
   below per-knob control's in all three regimes, by 20 % to 60 % of per-knob's J (the twin predicted 13 %
-  to 28 %), and below the HPA-plus-VPA pair's in two of three (26 % and 47 %; 10 % above it at width 4,
+  to 28 %), but no 95 % interval excludes zero (paired t, p = 0.13, 0.25 and 0.06), and below the
+  HPA-plus-VPA pair's in two of three (26 % and 47 %; 10 % above it at width 4,
   sigma 0.2; the twin predicted 52 % to 67 %). Six pairs only size the main runs: every contrast at 90 %
   power needs 66, 36 and 42 schedules, 433 laptop-hours in all, by WP12's formula per contrast (72, 42
   and 48, 488 hours, if the drafted scorer's Holm over the six contrasts stays: `main_runs.py sizes`); not run.

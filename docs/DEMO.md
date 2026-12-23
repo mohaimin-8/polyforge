@@ -4,6 +4,8 @@ How to run PolyForge in front of a supervisor or examiner, what each result
 means, and what to say about it. Every command below was run on the author's
 Windows 11 laptop on 2026-09-28 and the outputs quoted are the ones it printed.
 Commands are PowerShell, run from the repository root unless a step says `cd eval`.
+What to say about the results was brought to the current record on 2026-12-23; the two
+`demo_compare.py` tables below printed the same numbers again that day.
 
 The demonstration has four parts. Parts A, B and D need only Go and Python and
 take about 25 minutes together. Part C (a live Kubernetes cluster) needs Docker
@@ -80,10 +82,14 @@ root, the file `agentic_trace.png` from step 2, and `tmp/site/index.html`.
 > better. I built the platform, the controller (JCAC), a simulator and an
 > evaluation harness, and I tested it with pre-registered experiments.
 >
-> The honest answer: joint control clearly beats controlling the three
-> knobs separately (53-60% better on the objective). Against a fairly tuned
-> standard autoscaler it ties. On real GPU hardware it had to calibrate its
-> model online before it won.
+> The honest answer: deciding them together helps very little. When each step
+> can move a knob only a little, tuning each layer well already gets nearly
+> all of it: joint planning improved the objective by at most 4.5% in every
+> registered setting. My first result looked much bigger, 53 to 60% better
+> than a three-layer stack, but it came from one rule in that stack, which
+> chose the model size without looking at the price. Without that rule the
+> stack ties. Against a fairly tuned standard autoscaler it is also a tie. So I
+> withdrew the claim, and asked instead when deciding together can matter.
 
 ---
 
@@ -154,7 +160,11 @@ tenant-steps shedding AI                        0.0%                  0.0%      
   count, given a well-sized cache and tuned on the same objective.
 - *KEDA-fair*: the event-driven autoscaler, set up the same way.
 - *Layered 3-knob stack*: holds all three knobs but runs three separate rules,
-  one per knob. This is the fair test of jointness: same knobs, no coordination.
+  one per knob. Its tier rule picks the model by latency and ignores the price,
+  which is why it loses so heavily below. It is not the test of coordination.
+  That test changes only the search, joint against per-knob, with everything
+  else the same, and there the gain is under 2% of J (`RESULTS_JOINTNESS.md`,
+  JN-C1).
 - *PolyForge (JCAC)*: model-predictive control. Every 10 seconds it forecasts
   each tenant's demand, tries candidate moves of all three knobs for every
   tenant, predicts cost, latency and fairness with a system model, and picks
@@ -173,8 +183,9 @@ comparison is on their terms.
 **What to say about this scenario.** "Here PolyForge buys more servers than
 HPA. It violates the SLO on 0.8% of tenant-steps instead of 6.0%, but that
 costs 15% more, and J rates the trade in HPA's favour, 13% worse overall.
-Against the layered stack, which has the same knobs without coordination,
-PolyForge is 68% better. One scenario is an illustration, not evidence."
+The layered stack does far worse, but because its tier rule buys a bigger model
+without looking at the price, not because its knobs are uncoordinated. One
+scenario is an illustration, not evidence."
 
 ### B2. Watching the knobs move
 
@@ -189,7 +200,8 @@ and **cost per step**.
 - HPA and KEDA move only the server line; their cache and tier lines are flat.
 - The layered stack moves all three, but each rule acts alone: its tier rule
   upgrades to the mid model and its cost line sits far above everyone else's.
-  That is the price of three knobs without coordination.
+  That is the price of a tier rule that ignores price: with the tier held at the
+  cheapest model, the same stack ties PolyForge (`RESULTS_JOINTNESS.md`, JN-B1).
 - PolyForge fills its server allowance early, grows the cache, and during
   demand peaks drops some tenants' AI requests below the small model (the tier
   line dips toward "none"). That is **shedding**, a designed outage for
@@ -236,13 +248,29 @@ x 3 cluster sizes) x 5 seeds, all arms seeing identical demand.
 
 With HPA and KEDA re-tuned for every cluster size (`RESULTS_RETUNED.md`,
 1,800 runs), HPA ties exactly (RT-H1 FAIL), KEDA is no longer beaten (RT-H2
-FAIL), and the layered-stack win holds at -53% (RT-H3 PASS). The re-tuned
-autoscalers halve SLO overshoot but spend about 24% more.
+FAIL), and the layered stack still loses by 53% (RT-H3 PASS). The re-tuned HPA
+halves SLO overshoot but spends about 24% more (KEDA: 40% more).
+
+The campaigns after that one show what the layered-stack result was worth:
+
+| test | what it compares | J difference | verdict | meaning |
+|---|---|---|---|---|
+| JN-C1 | joint against per-knob search, all else equal | -0.0066, CI [-0.012, -0.002] | PASS, and equivalent within ±0.025 | real, but under 2% |
+| JN-B1 | PolyForge against the layered stack without its tier rule | +0.018, CI [-0.003, +0.042] | FAIL | a tie: the 53-60% was the tier rule |
+| HO-B1 | the same pair on demand no tuning had seen | +0.063, CI [+0.027, +0.107] | FAIL | the stack is better |
+| LEVEL | the corrected controller with the audited leaks removed on both sides | 11 tests | 1 passed | better only than the stack that keeps a budget, on real BurstGPT demand, by 2.7% |
+| LEVEL2 | the best variant at the same level field | 19 tests | 3 passed | no stack without a budget gate loses to it |
+
+The records are `RESULTS_JOINTNESS.md`, `RESULTS_HELDOUT.md`, `RESULTS_LEVEL.md`
+and `RESULTS_LEVEL2.md`.
 
 **Say it plainly:** "My original claim was that PolyForge beats every
 baseline. An audit I ran on my own work found the baselines had been
 handicapped. Against fair baselines the win over standard autoscaling
-disappears; the win over uncoordinated control does not. I report the tie."
+disappears. The large win over the layered stack is withdrawn too: it measured
+one bad rule in that stack. What is left is small, and I report it: when each
+step moves only a little, layers tuned one by one are already close to the
+joint optimum."
 
 ### B5. Optional: what the audit changed
 
@@ -360,6 +388,8 @@ the meeting (or the day before) and show its last lines. On 2026-09-28 they read
 committed records and figures were not modified.
 ```
 
+In CI on 2026-12-23: 91 of 91 records identical, 23 of 23 figures rebuilt.
+
 Then show how pre-registration works, in git:
 
 ```powershell
@@ -368,11 +398,11 @@ git log --format="%h %ad %s" --date=iso -- research/analysis/PREREG_FAIR_J.md
 
 "The protocol, including the scoring script, was pushed to GitHub before the
 first run. `scripts/check_prereg_timing.py` checks this for every campaign in
-CI: 46 of 48 ran after their protocol, and the two that did not are named in
-the script and the records."
+CI: of the 77 campaigns with run data, 75 ran after their protocol, and the two
+that did not are named in the script and the records."
 
-In `tmp/site/index.html` show `HYPOTHESIS_LEDGER`: all 96 registered tests
-with a p-value; 60 passed as registered, 51 still pass after a correction
+In `tmp/site/index.html` show `HYPOTHESIS_LEDGER`: all 181 registered tests
+with a p-value; 89 passed as registered, 66 still pass after a correction
 across the whole programme. The failures are published too.
 
 ---
@@ -383,7 +413,9 @@ across the whole programme. The failures are published too.
 |---|---|---|
 | J vs fair HPA | tie: -0.9%, CI includes 0 | `RESULTS_FAIR_J.md` (FJ-H1) |
 | J vs fair KEDA | -7% | `RESULTS_FAIR_J.md` (FJ-H2) |
-| J vs layered 3-knob stack | -60% (FAIR_J), -53% (RETUNED) | FJ-H3, RT-H3 |
+| J vs layered 3-knob stack | -60% (FAIR_J), -53% (RETUNED); from its price-blind tier rule, and without that rule a tie | FJ-H3, RT-H3, JN-B1 |
+| joint vs per-knob search, all else equal | under 2% of J; at most 4.5% in any registered setting | JN-C1, `RESULTS_LEVEL.md` |
+| level field, registered tests passed | 1 of 11; the best variant 3 of 19 | `RESULTS_LEVEL.md`, `RESULTS_LEVEL2.md` |
 | AI traffic shed by PolyForge | 7.2% of tenant-steps (the others 0%) | `RESULTS_FAIR_J.md` |
 | cache side channel over the wire | shared AUC 1.000; per-tenant 0.502 | `eval/results/security/RESULTS_WIRE_ATTACK.md` |
 | real-data cache hit rate | 29.6% at similarity 0.85 (LMSYS, 200k turns) | `SEMANTIC_CACHE.md` |
@@ -391,7 +423,7 @@ across the whole programme. The failures are published too.
 | live GPU, calibrated (B1') | cheapest of 3 valid comparators at equal fairness: PASS | `RESULTS_WAVE4_CALIBRATED.md` |
 | scaling | 1,024 tenants: one plan 71 s; 32-tenant cells 195 ms each | `PLANNER_CELLS.md` |
 | 24-hour live soak | 25,806,353 requests, 0 dropped, 0 restarts | `RESULTS_LIVE_SOAK_V8.md` |
-| registered tests | 96 with p; 60 PASS; 51 survive programme-wide Holm | `HYPOTHESIS_LEDGER.md` |
+| registered tests | 181 with p; 89 PASS; 66 survive programme-wide Holm | `HYPOTHESIS_LEDGER.md` |
 
 ## Questions you may be asked
 
@@ -404,8 +436,11 @@ campaign measures what happens when the simulator's model is wrong
 
 **"Why doesn't it beat the standard autoscaler?"** Once the autoscaler gets a
 properly sized cache and is tuned on the same objective, a reactive rule is
-already close to optimal on most traffic. Joint control pays off where the
-knobs interact, which is exactly the comparison with the layered stack.
+already close to optimal on most traffic. Joint control can only pay where the
+knobs interact, and when one step moves at most two servers they hardly do: joint
+and per-knob search chose differently in about 1% of decisions
+(`RESULTS_WIDTH.md`). With steps of eight servers the gain grew to 3-4% on two of
+three plants, but such steps made the controller itself worse on all three.
 
 **"Why these weights in J?"** They were fixed before the evaluation.
 `SENSITIVITY_J.md` re-scores the results under other weights and
@@ -417,17 +452,18 @@ weights, not how the fair result does; say that if you cite them.
 meets the SLO would exceed the budget, the controller drops AI requests
 instead of overspending. That costs SLO violation, which J charges.
 
-**"What is new here?"** Controlling replicas, semantic cache and model tier
-together across tenants, with a measured answer to when that helps; the
-cross-tenant cache side channel and its defence, measured over the wire; and
-a fully pre-registered, reproducible evaluation that reports its own failures.
+**"What is new here?"** A measured answer to when deciding servers, cache and
+model together helps, and an index that bounds, decision by decision, what
+deciding them separately can lose; a measured comparison of defences against the
+cross-tenant cache side channel (the attack itself was already known); and a
+fully pre-registered, reproducible evaluation that reports its own failures.
 
 ## If something goes wrong
 
 | symptom | fix |
 |---|---|
 | `Ports [8080] are already in use` | stop the other control plane (or a previous demo) and rerun |
-| `go: command not found` | install Go 1.26.10, or run `python scripts/demo_platform.py --no-build` if `tmp/demo/*.exe` already exist |
+| `go: command not found` | install Go 1.26 or newer (it downloads the exact version `go.mod` names), or run `python scripts/demo_platform.py --no-build` if `tmp/demo/*.exe` already exist |
 | act 6 shows `none yet` | the classifier relabels every 10 s; rerun the script (it waits up to 45 s) |
 | `failed to connect to the docker API` | start Docker Desktop and wait until it says "Engine running" |
 | cluster run ends at once with "valid" | its result file already has the run: delete `eval/results/demo_cluster*` and rerun |

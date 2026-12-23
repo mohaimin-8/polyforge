@@ -85,6 +85,17 @@ def test_the_committed_report_is_what_a_fresh_build_produces():
      r"Both propositions hold \emph{by construction of the deployed solver}".replace(r"\emph{", "").replace("}", "")),
     ("GPU tier latency ratio 1:1.5:16.6", r"GPU-time costs --- the tier bench measured 1:1.5:16.6 latency ratios on real"),
     ("GPU tier latency ratio 1:1.5:16.6", r"bench measured 1:1.516:16.64 (same ordering, compressed scale). The"),
+    # 2026-12-23: what docs/DEMO.md told the author to say at the defence.
+    ("the layered-stack win read as the value of coordination",
+     "> The honest answer: joint control clearly beats controlling the three"),
+    ("the layered-stack win read as the value of coordination",
+     "disappears; the win over uncoordinated control does not. I report the tie."),
+    ("the layered-stack win read as the value of coordination",
+     "  one per knob. This is the fair test of jointness: same knobs, no coordination."),
+    ("the layered-stack win read as the value of coordination",
+     "Against the layered stack, which has the same knobs without coordination,"),
+    ("the layered-stack win read as the value of coordination",
+     "  That is the price of three knobs without coordination."),
 ])
 def test_each_claim_pattern_finds_the_sentence_it_exists_for(label, sample):
     mod = _mod()
@@ -112,6 +123,30 @@ def test_the_2026_12_23_patterns_ignore_the_corrected_sentences(sample):
     added = mod.CONTRADICTED[-4:]
     assert added[0][0].startswith("SLO: parity") and added[-1][0].startswith("GPU tier")
     assert not [label for label, pattern, _, _ in added if re.search(pattern, sample)]
+
+
+def test_the_public_pages_make_no_withdrawn_claim():
+    # The front door (README, architecture, demo script, ...) went stale for two
+    # months while the thesis was corrected, because nothing read it.
+    mod = _mod()
+    pages = {p: p.read_text(encoding="utf-8") for p in mod.PUBLIC_PAGES}
+    assert {p.name for p in pages} >= {"README.md", "ARCHITECTURE.md", "DEMO.md"}
+    assert not [(label, where) for label, _, _, where, _ in mod.contradicted(pages) if where]
+
+
+def test_a_public_page_is_read_for_claims_but_is_no_citation(tmp_path, monkeypatch):
+    mod = _mod()
+    page = tmp_path / "page.md"
+    page.write_text("RESULTS_ONLY_HERE.md shows per-layer optima do not compose.", encoding="utf-8")
+    record = tmp_path / "RESULTS_ONLY_HERE.md"
+    record.write_text("# a record only the page names", encoding="utf-8")
+    monkeypatch.setattr(mod, "DOCUMENTS", ())
+    monkeypatch.setattr(mod, "PUBLIC_PAGES", (page,))
+    monkeypatch.setattr(mod, "gate_records", lambda: [record])
+    monkeypatch.setattr(mod, "first_commit_date", lambda _: "2026-12-23")
+    report = mod.build()
+    assert f"`{page.as_posix()}:1`" in report          # the claim is found
+    assert "## 2. Records no document cites — 1" in report  # and cites nothing
 
 
 def test_no_row_still_recommends_the_layered_stack_win():

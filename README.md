@@ -6,7 +6,35 @@ The target research contribution is a workload-aware controller that observes te
 
 **Start here**: [docs/INDEX.md](docs/INDEX.md) (documentation map) · [ARCHITECTURE.md](ARCHITECTURE.md) (system tour) · [research/analysis/RECORDS_INDEX.md](research/analysis/RECORDS_INDEX.md) (every record, generated) · [research/analysis/RESULTS_MASTER.md](research/analysis/RESULTS_MASTER.md) (reconciled summary of the contested results) · [eval/README.md](eval/README.md) (evaluation + results) · [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/adr/](docs/adr/) (design decisions)
 
-## Where the research stands (after the 2026-09-26 audit)
+## Where the research stands (2026-12-23)
+
+**In short.** The project set out to show that deciding replicas, semantic cache and
+model tier together beats controlling each layer on its own. Its registered campaigns do
+not show that. When one step may move a knob only a little, per-layer optima very nearly
+compose: joint planning improved the objective by at most 4.5% in every registered
+setting, and at a level field no per-layer stack without a budget gate lost to the joint
+controller (seven registered tests). The thesis (`thesis/report/`) states this and names
+the old claim as withdrawn.
+
+- **The level field (November 2026).** Three campaigns removed the audited leaks on both
+  sides: refused requests are charged, every arm is held to the cluster caps, and a
+  per-layer stack with a budget-aware gateway is the comparator for keeping a budget. The
+  corrected controller passed one of eleven registered tests: on the BurstGPT windows it
+  beat the budget-gated stack by 2.7% (`RESULTS_LEVEL.md`). Its best variant, found by
+  `RESULTS_LEVEL_LAG.md`, passed three of nineteen: against the budget-gated stack on the
+  main matrix, and against the cost-aware gated stack and capped HPA under measured GPU
+  prices (`RESULTS_LEVEL2.md`). On the held-out workloads every comparator tested was
+  better.
+- **Programme 2** ([research/PROGRAMME2.md](research/PROGRAMME2.md)) asks when joint
+  control can matter at all. An interaction index (the range of what is left of a
+  decision's objective after each knob's own effect is removed) bounds what per-knob
+  search can lose on that decision; the bound held on all 1,386,936 logged decisions where
+  it applies. The index ranks the gains of fresh settings only modestly, and the simulator
+  did not validate against the testbed. Two confirmatory campaigns (WP14 and H8) are
+  frozen and have not run. The manuscript (`research/paper-p2/`) is a draft that marks
+  their results as pending.
+
+### What the 2026-09-26 audit changed
 
 A full audit of the project on 2026-09-26 found that several headline comparisons
 had been made against comparators that were handicapped: an LRU inference charge
@@ -37,10 +65,13 @@ fresh, shared seeds. What the evidence now supports:
   the three knobs jointly beats searching them independently by 1.7% of J and one
   at a time by 0.2%, both inside a pre-registered ±0.025 equivalence margin
   (JN-C1/C2); with answer quality priced into J, by nothing (`RESULTS_QUALITY.md`,
-  QL-C1/C2). The controller's measurable edge is the large cluster, where it beats
-  every baseline, and actuation lag: with replicas one interval late it beats
+  QL-C1/C2). In these campaigns the controller had two edges: the large cluster, where
+  it beat every baseline, and actuation lag, where with replicas one interval late it beat
   capped HPA and KEDA by 5–7% of J with its SLO guard passing
-  (`RESULTS_ACTUATION.md`, AC-H3/H4). It sheds AI traffic on about 7% of
+  (`RESULTS_ACTUATION.md`, AC-H3/H4). At the level field the first held for the best
+  variant (a descriptive cut of `RESULTS_LEVEL2.md`) and the second did not: under lag the
+  corrected controller lost to capped HPA and the best variant tied it (LV-L2, L2-L2). It
+  sheds AI traffic on about 7% of
   tenant-steps; held to never shedding, it loses to capped HPA. On a plant fitted
   to the live evidence the layered stack is better (`RESULTS_STRUCTURAL_MISMATCH.md`).
   On two held-out workloads with random, non-periodic bursts that no campaign or
@@ -74,10 +105,10 @@ fresh, shared seeds. What the evidence now supports:
   real-trace forecasting results, the semantic-cache measurements, and the
   planning-cell scaling result.
 
-Across the programme, 122 registered tests carry a p-value; 74 passed as registered,
-and 57 of those survive a programme-wide Holm correction
+Across programme 1's records, 181 registered tests carry a p-value; 89 passed as
+registered, and 66 of those survive a programme-wide Holm correction
 (`research/analysis/HYPOTHESIS_LEDGER.md`). The audit report is outside the
-repository; the fixes and re-runs are commits `8a697b8` onward on this branch.
+repository; the fixes and re-runs are commits `8a697b8` onward.
 
 ## Install the operator (Helm)
 
@@ -329,8 +360,7 @@ are the committed artifacts.
 
 **Evidence site:** every pre-registration, record and figure, with the gate
 status of each, is published at https://mohaimin-8.github.io/polyforge/
-(rebuilt from `main` on every push; it shows the audit's results once this branch
-is merged).
+(rebuilt from `main` whenever a record, a figure or the site's builder changes).
 
 **Archived evaluation artifact (DOI):** the raw run databases, every
 pre-registration and record, the live-campaign evidence and the IaC are
@@ -357,8 +387,12 @@ protocols written after that mirror (`PREREG_FAIR_J`, `PREREG_STRUCTURAL_MISMATC
 git-anchored, each push timed server-side by the GitHub Actions run it triggered;
 JOINTNESS and ACTUATION also have a Software Heritage snapshot taken before their
 first run (QUALITY's was taken after its campaign started, and the HELDOUT and WIDTH
-save requests were accepted but their archival visits failed). 57 protocols in all,
-and `scripts/check_prereg_timing.py` checks each campaign ran after its protocol.
+save requests were accepted but their archival visits failed). Eight more followed.
+LEVEL, LEVEL_LAG and LEVEL2 were pushed before their first runs. REVIEWER_FOLLOWUP,
+TRACE_AUDITED, CACHE_SENSITIVITY, BUDGET_MATCHED and SHED_ACCOUNTING were committed
+before their runs but published only afterwards, so their order rests on commit times
+the author controls. That makes 65 protocols; `scripts/check_prereg_timing.py` checks
+that each campaign ran after its protocol (two did not, and are disclosed).
 
 ## Limitations (honest boundaries)
 

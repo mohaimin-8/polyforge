@@ -58,6 +58,19 @@ DOCUMENTS = (
     + [REPO_ROOT / "docs" / "DEFENSE_QA.md"]
 )
 
+# The public pages: read for withdrawn claims (check 1) only. They are not where a
+# record gets cited, so checks 2 and 3 do not count them. Added 2026-12-23, when the
+# README, the architecture page and the demo script still made claims the thesis had
+# already withdrawn.
+PUBLIC_PAGES = (
+    REPO_ROOT / "README.md",
+    REPO_ROOT / "ARCHITECTURE.md",
+    REPO_ROOT / "docs" / "DEMO.md",
+    REPO_ROOT / "docs" / "INDEX.md",
+    REPO_ROOT / "docs" / "RELATED_WORK.md",
+    REPO_ROOT / "docs" / "RELEASE_CHECKLIST.md",
+)
+
 # The claims the adjudications withdrew or bounded, as the tex spells them.
 # Each regex runs over the raw tex of every document. "now" quotes the
 # record's own reading (RESULTS_MASTER.md's scoreboard reconciles them).
@@ -163,6 +176,15 @@ CONTRADICTED = [
      "live-fitted plant, WD-H3), and those steps raise J (WD-H5). The 53–60% "
      "layered-stack win measured a price-blind tier rule (JN-B1).",
      "RESULTS_JOINTNESS.md, RESULTS_QUALITY.md, RESULTS_HELDOUT.md, RESULTS_WIDTH.md"),
+    # --- 2026-12-23: the demo script's reading of the layered-stack result ------
+    ("the layered-stack win read as the value of coordination",
+     r"clearly beats controlling|uncoordinated control does not|fair test of jointness|"
+     r"(?:same|three) knobs without\s+coordination",
+     "not what it measured: the 53–60% (FJ-H3, RT-H3) came from that stack's "
+     "price-blind tier rule. With the tier pinned to the cheapest model the stack "
+     "ties (JN-B1), and with everything but the search held fixed joint control "
+     "gains under 2% of J (JN-C1).",
+     "RESULTS_JOINTNESS.md, RESULTS_LEVEL2.md"),
     # --- 2026-12-23: found by re-reading the Discussion chapter, which this gate
     # had passed while its "single load-bearing claim" was the withdrawn thesis ---
     ("SLO: parity with tuned HPA/KEDA at -43..-48% cost",
@@ -302,9 +324,10 @@ def unused_figures(docs: dict[Path, str]) -> list[str]:
 
 def build() -> str:
     docs = {p: p.read_text(encoding="utf-8", errors="replace") for p in DOCUMENTS if p.exists()}
+    pages = {p: p.read_text(encoding="utf-8", errors="replace") for p in PUBLIC_PAGES if p.exists()}
     records = gate_records()
     newest = max((first_commit_date(r) for r in records), default="?")
-    rows_c = contradicted(docs)
+    rows_c = contradicted({**docs, **pages})
     rows_u = uncited(docs, records)
     figs = unused_figures(docs)
     hit_c = [r for r in rows_c if r[3]]
@@ -319,6 +342,8 @@ def build() -> str:
          # touches a chapter and make this report stale without any drift.
          "## Documents", ""]
     L += [f"- `{rel(p)}`" for p in docs]
+    L += ["", "Public pages, read for contradicted claims (section 1) only:", ""]
+    L += [f"- `{rel(p)}`" for p in pages]
     L += ["", f"Newest record in the gate: **{newest}**. Records known to the gate: **{len(records)}**; "
           f"cited by at least one document: **{len(records) - len(rows_u)}**.", "",
           f"## 1. Contradicted claims — {len(hit_c)} of {len(rows_c)} still made bare in the text", "",

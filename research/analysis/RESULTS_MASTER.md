@@ -158,6 +158,36 @@ registered predictions held:
 - Scope: one simulator; the coupled plant is a stress point chosen from a probe
   grid, not a measured system; nothing here was run live.
 
+*Finding (2026-11-10): the level field.* Three campaigns removed the audited leaks on
+both sides at once (`RESULTS_LEVEL.md`, 8,832 runs; `RESULTS_LEVEL_LAG.md`, 2,400;
+`RESULTS_LEVEL2.md`, 9,912; every run valid): each refused request is charged the small
+tier's price (J_L), every arm is held to the cluster caps, and a per-layer stack with a
+budget-aware gateway is the comparator for keeping a budget.
+- **The corrected controller passed one of eleven registered tests.** On the BurstGPT
+  windows it beat the budget-gated stack by 0.0152 [0.0118, 0.0186], 2.7% of the stack's
+  J_L (LV-T1). On the main matrix it beat no comparator. Under one-interval lag it lost to
+  the gated stack and to capped HPA (LV-L1, LV-L2), the reverse of ACTUATION's AC-H3. On
+  the held-out workloads it lost to the gated stack by 0.1230 (LV-O1).
+- **Restoring the published switching penalty repaired most of the loss under lag**: that
+  variant beat the corrected controller by 0.0650 and the gated stack by 0.0301 (LL-H1,
+  LL-H2), but not capped HPA (LL-H3 FAIL). With instant actuation it beat both as well
+  (LL-H4, LL-H5).
+- **That best variant then passed three of nineteen registered tests**: against the
+  budget-gated stack on the main matrix (L2-M1) and, under measured GPU prices, against
+  the cost-aware gated stack and capped HPA (L2-G1, L2-G3). On the held-out workloads all
+  three comparators were better (L2-O1 to O3). On the BurstGPT windows its edge over the
+  gated stack, 0.0048 [0.0017, 0.0080], missed its Holm threshold (L2-T1), and the arms
+  that ignore the budget were better by about 0.12 (L2-T2, L2-T3).
+- **No per-layer stack without a budget gate lost to the joint controller**, in seven
+  registered tests (LV-B4; L2-M2, L2-R2, L2-L1, L2-O2, L2-T2, L2-G2).
+- **Joint against decoupled search** was worth 1.3–4.5% of J_L in LEVEL and 0.3–2.3% in
+  LEVEL2.
+
+*Status (2026-12-23): what the thesis claims now.* With rate-limited steps, per-layer
+optima very nearly compose; the opposite claim is withdrawn. Programme 2
+(`research/PROGRAMME2.md`) asks when joint control can matter; its records are outside
+this directory.
+
 ---
 
 ## Campaign ledger (chronological)
@@ -191,8 +221,8 @@ row above). → `ADVANCED.md`
 ### 3. v2 pre-registered matrix — 2,100 runs (Phases 0–5+8)
 
 `jcac_v2` = Holt + adaptive capacity, protocol frozen in `PREREG_V2.md` before any run.
-**H1 FAIL** (SLO not significantly below HPA/KEDA — parity at −43…−48% cost; beats FIRM
-p=2e-19). **H2 PASS** (no large-effect self-regression; cost −11% vs v1, p=4e-36).
+**H1 FAIL** (SLO not significantly below HPA/KEDA — parity at −43…−48% cost, as published
+and since withdrawn, see the SLO row above; beats FIRM p=2e-19). **H2 PASS** (no large-effect self-regression; cost −11% vs v1, p=4e-36).
 Iso-cost gate v2: budget-matching flips Static from win-by-spending to 3/5 loss; 36/60
 cells are budget-infeasible for cache-max (outspends 36×). v1 `jcac` stays the headline
 system per pre-registration. → `RESULTS_V2.md`
@@ -246,7 +276,8 @@ jitter drawn once per window and shared across systems (exact pairing). **First 
 (n=16): HT FAIL** — underpowered (p≈0.07–0.11), but every point estimate reproduces the
 v1 ranking (J −0.25..−0.28, cost −76%). **Powered second sample (n=96, independent
 seeds, ~94% power): HT2 PASS with disclosure** — J beats HPA/KEDA/FIRM at p ≤ 5.5e-05
-(d_z −0.43..−0.47), **cost −70% (−$77..−$80 per window, p ≤ 4.3e-06)**, and the
+(d_z −0.43..−0.47), **cost −70% (−$77..−$80 per window, p ≤ 4.3e-06)** (as published;
+withdrawn at eviction and budget parity, see the Cost row above), and the
 pre-registered disclosure is honored: a violation trade of +0.07 (p < 1e-6) rides along
 — the same attainment-for-multiples-of-spend trade quantified everywhere else. Both
 collection segments show the identical effect; the first sample's segment-2 parity was
@@ -271,6 +302,11 @@ overestimates reactive lateness in that cell, a direction that had favored jcac 
 What the campaign establishes: the full jcac loop runs live under a mechanical actuation
 gate, capacity parity held, no live degradation. No thesis claim rested on live ranking
 reproduction; the claims stand on the sim and replay substrates, scoped as such.
+*Correction (2026-12-23, from `ERRATUM_ZERO_DEMAND_PLANNER.md`):* that sitting's planner read
+zero demand for every tenant, so the jcac arm held its initial configuration in every run, and
+the DISAGREE verdict says nothing about the controller's plans. 10 of the 12 runs are valid,
+not 12; `crud_bursty` rests on one valid jcac run. This was a wiring check, not the full loop
+running live.
 → `PHASE7_ORDINAL.md`, run table `eval/results/phase7_live_runs.csv`
 
 ### 9. VTC-replica fairness comparison — 200 runs
@@ -292,7 +328,8 @@ mirrors of the v1 headline matrix under a changed world, spot-checked bit-identi
 - **Tier-price sensitivity (§15).** Break-even accounting (`BREAKEVEN_TIER.md`,
   exploratory): re-pricing every rep-0 row across 60 frozen price vectors reverses no
   aggregate cost win anywhere. Decision rerun (`RESULTS_TIER_RATIO.md`, 1,800 runs at the
-  measured GPU corner 1:1.516:16.64): **TR-H1 cost PASS 5/5** (p ≤ 6.8e-47), **TR-H2 J
+  measured GPU corner 1:1.516:16.64, superseded since by 1:1.475:1.518 with every layer on
+  the GPU, `RESULTS_TIER_RATIO_V2.md`): **TR-H1 cost PASS 5/5** (p ≤ 6.8e-47), **TR-H2 J
   PASS 5/5**; given cheap mid-tier inference the joint controller re-plans into it
   (mid-tier steps 1.7% → 13.7%) and still wins — adaptation the frozen-decision reading
   cannot show.
@@ -584,7 +621,7 @@ campaign replay bit-identically (spot-check drift **0.00e+00**).
 | Cache hit quality | **precision-vs-τ shape + strata** (0.443 same-model vs 0.223 cross-model; first-turn 0.353; `CACHE_PRECISION.md`) | "69% of hits are wrong" | the ρ=0.70 proxy is deflated by LLM response stochasticity — near-duplicate prompts (τ≥0.95) only agree 33.8% — so the absolute precision under-states correctness; relative readings are the claim |
 | Effect sizes, real-demand replay | **d_z with 95% bootstrap CI** (`EFFECT_SIZES.md`, n=96 rows) | bare p-values below ~1e-6 | at hundreds of paired seeded runs, tiny p measures simulator determinism; the interval is the citable unit |
 | Planner scalability | growth exponent 1.45; p95 crosses the 3 s timeout at 128 tenants (`PLANNER_SCALING.md`) | "linear in tenants" (design intuition) | measured super-linearity is the price of the joint fairness term; past the timeout the designed fallback holds the last good plan |
-| Live validation | **both arms live-verified end-to-end; ordinal check recorded DISAGREE — live parity at the replica-only projection** (`PHASE7_ORDINAL.md`) | any "sim ranking confirmed live" claim | the frozen protocol's primary reading flips in both cells; live separations (0.002 in J) are within rep spread, and the cache lever behind the sim's `ai_cacheable` separation is inert live by construction |
+| Live validation | **both arms live-verified end-to-end; ordinal check recorded DISAGREE — live parity at the replica-only projection** (`PHASE7_ORDINAL.md`) | any "sim ranking confirmed live" claim | the frozen protocol's primary reading flips in both cells; live separations (0.002 in J) are within rep spread, and the cache lever behind the sim's `ai_cacheable` separation is inert live by construction; the planner read zero demand throughout, so this was a wiring check only (`ERRATUM_ZERO_DEMAND_PLANNER.md`) |
 | Cost/J win robustness to prices & cache curve | **survives both: TR-H1/H2 PASS 5/5 at the measured GPU price corner (`RESULTS_TIER_RATIO.md`); HK-H1/H2 PASS 5/5 under the measured cache curve (`RESULTS_HK_ADOPTION.md`)** | the published-economy numbers as if they were the only economy | the headline still runs on the published economy for bit-reproducibility; these two pre-registered reruns are the sensitivity evidence, cite them *as* robustness, not as replacements |
 | Fallback under failure | **jcac with a 1-min-dead planner beats a healthy HPA (CH-H1, dz −1.69); a freeze costs jcac *less* than HPA (`RESULTS_CHAOS_SIM.md`)** | any live-chaos claim | the chaos campaign is sim-substrate (controllers blind, engine-injected); the live chaos demonstration has since run (`RESULTS_LIVE_CHAOS_P99.md`), but with a planner that saw zero demand, so LC-H1 could not fail (`ERRATUM_ZERO_DEMAND_PLANNER.md`; audit 2026-09-26) |
 | Robustness to the model's *forms* | **LM/MX/TW all PASS with narrowed margins; SLO non-inferiority held in all three (`RESULTS_LM_ADOPTION.md`, `RESULTS_MIXTURE_P95.md`, `RESULTS_TIER_WU.md`)** | the published-form numbers as if forms were validated wholesale | same rule as the economy reruns: cite these *as* structural robustness; intra-interval determinism and p95-as-finest-statistic remain unvaried. **Qualified (check-up 2026-10-14) by `RESULTS_STRUCTURAL_MISMATCH.md`**, where the planner believes the published forms while the plant runs altered ones: the blind planner beats `keda_fair` on the tierwu plant only (SM-H1, 1 of 5 plants PASS), and beats the layered stack on 4 of 5 but not on the live-fitted plant, where it is worse (SM-H2[live] FAIL, ΔJ +0.1052); its SLO guards fail on the live plant against both comparators and on mixture against the layered stack |
