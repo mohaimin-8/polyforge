@@ -351,8 +351,8 @@ the cluster. Every 10 seconds the operator asks the planner for a plan and
 applies it to real Deployments, the cache budget and the model tier. On a
 rented GPU server with three real models (Qwen 0.5B, 3B and 7B), the first
 live run lost: its model predicted 3,500 ms where the server answered in 1 ms,
-and it assumed a server could take 100 units of work where the calibrated run
-measured about 1,120. With online calibration it won in the primary cell (B1', `RESULTS_WAVE4_CALIBRATED.md`). A
+and it assumed a server could take 100 units of work where the calibrated runs
+showed at least 1,120. With online calibration it won in the primary cell (B1', `RESULTS_WAVE4_CALIBRATED.md`). A
 five-seed replication was pre-registered, but I could not fund the cloud time,
 so it was not run."
 
@@ -401,9 +401,10 @@ first run. `scripts/check_prereg_timing.py` checks this for every campaign in
 CI: of the 77 campaigns with run data, 75 ran after their protocol, and the two
 that did not are named in the script and the records."
 
-In `tmp/site/index.html` show `HYPOTHESIS_LEDGER`: all 181 registered tests
-with a p-value; 89 passed as registered, 66 still pass after a correction
-across the whole programme. The failures are published too.
+In `tmp/site/index.html` show `HYPOTHESIS_LEDGER`: 181 registered tests scored
+with a p-value; 89 passed as registered, 66 still pass after a strict correction
+across the whole programme and 83 after a milder one. The failures are
+published too.
 
 ---
 
@@ -423,7 +424,7 @@ across the whole programme. The failures are published too.
 | live GPU, calibrated (B1') | cheapest of 3 valid comparators at equal fairness: PASS | `RESULTS_WAVE4_CALIBRATED.md` |
 | scaling | 1,024 tenants: one plan 71 s; 32-tenant cells 195 ms each | `PLANNER_CELLS.md` |
 | 24-hour live soak | 25,806,353 requests, 0 dropped, 0 restarts | `RESULTS_LIVE_SOAK_V8.md` |
-| registered tests | 181 with p; 89 PASS; 66 survive programme-wide Holm | `HYPOTHESIS_LEDGER.md` |
+| registered tests | 181 with p; 89 PASS; 66 survive programme-wide Holm, 83 the milder Benjamini-Yekutieli (JN-C1 only the milder) | `HYPOTHESIS_LEDGER.md` |
 
 ## Questions you may be asked
 

@@ -44,7 +44,7 @@ SLO & \textbf{Closed honestly} (iso-attainment; bounded) &
 As published: violation parity with tuned HPA/KEDA at $-43\ldots{-48\%}$ cost;
 beats FIRM. Against re-tuned HPA: $-19\%$ cost at $+60\%$ violation (RT-H1).
 Overload: reactive scalers buy attainment at 3.2--3.4$\times$ spend
-(H1$'$ FAIL); forecast mechanism confirmed (H2$'$ PASS); spike-class
+(H1$'$ FAIL); the forecast mechanism passed its test (H2$'$); spike-class
 exploratory win. Adjudicated on the unbounded severity metric: the synthetic
 advantage is \emph{understated} (excess 0.214 vs.\ 0.429 for
 \texttt{hpa\_fair}) and holds on Azure, but \textbf{reverses on BurstGPT}
@@ -329,7 +329,9 @@ violation --- \textbf{RQ-H1/RQ-H2 FAIL}, published as a null
 (\evfile{RESULTS\_RISK.md}). The one-changed-factor follow-up sizes capacity
 at the quantile but projects cost and checks the budget at the point
 forecast (Figure~\ref{fig:risk-budget-frontier}): \textbf{RB-H1 PASS} at the
-pre-declared $q=0.90$, but the violation curve turns back up at $q=0.95$, so
+pre-declared $q=0.90$ (violation $-0.0023$, $p=0.007$; a small effect that does
+not survive a correction across all campaigns, Section~\ref{sec:method-stats}),
+but the violation curve turns back up at $q=0.95$, so
 the monotone frontier RB-H2 required is not claimed
 (\textbf{RB-H2 FAIL}) and strict domination of the reactive arms is not
 either (\textbf{RB-H3 FAIL}; \evfile{RESULTS\_RISK\_BUDGET.md}).
@@ -386,8 +388,8 @@ for the cache-max posture (it outspends the budget 36$\times$). Per the
 pre-registered stopping rule, \texttt{jcac\_v2} was not re-tuned after the
 H1 failure; v1 \texttt{jcac} remains the headline system.
 
-\section{The v3 overload matrix: a failed hypothesis and a confirmed
-mechanism}
+\section{The v3 overload matrix: a failed hypothesis and a small forecasting
+effect}
 \label{sec:eval-v3}
 
 The v2 matrix's demand shapes are smooth enough that reactive scalers keep
@@ -404,14 +406,17 @@ overload attainment with 3.2--3.4$\times$ \polyforge{}'s spend (seasonal is
 $-69/{-71}\%$ on cost at $+0.05/{+0.09}$ violation), and only \polyforge{}
 honors the cluster capacity cap at these amplitudes (a disclosed harness
 asymmetry, strict against us). \textbf{H2$'$ PASSED}: seasonal forecasting
-reduces violations against trend ($p=6{\times}10^{-4}$) at no cost
-regression --- the mechanism is real. In the declared-exploratory spike
+reduces violations against trend ($0.1894$ against $0.1962$,
+$p=6{\times}10^{-4}$) at no cost regression. The effect is small, and corrected
+across all campaigns together it survives only the milder of two corrections
+(Section~\ref{sec:method-stats}). In the declared-exploratory spike
 class, where reaction is structurally impossible, the full predicted
 phenomenon appears: seasonal beats HPA on violation
 ($p=5{\times}10^{-5}$, $\dz{=}0.57$) at $-46\%$ cost. Composite $J$: wins
 against all three baselines ($p \le 1.3{\times}10^{-11}$). The
 pre-registered stopping rule closes confirmatory SLO attempts for this
-thesis: two attempts, two published failures, one confirmed mechanism.
+thesis: two attempts, two published failures, and one mechanism that passed
+its own test.
 
 \section{Real demand: the BurstGPT replays}
 \label{sec:eval-replay}
@@ -801,9 +806,14 @@ against \$0.2960 for the cheapest single-knob arm (tier-only, $+23.3\%$ for
 \jcac{}) at equal fairness --- \textbf{WL-H1 FAIL}, with the knob-liveness
 gate WL-H2 passing in all sixteen windows. Losing to one's own ablation is a
 defect in the optimisation, not a fact about jointness, and the defect was
-found in two parts (an open-loop plant model and a hysteresis ratchet) and
-corrected as an opt-in arm, \texttt{jcac-calibrated}, under a new frozen
-protocol.
+found in two parts. The plant model ran open loop on the simulator's constants:
+at the cell's peak it predicted a CRUD p95 of 3{,}500\,ms where the cluster
+served 1\,ms, and it gave a replica 100 work units of capacity where the later
+runs put it at 1{,}123 or more
+(\evfile{research/calibration/LIVE\_PLANT\_FIT.md}). And a hysteresis ratchet
+kept every replica added on a projected violation, because the switching
+penalty exceeded the saving. Both were corrected in an opt-in arm,
+\texttt{jcac-calibrated}, under a new frozen protocol.
 
 \textbf{B1$'$} (\evfile{PREREG\_WAVE4\_CALIBRATED.md} $\to$
 \evfile{RESULTS\_WAVE4\_CALIBRATED.md}; Figure~\ref{fig:calibrated-plane}):

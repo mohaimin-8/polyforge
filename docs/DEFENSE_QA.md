@@ -59,6 +59,15 @@ decisions where the bound applies).
   missed the testbed's SLO attainment by a median 29.8% against a 25% target,
   while ranking the cells well (rho 0.89, `VALIDATION_V2.md`). Simulated results
   are statements about the plant.
+- **"You ran 181 tests. Isn't something bound to pass by luck?"** Each campaign
+  corrects for its own tests only, so all of them were also checked together
+  (`HYPOTHESIS_LEDGER.md`, exploratory). 89 passed; 66 of those survive a strict
+  correction over every campaign (Holm) and 83 a milder one
+  (Benjamini-Yekutieli). JN-C1, the test behind the 1.6%, survives only the
+  milder one (p = 0.0025); so do WD-H1, FJ-H2, AC-H3, AC-H4 and the forecasting
+  test H2′. RB-H1 survives neither. The claim does not rest on JN-C1's p-value.
+  It says the effect is *small*, which is its interval: 0.0022 to 0.0121,
+  inside the registered margin of 0.025.
 - **"Did the planner see the real demand in your live runs?"** Not fully, and the
   thesis says so. In the first sitting and in the live fault test it read zero. In
   the later runs of programme 1 it read each tenant's web traffic divided by the
@@ -88,6 +97,7 @@ decisions where the bound applies).
 | 21 | It has run since, on one rented GPU host: the published controller lost to its own tier-only ablation (WL-H1), and a corrected one beat the three valid arms, in-sample, with two replications. Point (b) compares with a stack whose tier rule ignored price; joint against separate search is worth 1.6% of J (JN-C1). |
 | 24 | With corrected comparators the model's form does matter. Planning on the published forms, the controller beat fair KEDA on one of five altered plants, showed no difference from fair HPA on four, and was worse than it on the plant fitted to live data (`RESULTS_STRUCTURAL_MISMATCH.md`). |
 | 25, 26 | Proposition 1 is false for the two-sweep solver (23 of 1,830 cycles left a tenant a better move) and holds for the convergent one (`THEORY_V2.md`, correction). |
+| 27 | RB-H1's pass (p = 0.0073) does not survive a correction across all campaigns. It fits the diagnosis; it is not "the strongest possible confirmation" of it. |
 | 28 | The eight-tenant floor has been computed since (0.126189), and the extension failed: HPA and KEDA both measure below it (S3, `RESULTS_SEPARATION_MT_V3.md`). The "measured" column is against the comparators as published. |
 
 ## 1. "Your headline numbers come from your own simulator."

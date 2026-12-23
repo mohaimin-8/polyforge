@@ -93,7 +93,7 @@ outcomes.
 
 \paragraph{``Your SLO story moved the goalposts.''} The ledger is the
 answer: two confirmatory SLO failures published as failures, one mechanism
-confirmation, and a stopping rule forbidding a third attempt. The first
+test that passed, and a stopping rule forbidding a third attempt. The first
 account to come out of them, parity at $-43\ldots{-48\%}$ cost, held only
 against the comparators as published and is superseded: against HPA re-tuned
 per cluster size the controller trades 19.3\% lower cost for 60.1\% higher
@@ -317,6 +317,12 @@ are read against that one claim.
         operator who weighs lateness more should prefer the tuned reactive
         scaler; one who weighs it less may prefer \jcac{}'s cheaper, later
         service.
+  \item \textbf{Many tests were run.} The campaigns scored 181 tests with a
+        p-value, each corrected only within its own campaign. Of the 89 that
+        passed, 23 do not survive a strict correction across all of them, and
+        the directional test of coordination (JN-C1) is one of the 23
+        (Section~\ref{sec:method-stats}). The load-bearing claim does not need
+        that test: it rests on the measured size of the effect and on a bound.
   \item \textbf{The evidence chain is self-contained.} Simulator, baselines,
         objective function, trace ETL, and analysis are one author's code on
         one machine; the GPU tier-bench replication reproduces the author's

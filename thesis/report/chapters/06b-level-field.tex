@@ -78,7 +78,11 @@ layered stack on the plant re-fitted to the deployed gateway, by $0.1052$
 With objective, forecast, budget filter, caps and lattice held fixed, joint
 search lowered $J$ by $0.0066$ $[0.0022, 0.0121]$ relative to decoupled
 search, 1.6\% of the decoupled arm's $J$, inside the registered $\pm0.025$
-equivalence margin (JN-C1). The result does not hinge on the cache curve:
+equivalence margin (JN-C1). The directional test passed ($p=0.0025$) but,
+corrected across all campaigns together, it survives only the milder of two
+corrections (Section~\ref{sec:method-stats}); that coordination is worth little
+rests on the interval, not on that p-value. The result does not hinge on the
+cache curve:
 under the curve fitted to real LMSYS prompts and under a high one the
 reduction was 1.4\% and 1.1\% of $J$ (CS, \evfile{RESULTS\_CACHE\_SENSITIVITY.md}).
 With answer quality priced into the objective the two searches tied
@@ -214,5 +218,8 @@ steps the gain rose by $0.0187$ on the published plant and $0.0315$ on the
 coupled one (WD-H1, WD-H2); on the live-fitted plant, where AI work never
 loads the replicas, it did not rise (WD-H3). Wide steps also made the joint
 controller itself worse on every plant (WD-H5): coordination pays only in a
-regime this controller should avoid. Chapter~\ref{ch:programme2} turns this
+regime this controller should avoid. Corrected across all campaigns together,
+WD-H1 survives only the milder correction and WD-H5 on the published plant
+neither; WD-H2, and WD-H5 on the other two plants, survive both
+(Section~\ref{sec:method-stats}). Chapter~\ref{ch:programme2} turns this
 heuristic into a bound that holds decision by decision.

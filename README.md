@@ -88,9 +88,10 @@ fresh, shared seeds. What the evidence now supports:
 - **On live hardware the controller must calibrate its model online.** The
   published controller lost to its own tier-only ablation live (B1, WL-H1 FAIL);
   its plant model predicted 3,500 ms CRUD p95 at the cell's peak, which the
-  cluster served at 1 ms (`PREREG_WAVE4_CALIBRATED.md`), and the calibrated run
-  measured a replica capacity of 1,123 work units against the 100 assumed
-  (`live_plant_b1prime.json`, 11×). With online calibration it won its cell
+  cluster served at 1 ms (`PREREG_WAVE4_CALIBRATED.md`), and the calibrated runs
+  put a replica's capacity at 1,123 work units or more against the 100 assumed
+  (`LIVE_PLANT_FIT.md`; a lower bound, no run reached congestion). With online
+  calibration it won its cell
   (B1′, WL-H1′ PASS), but on one host × one seed, in-sample, and with a
   replica-only comparator later shown to be a harness artifact
   (`ERRATUM_WAVE4_REPLICA_ONLY.md`). A five-seed replication with a held-out cell
@@ -105,10 +106,13 @@ fresh, shared seeds. What the evidence now supports:
   real-trace forecasting results, the semantic-cache measurements, and the
   planning-cell scaling result.
 
-Across programme 1's records, 181 registered tests carry a p-value; 89 passed as
-registered, and 66 of those survive a programme-wide Holm correction
-(`research/analysis/HYPOTHESIS_LEDGER.md`). The audit report is outside the
-repository; the fixes and re-runs are commits `8a697b8` onward.
+Programme 1's result tables score 181 registered tests with a p-value; 89 passed as
+registered. Of those, 66 survive a programme-wide Holm correction and 83 the milder
+Benjamini–Yekutieli one. JN-C1, the directional test behind "about 2% of J",
+survives only the milder one; that coordination is worth little rests on its interval
+(`research/analysis/HYPOTHESIS_LEDGER.md`, which also lists 72 tests scored outside
+those tables). The audit report is outside the repository; the fixes and re-runs are
+commits `8a697b8` onward.
 
 ## Install the operator (Helm)
 
@@ -158,7 +162,7 @@ The current implementation provides a persistent control-plane backend:
 - open-source packaging: `polyforge-operator` Helm chart (`deploy/helm/polyforge-operator`), architecture guide, contributor guide + templates, Zenodo artifact bundler, release checklist (`docs/RELEASE_CHECKLIST.md`, W39)
 - advanced controller work: pluggable demand forecasters (persistence / trend / damped Holt / online-seasonal) with a forecast ablation showing Holt beats the W30 trend default by ~16% on SLO violation at equal cost; self-calibrating JCAC that learns effective capacity from realized-vs-projected feedback; a reconfiguration-realism scoring mode (replica startup lag + cache warm-up) where hysteresis and self-calibration earn their keep (`research/analysis/ADVANCED.md`, figs 13–15)
 - **security contribution — cross-tenant cache timing side channel:** a shared semantic cache leaks tenant prompt membership at AUC 0.88 from response time alone; PolyForge's per-tenant bounded cache (W28) returns the attacker to chance, and demand-proportional sizing recovers 18% of a naive equal split's hit-rate penalty, so isolation still costs 24% of the hit rate (`research/security/`, `TestCacheGivesNoCrossTenantHit`, fig 16)
-- **v2/v3 pre-registered evaluation campaign** (every hypothesis pushed to GitHub before its data existed; nulls published): iso-cost gate quantifying that static/cache-max postures buy their metric wins with 12–36× spend (`RESULTS_V2.md`); overload matrix proving the forecast mechanism (seasonal < trend on violation, p=6e-4) and the honest boundary — tuned reactive scalers buy attainment at 3.2–3.4× spend (`RESULTS_V3.md`); security defense frontier where per-tenant partitioning dominates padding/TTL-jitter (fig 17, `ADVANCED.md`); fairness γ-term honestly nulled under injected interference (`FAIRNESS_V2.md`)
+- **v2/v3 pre-registered evaluation campaign** (every hypothesis pushed to GitHub before its data existed; nulls published): iso-cost gate quantifying that static/cache-max postures buy their metric wins with 12–36× spend (`RESULTS_V2.md`); overload matrix in which the forecast mechanism passed its test (seasonal < trend on violation, p=6e-4; programme-wide it holds only under the milder correction) and the honest boundary — tuned reactive scalers buy attainment at 3.2–3.4× spend (`RESULTS_V3.md`); security defense frontier where per-tenant partitioning dominates padding/TTL-jitter (fig 17, `ADVANCED.md`); fairness γ-term honestly nulled under injected interference (`FAIRNESS_V2.md`)
 - **real-trace evaluation (BurstGPT v2.0, 10,632,194 real Azure OpenAI/ChatGPT requests):** reproducible fetch+ETL (`research/traces/fetch_burstgpt.py`); forecast ablation on real periodicity — damped Holt −26.9% one-step RMSE vs the trend default, and the synthetic stand-in's seasonal prediction published as *not transferring* (`FORECAST_TRACE_REAL.md`); pre-registered headline replay on real demand shape — first sample (n=16) underpowered but directionally consistent (`RESULTS_TRACE.md`); powered second sample (n=96): PolyForge beat the published HPA/KEDA/FIRM on the composite objective at p ≤ 5.5e-05 with cost −70% (`RESULTS_TRACE2.md`) — **against comparators later found handicapped; after fair accounting and budget parity the comparative cost claim was withdrawn** (`RESULTS_TRACE_PARITY.md`, `RESULTS_BUDGET_PARITY.md`)
 - **VTC-style replica baseline (a replica-level transplant of the OSDI '24 fair scheduler):** as published, tuned least-weighted-service-first pool division loses the joint objective to PolyForge (d_z=−1.12, p=3e-19) and scores lower on Jain's fairness index (0.9599 vs 0.9705, p=1.5e-6) (`VTC_FAIRNESS.md`, pre-registered). Caveats from the audit: the VTC arm carried the eviction charge and the pinned 128 MB cache, so its 55% higher cost is not like-for-like, and its fair-division rule never engaged on the tuning slice, so its tuned setting is HPA's (`TUNING_EXTENDED.md`). The lead does not extend to corrected HPA, KEDA and layered stacks, which mostly score higher than PolyForge on Jain (`RESULTS_JOINTNESS.md`, `RESULTS_LEVEL.md`)
 - **related-work position:** capability + performance matrix vs SageServe (POMACS '25), Chiron, Aladdin, VTC/Equinox/D²LPM, GPTCache/SCALM/InstCache/MeanCache — no surveyed system co-optimizes replicas, semantic cache, and model tier against one multi-tenant objective, and none publishes pre-registered nulls (`docs/RELATED_WORK.md`)
@@ -426,7 +430,8 @@ that each campaign ran after its protocol (two did not, and are disclosed).
   parity at −43…−48% cost" rested on the handicapped comparators and is
   withdrawn with the other comparative cost claims. Against re-tuned HPA and KEDA
   the joint controller's SLO overshoot is about twice theirs (`RESULTS_RETUNED.md`);
-  the forecast mechanism result stands.
+  the forecast mechanism result (v3 H2′) compares two forecasters inside one
+  controller and does not depend on those comparators.
 - **Latency percentile.** p95, not p99 — deliberate, documented deviation
   (`eval/README.md`); measured live percentiles can report both.
 - **Cache.** The live control plane exercises per-tenant partitioning
