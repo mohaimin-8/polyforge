@@ -14,13 +14,17 @@ Deadline and rules: `SUBMISSION.md`.
   (its file name carries no author or system name)
 - `ICEEICT2027_camera_ready_preview.pdf` – preview of the final version with
   authors and links: **never upload it for review**
+- `ICEEICT2027_corrected_blind.pdf` – the corrected text in the blind layout, for
+  comparing with the submitted copy
+- `PID_Abstract.docx` – the abstract in the conference's own Word template. Put in
+  the paper ID and the two e-mail addresses, then save it as `PID_Abstract.pdf`
 - `REVIEW_RESPONSE.md` – point-by-point responses to the internal and external reviews
 - `CHANGES_round11.pdf` – the eleventh round (31 Oct 2026): the second
   external review and three registered follow-up experiments, marked against
   the tenth-round version. See "Eleventh round" in `REVIEW_RESPONSE.md`.
 - `main.tex` holds the corrections for the camera-ready version (24 Dec 2026,
   "Thirteenth round" in `REVIEW_RESPONSE.md`); the submitted text is commit
-  8788691. The PDFs named here are in the paper's zip, not in git:
+  8788691. The PDFs and the Word file named here are in the paper's zip, not in git:
   `ICEEICT2027_submission.pdf` stays the file that was submitted.
 - `CHANGES_round13.pdf` – the thirteenth round, marked against the submitted
   version.
@@ -55,5 +59,7 @@ or conditions.
 ## Before the camera-ready version
 
 - Put the copyright line ICEEICT sends with its camera-ready instructions into
-  `\copyrightline` (near the author block in `main.tex`).
+  `\copyrightline` (near the author block in `main.tex`; it is empty there). The
+  preview PDF shows the line on the conference's page, which still has the ISBN of
+  2024 (`SUBMISSION.md`).
 - Add author e-mail addresses to the author blocks.
