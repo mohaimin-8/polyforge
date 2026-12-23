@@ -77,3 +77,38 @@ def test_rows_keep_their_section_and_subheading(monkeypatch, tmp_path):
             "| **TP-H1a** | 0.0133 | FAIL |\n")
     (row,) = mod.parse("R.md", text)
     assert row["section"] == "BurstGPT" and row["heading"] == "Hypotheses"
+
+
+def test_wins_and_verdicts_in_a_sentence_are_reported_not_dropped(monkeypatch, tmp_path):
+    # 2026-12-24: seven campaigns score each comparison WIN, and V3's H2' and
+    # VTC's HV1 state their verdict in a sentence; none was counted or named.
+    mod = _mod(monkeypatch, tmp_path)
+    text = ("## HK-H1 composite-J win vs every baseline\n| baseline | p | verdict |\n|---|---:|---|\n"
+            "| hpa | 4.7e-27 | WIN |\n| keda | 1.6e-78 | WIN |\n\n"
+            "## H2′ (confirmatory) - mechanism\n| metric | p |\n|---|---:|\n| cost | 0.01183 |\n\n"
+            "- violation below trend at p<0.01: **yes** (p=0.000581, d_z=-0.225)\n\n**H2′: PASS** - as measured.\n\n"
+            "## OP-H2\n**OP-H2 FAIL** - spread 0.0055 (threshold 0.01).\n")
+    assert mod.parse("R.md", text) == []
+    assert [(r["label"], r["scored"], r["verdict"], r["ps"]) for r in mod.outside("R.md", text)] == [
+        ("HK-H1", "WIN", "PASS", [4.7e-27, 1.6e-78]), ("H2′", "sentence", "PASS", [0.000581]),
+        ("OP-H2", "sentence", "FAIL", [])]
+
+
+def test_a_test_scored_in_a_table_is_not_listed_again_from_its_sentence(monkeypatch, tmp_path):
+    mod = _mod(monkeypatch, tmp_path)
+    text = ("## EP-H1\n| id | p | verdict |\n|---|---:|---|\n| **EP-H1a** | 0.2 | FAIL |\n\n"
+            "**EP-H1a: FAIL** - as measured.\n\n## What this means\n**EP-H1a FAILS, and that is the finding.**\n")
+    assert mod.outside("R.md", text) == []
+
+
+def test_the_left_out_tests_enter_a_second_correction(monkeypatch, tmp_path):
+    mod = _mod(monkeypatch, tmp_path)
+    assert mod.main() == 0
+    text = (tmp_path / mod.RECORD).read_text(encoding="utf-8")
+    body = text.split("## Registered tests outside the counts", 1)[1].split("\n## ", 1)[0]
+    (v3,) = [line for line in body.splitlines() if line.startswith("| `RESULTS_V3.md` | H2′ |")]
+    # p = 0.00058 misses the strict threshold and clears the milder one.
+    assert v3.split("|")[-3].strip() == "—" and v3.split("|")[-2].strip() == "reject"
+    # Readers of the full ledger key on a PASS/FAIL cell in column four.
+    assert all(line.split("|")[4].strip() not in ("PASS", "FAIL")
+               for line in body.splitlines() if line.startswith("| `"))
