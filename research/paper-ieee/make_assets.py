@@ -242,7 +242,7 @@ def draw_width(rows: list[dict]) -> Figure:
     ax_d.set_title("(b) disagreement", loc="left", fontsize=7)
     ax_d.set_ylim(bottom=0)
     handles, labels = ax_g.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=1, frameon=False, bbox_to_anchor=(0.5, 1.15),
+    fig.legend(handles, labels, loc="upper center", ncol=1, frameon=False, bbox_to_anchor=(0.5, 1.21),
                handletextpad=0.3)
     return fig
 

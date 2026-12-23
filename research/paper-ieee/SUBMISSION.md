@@ -54,12 +54,18 @@ default in `main.tex`). Do not put author names in the file name.
 
 ## Camera-ready (if accepted), 27 December 2026
 
+- `main.tex` now holds the corrected text (24 December 2026): nine corrections
+  found after submission, listed in `REVIEW_RESPONSE.md`, "Thirteenth round". The
+  submitted text is commit 8788691. If reviewers ask for changes, add them to
+  this version.
+
 - Set `\blindfalse` and `\camerareadytrue`: this prints the authors, the real
   system names, the data links, the conference header and the copyright line
   `979-8-3503-8577-9/26/$31.00 ©2027 IEEE` that the camera-ready page specifies.
 - The camera-ready version must also fit 6 pages. It does: with `\blindfalse`
   and `\camerareadytrue` the paper builds to 6 pages, header and copyright line
-  included. Re-check the page count after any edit made during review.
+  included, with about five lines left for the authors' e-mail lines. Re-check
+  the page count after any edit made during review.
 - The site's PDF eXpress ID (62016X) and the copyright line look copied from 2024
   (the home page gives IEEE Conference ID 72922). Confirm both with the organizers
   before generating the final PDF.

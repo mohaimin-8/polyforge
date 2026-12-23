@@ -483,3 +483,38 @@ eleventh-round text.
 **Not possible before the deadline.** GPU serving and models of batching,
 KV-cache memory, backlog or tier-switch lag; a live replication of the
 audited comparators; an anonymized artifact (needs the authors).
+
+## Thirteenth round (24 Dec 2026): corrections for the camera-ready version
+
+The submitted paper is `main.tex` of commit 8788691, also in
+`POLYFORGE_ICEEICT2027_final_v7.zip`. An audit of 11 November and the record
+`EXPLORATORY_RERUNS.md` of 24 December found statements in it that are wrong,
+or true only with a condition the paper does not give. This round corrects
+them. No reviewer comment is answered here: none has reached this folder. If the
+paper was accepted, this table can serve as the revision summary the
+camera-ready package asks for. The verdicts, the tables and the title are
+unchanged; so is every number of the submission except the ledger's totals.
+
+| # | Submitted text | What is wrong | Corrected in |
+|---|---|---|---|
+| C1 | JN-B1 and HO-B1 compare JC with the cheapest-tier stack; "on unseen demand it scores 23% worse than that stack"; the stack wins on the small cluster by 0.0732 | The layered stacks were registered without the cluster caps that bind JC, and the paper does not say so. The cheapest-tier stack held 43 replicas on average on the small cluster, against a cap of 24 | Abstract, III-D, Table IV caption, IV-B, checklist, VI. Beside the registered results: held to the caps the stack ties JC overall (−0.0053 [−0.0203, +0.0092]) and on the small cluster (+0.0066), and wins on unseen demand by 6.5% (0.0202 [0.0043, 0.0358]) |
+| C2 | "Held to the planner's budget, the autoscalers lose"; "it beats the autoscalers when they obey its budget" | They do not obey it. The filter trims replicas only, and leaves capped HPA and KEDA over budget on 3.0% and 3.2% of tenant-steps (JC: 0.9%) | Abstract, IV-B, VII |
+| C3 | "agent traffic requires a mid or larger tier" | An assumption of the plant (6 s on the small tier, 2.5 s on mid, 3.5 s on large), not a fact, and the coordination gain depends on it | III-C; IV-B: with agents fastest on the small tier there is no gain (−0.0009 [−0.0031, +0.0011]) |
+| C4 | Shed requests "drive the step's AI violation to its cap of 1" | Not always: a best-effort tenant with a warm cache stays below the cap | III-C |
+| C5 | Forbidden to shed, JC's J rises by 0.0677 and it loses to capped HPA | True of the registered variant, but most of the rise comes from its fallback, which cuts capacity and still serves over budget | IV-B: with a fallback that holds the configuration, J rises by 0.0138 [0.0062, 0.0225], at 17% more cost |
+| C6 | WD-H1 and WD-H5 are named as passes that do not survive the program-wide correction | Eleven of the 26 passes do not, JN-C1 (coordination) among them. By the ledger at submission the same eleven failed | III-E |
+| C7 | The program-wide ledger counts 146 tests of 62 protocols, 81 passed, 63 survive | True on 9 November. Three later campaigns are in the artifact now: 181 tests of 65 protocols, 89 passed, 66 survive | III-E |
+| C8 | "Every comparator defect we found favored the joint controller" except the missing budget | The missing caps favored a comparator too | V, VI |
+| C9 | Fig. 3: the legend touches a panel title | Cosmetic | `make_assets.py`, legend raised |
+
+**Exploratory numbers.** C1, C3 and C5 quote re-runs that no protocol
+registered, and the text marks each of them "exploratory". Their script
+(`exploratory_reruns.py`), runs and record are committed, and CI rebuilds the
+record.
+
+**Page budget.** Both versions are 6 pages; the camera-ready one leaves about
+five lines at the end of page 6 for the authors' e-mail lines. The room came
+from statements the paper made more than once: the introduction's list of
+checks (it now points to Table V), the shed percentages in the contributions
+and the conclusion, the shed shares that Table III prints, and the sentence
+that says twice what no live run measured. No qualifier was removed.
