@@ -62,6 +62,12 @@ TIERS = {
 }
 FIELDS = ["tier", "model", "tensor_parallel", "enforce_eager", "concurrency", "rep",
           "wall_s", "rps", "tokens_per_s", "error"]
+# Version 1 (2026-12-21) ran every tier with CUDA graphs first; the small tier's
+# engine died at concurrency 2 (as in the September probe), and a death after
+# the first level is kept as a partial curve, not retried. Version 2 runs the
+# small tier alone, eager mode only. Its rows are appended to version 1's.
+RUN_TIERS = ["small"]
+EAGER_MODES = (True,)
 
 
 def sweep(tier: str, eager: bool) -> list[dict]:
@@ -136,9 +142,9 @@ def main() -> int:
     with open("environment.json", "w") as f:
         json.dump(env, f, indent=1)
     rows: list[dict] = []
-    for tier in TIERS:
+    for tier in RUN_TIERS:
         done = False
-        for eager in (False, True):
+        for eager in EAGER_MODES:
             print(f"\n=== {tier} (enforce_eager={eager}) ===", flush=True)
             proc = subprocess.run([sys.executable, sys.argv[0], "--child", f"{tier}:{int(eager)}"],
                                   env=os.environ.copy())

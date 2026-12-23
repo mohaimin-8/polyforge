@@ -1,0 +1,26 @@
+{
+ "vllm": "0.11.0",
+ "torch": "2.8.0+cu128",
+ "cuda": "12.8",
+ "python": "3.13.16",
+ "gpus": [
+  "Tesla T4, 15360 MiB, 580.178.04",
+  "Tesla T4, 15360 MiB, 580.178.04"
+ ],
+ "n_predict": 48,
+ "warmup": 3,
+ "reps": 5,
+ "concurrency": [
+  1,
+  2,
+  4,
+  8,
+  16,
+  32,
+  64,
+  128,
+  256
+ ],
+ "prefix_caching": false,
+ "prompt": "Summarize the trade-offs between reactive and proactive autoscaling for multi-tenant model serving, mentioning cost, latency, and fairness in your answer. Keep the answer factual and complete."
+}
