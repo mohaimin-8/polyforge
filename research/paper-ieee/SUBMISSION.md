@@ -33,8 +33,32 @@ paper was also prepared for ECCE 2027; it must not be under review at ECCE
 | "Type 3 fonts are not allowed. All fonts are to be embedded" | all fonts embedded; none Type 3 (`pdffonts`) |
 | "File size: 3 MB" | about 0.35 MB |
 | Double-blind: no names, affiliations, addresses, "our previous/earlier work" self-citation, or anything that "directly or indirectly" discloses identity | `\blindtrue`: authors, links and the self-citation hidden; system names replaced by SysX / JC (both lead to the public repository) |
-| "similarity index must be less than 30%" (camera-ready: also below 3% from a single source) | 8-word overlap with every public source of this project is at most 1.2%; 3.8% combined |
-| IEEE multiple-submission policy (linked from the submission page) | the work must not be under review elsewhere; the older journal draft in `research/paper/` stays unsubmitted while this paper is under review |
+| "similarity index must be less than 30%" (camera-ready: also below 3% from a single source) | at most 2.4% from one other file of the public repository, 6.7% from all of them together (24 December 2026; see "Similarity" below) |
+| IEEE multiple-submission policy (linked from the submission page) | the work must not be under review elsewhere; the journal drafts in `research/paper-jss/` and `research/paper/` stay unsubmitted while this paper is under review |
+
+## Similarity: what a report may show
+
+Measured with `python scripts/text_overlap.py <paper>.pdf`: the share of this paper's words,
+references left out, that stand in a run of eight or more words in another tracked file.
+
+| Source | Submitted PDF | Camera-ready PDF |
+|---|---|---|
+| journal manuscript, `research/paper-jss/main.pdf` | 1.5% | 1.4% |
+| its unused table file `tables/tab_campaigns_base.tex` | 2.4% | 2.4% |
+| thesis, `thesis/report/main.pdf` | 0.7% | 0.7% |
+| every tracked file outside this folder, together | 6.7% | 6.7% |
+
+What is still shared is equations, table cells, axis labels, test names and the university's name.
+
+- **An older match is possible.** The journal manuscript was added on 10 November 2026 as an extended
+  version of this paper, and up to commit 7bdcc13 it shared 32% of the camera-ready text (35% of the
+  submitted text); the thesis shared 3%. Both were reworded on 24 December. A report made from an
+  earlier copy of the repository can still show those numbers. If the organizers ask: it is the
+  authors' own draft, not submitted anywhere, and the public version has been rewritten.
+- **This folder is not counted.** It holds the LaTeX source of this paper, which is public in the same
+  repository. A match there is the paper itself.
+- The figures given here before (1.2%, 3.8% together) were measured on 24 October, before the journal
+  manuscript existed.
 
 ## CMT fields (paste as plain text)
 
