@@ -9,3 +9,6 @@
 *.db binary
 *.png binary
 *.jpg binary
+# A PDF can hold no NUL byte early on; git then takes it for text and may rewrite line ends.
+*.pdf binary
+*.gz binary
