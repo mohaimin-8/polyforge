@@ -17,8 +17,8 @@ version predated the evidence site, the AWS sittings and the caption gate.)
 
 ## 2. Records and pre-registrations — done, gated
 
-- 92 records regenerate byte-identically (`scripts/reproduce.py`; CI
-  `reproduce` job; 23 figures with identical plotted data and captions); 19
+- 93 records regenerate byte-identically (`scripts/reproduce.py`; CI
+  `reproduce` job; 23 figures with identical plotted data and captions); 18
   more carry a stated reason in `UNGATED`; 65 pre-registrations;
   `check_preregs.py` proves no registered text moved after its result existed,
   and `check_prereg_timing.py` judges that 75 of the 77 campaigns with run data

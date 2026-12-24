@@ -326,11 +326,18 @@ The Compose database uses trust authentication and binds only to `127.0.0.1`; it
 Every measured claim traces to a committed script and a results file
 (single reading entry point: `research/analysis/RESULTS_MASTER.md`).
 
-**One-command reproduction of all committed records:**
+**One command per programme** rebuilds the reports from the committed data and
+compares them with the committed text (Python 3.13; details, and the documents that
+cannot be rebuilt this way, in [docs/REPRODUCE.md](docs/REPRODUCE.md)):
 
 ```bash
+# Programme 1: 93 records and 23 figures, into a scratch folder
 pip install -r eval/requirements-reproduce.txt
 python scripts/reproduce.py    # or --check to verify, --out <dir> to set output
+
+# Programme 2: its reports, in place, compared by git (use a clean checkout)
+pip install -r research/requirements-campaigns.txt
+python scripts/reproduce_programme2.py
 ```
 
 **Manual reproduction by phase.** Running a generator directly rewrites its committed

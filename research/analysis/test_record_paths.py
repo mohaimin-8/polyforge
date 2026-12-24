@@ -30,6 +30,10 @@ SELF_DIR = re.compile(
     r'Path\(__file__\)\.resolve\(\)\.parents?(?:\[0\])?\s*\.?\s*'
     r'(?:parent\s*)?/\s*(?:f)?"([^"]+\.(?:md|csv|json))"')
 
+# The same path through a module constant, which the pattern above cannot see
+# (`OUT = ANALYSIS_DIR / "PSEUDO_TENANT.md"` passed this sweep until 2026-12-24).
+OUT_CONSTANT = re.compile(r'^OUT\w*\s*=\s*(?:ANALYSIS_DIR|HERE)\s*/\s*f?"([^"]+\.(?:md|csv|json))"')
+
 # Each exception carries its reason, so the list cannot quietly become a place
 # to hide a new offender.
 ALLOWED = {
@@ -45,6 +49,9 @@ ALLOWED = {
     ("separation_mt_v3_walk.py", "separation_mt_v3_walk_min.json"):
         "the same walk's --out default under --bound min (audit 2026-09-26): an "
         "input artifact the walk produces, never a record the gate regenerates",
+    ("fit_p95_factor.py", "p95_tail_fit.json"):
+        "the fit whose two constants PREREG_LM_ADOPTION.md froze: a committed "
+        "input of the LM campaign, never a record the gate regenerates",
     ("planner_cells_paired.py", "PLANNER_CELLS_DEALIAS.md"):
         "a READ, not a write: the paired record quotes the published unpaired "
         "values beside its own, so it must read the committed copy, as "
@@ -58,7 +65,7 @@ def test_no_generator_writes_into_its_own_directory():
         if path.name.startswith("test_"):
             continue
         for line in path.read_text(encoding="utf-8").splitlines():
-            m = SELF_DIR.search(line)
+            m = SELF_DIR.search(line) or OUT_CONSTANT.match(line)
             if not m:
                 continue
             if (path.name, m.group(1)) in ALLOWED:
