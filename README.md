@@ -2,7 +2,7 @@
 
 PolyForge is a thesis-grade platform engineering research project for adaptive multi-tenant backend infrastructure that hosts hybrid CRUD and AI workloads.
 
-The target research contribution is a workload-aware controller that observes tenant traffic, classifies workload behavior, and recommends joint control actions across replicas, cache budget, and model routing.
+Its controller observes tenant traffic, classifies workload behavior, and decides replicas, cache budget and model tier together. The research question is whether, and when, that beats controlling each layer on its own.
 
 **Start here**: [docs/INDEX.md](docs/INDEX.md) (documentation map) · [ARCHITECTURE.md](ARCHITECTURE.md) (system tour) · [research/analysis/RECORDS_INDEX.md](research/analysis/RECORDS_INDEX.md) (every record, generated) · [research/analysis/RESULTS_MASTER.md](research/analysis/RESULTS_MASTER.md) (reconciled summary of the contested results) · [eval/README.md](eval/README.md) (evaluation + results) · [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/adr/](docs/adr/) (design decisions)
 
