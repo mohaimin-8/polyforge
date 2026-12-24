@@ -21,7 +21,7 @@ history and must not be submitted.
   room for (the ingredients of every score, points won and lost, the measured tier
   ladder, registration leads, the level field, the cost of wide steps).
   `tab_width`, `fig_sizes` and `fig_tradeoff` are copies from `../paper-ieee/`,
-  which does not print them. `tab_campaigns_base.tex` is no longer used
+  which does not print them
 - `test_paper_jss.py` — the generated numbers against the records, the committed
   tables against the generator, the abstract limit, and that the manuscript as a
   whole holds less than 3% of the conference paper's words
