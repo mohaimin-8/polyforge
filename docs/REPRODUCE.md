@@ -4,6 +4,9 @@ The project ran in two programmes, and each has one command. Both work from a
 clone alone: they rebuild the reports from committed data and compare them with
 the committed text. They need Python 3.13.
 
+On Windows, clone into a short folder or with `git clone -c core.longpaths=true`:
+the longest path in the repository has 148 characters, and Windows stops at 260.
+
 ## Programme 1: the records in `research/analysis/`
 
 ```
