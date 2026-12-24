@@ -5,20 +5,21 @@
 
 Every comparison in Sections~\ref{sec:chain}--\ref{sec:width} ran in a
 discrete-time simulator of the gateway (the \emph{plant}), with one
-controller configuration (an \emph{arm}) per run. A generated
-specification in the artifact lists every rate, shape, mix, budget,
-target and constant; this section gives what is needed to read the
-results.
+controller configuration (an \emph{arm}) per run. The artifact contains a
+generated specification with all rates, shapes, mixes, budgets, targets and
+constants; this section gives what is needed to read the results.
 
 \subsection{Plant}
 \label{sec:plant}
 
 \begin{table}[t]
-\caption{Model tiers of the plant: price per cache miss, base latency per
-AI request kind, and answer quality (mean of 11 benchmark scores of the
-Qwen2.5 instruction-tuned models~\cite{qwen25}, divided by 100; priced only
-in the QUALITY campaign). The prices form a synthetic 1:10:100 ladder;
-our own GPU bench measured 1:1.475:1.518 for the three models.}
+\caption{The model tiers as the plant assumes them and as we measured them. In
+the plant a tier has a price per cache miss, a base latency for each kind of AI
+request, and a quality score that only the QUALITY campaign prices: the average
+over 11 benchmarks that the instruction-tuned Qwen2.5 models were scored
+on~\cite{qwen25}, divided by 100. The bench sent each model 25 requests of 48
+output tokens, one after the other, on a host with two NVIDIA T4 GPUs; its price
+ratio is the ratio of the mean times.}
 \label{tab:tiers}
 \centering\tablefont
 \input{tables/tab_tiers.tex}
@@ -26,33 +27,34 @@ our own GPU bench measured 1:1.475:1.518 for the three models.}
 
 A replica serves 100 work units per second; a CRUD read costs 1 unit, a
 write 2, an embedding 5, a chat request 20 and an agent step 40, so AI
-traffic loads the replicas too. The semantic cache is a synthetic hit
-curve: $c$\,MB answer a fraction $h(c)=0.85\,c/(c+256)$ of a request kind's
-cacheable share (40\% of chat, 70\% of embedding and 10\% of agent
-requests), with no model of prompt similarity, eviction or drift. Fitted to
-200{,}000 real LMSYS-Chat-1M turns, the same form gives the much lower
-$0.285\,c/(c+19)$, which Section~\ref{sec:coordination} tests. Models run
-outside the plant; Table~\ref{tab:tiers} gives each tier's price per cache
-miss, base latency and quality. An agent request on the small tier takes
+traffic loads the replicas too. The semantic cache is reduced to one curve.
+Of the requests that can be cached at all (40\% of chat, 70\% of embedding and
+10\% of agent requests), $c$\,MB answer the fraction $h(c)=0.85\,c/(c+256)$;
+prompt similarity, eviction and drift are not modelled. The curve is
+synthetic. A fit of the same form to 200{,}000 turns of the LMSYS-Chat-1M data
+set gives $0.285\,c/(c+19)$, which is much lower and which
+Section~\ref{sec:coordination} tests. The models themselves lie outside the
+plant, and Table~\ref{tab:tiers} is all it knows about them. An agent request on the small tier takes
 6\,s at base, longer than on the mid (2.5\,s) or the large tier (3.5\,s);
 this non-monotone ladder is a modelling assumption (tool-loop retries on a
 weak model) that we did not measure, and it makes the cheapest tier miss
 the agent targets of premium and standard tenants.
-Congestion multiplies latency by $g(\rho)=1/(1-\rho)$, where $\rho$ is the
-work left after cache hits over the replicas' capacity; past $\rho=0.95$ the
-factor grows quadratically and is capped at 50. CRUD p95 latency is
-$1.4\,\ell_0\,g(\rho)$ for a class base latency $\ell_0$; with $q_k$ the
-traffic share and $h_k$ the hit rate of AI kind $k$, AI p95 latency (ms) is
+Utilisation $\rho$ is the work that is left for the replicas after cache hits,
+divided by the work they can do. It slows every request down by a factor
+$g(\rho)=1/(1-\rho)$, which is continued quadratically above $\rho=0.95$ and
+never exceeds 50. A CRUD class with base latency $\ell_0$ has a p95 latency of
+$1.4\,\ell_0\,g(\rho)$. For AI traffic, let $q_k$ be the share of request kind
+$k$, $h_k$ its hit rate and $L_{\tau,k}$ its base latency on tier $\tau$; the
+p95 latency in milliseconds is then
 \begin{equation}
 \label{eq:lat}
-\ell^{\mathrm{AI}}=1.4\sum_k q_k\bigl[20\,h_k+(1-h_k)\,L_{\tau,k}\,g(\rho)\bigr],
+\ell^{\mathrm{AI}}=1.4\sum_k q_k\bigl[20\,h_k+(1-h_k)\,L_{\tau,k}\,g(\rho)\bigr].
 \end{equation}
-with $L_{\tau,k}$ the tier's base latency. SLO targets of 150\,ms (CRUD) and
-2.5\,s (AI) are scaled by the tenant's class: 1 for premium, 2.5 for
-standard and 8 for best-effort. On a shed step, CRUD and cache hits are
-served as usual, but each AI cache miss gets no model call and enters
-(\ref{eq:lat}) at a flat 30\,s; we count these misses as \emph{shed
-requests}. Replicas cost \$0.048 per replica-hour and cache memory \$0.005
+SLO targets of 150\,ms (CRUD) and 2.5\,s (AI) are multiplied by a factor for
+the tenant's class: 1 for premium, 2.5 for standard and 8 for best-effort. Shedding leaves CRUD traffic and cache hits as they are. An AI request that
+misses the cache, however, reaches no model on a shed step, and its latency in
+(\ref{eq:lat}) is set to 30\,s; these misses are the \emph{shed requests} we
+count. Replicas cost \$0.048 per replica-hour and cache memory \$0.005
 per GB-hour. Actuation is instantaneous except in the ACTUATION campaign,
 where replica changes take effect one interval late and enlarged caches
 start half-warm; tier switches never lag.
@@ -86,43 +88,50 @@ traffic-weighted mean, so hits are credited linearly.
 \subsection{Workloads and design matrix}
 \label{sec:workloads}
 
-The main matrix crosses five workload classes (steady and bursty CRUD,
-cacheable and uncacheable AI, and agentic) with four eight-tenant mixes
-(uniform; premium-heavy; best-effort-heavy; and a whale mix in which one
-tenant sends four times the base demand) and three cluster sizes. The sizes cap each
-tenant at 6, 10 or 16 replicas and the tenants together at 24, 48 or 96
-replicas and 2, 4 or 8\,GB of cache, below the sum of the individual caps,
-so tenants contend for one pool. Hourly budgets are \$2, \$5 and \$8 for
-best-effort, standard and premium tenants (\$12 for the whale). This gives 60 \emph{design points}, each run for 120
-ten-second steps (20 simulated minutes); every arm runs five
+The main matrix has 60 \emph{design points}, the product of three factors. The
+first is the workload class, of which there are five: CRUD traffic that is
+steady or bursty, AI traffic that can or cannot be cached, and agentic
+traffic. The second is the mix of the eight tenants, in four versions: uniform,
+premium-heavy, best-effort-heavy, or with one ``whale'' that sends four times
+the base demand. The third is the size of the cluster. The three sizes allow a
+tenant 6, 10 or 16 replicas and all tenants together 24, 48 or 96 replicas and
+2, 4 or 8\,GB of cache; the totals are smaller than the sum of what the tenants
+may each have, so the tenants compete for them. Per hour, a best-effort tenant
+may spend \$2, a standard one \$5, a premium one \$8 and the whale \$12. A run
+simulates 20 minutes in 120 steps of 10\,s, and every arm runs five
 \emph{replications} per design point, one per seed. In the campaigns
 reported here all arms share seeds and therefore see identical demand; the
 pre-audit campaigns of Section~\ref{sec:chain} did not, because their seeds
 included the arm's name. Demand shapes are periodic (sine, sawtooth and
 square-wave bursts with per-tenant phases).
 
-Four other substrates test generalisation. HELDOUT runs two
-Markov-modulated workloads that appear in no tuning step or earlier
-campaign: demand switches between 0.4 and 2.5 times its base rate, upward
-with probability 0.08 and downward with 0.25 per step, under lognormal
-noise ($\sigma=0.15$), on 24 design points. TRACE\_AUDITED (TA) replays 96
+Four other substrates test generalisation. HELDOUT has 24 design points and two workloads that were new to the programme:
+no arm had been tuned on them and no campaign had used them. Their demand is
+random instead of periodic. A two-state Markov chain switches each tenant
+between a quiet level of 0.4 times its base rate and a burst level of 2.5
+times, with a probability per step of 0.08 for starting a burst and of 0.25
+for ending it, and mean-one lognormal noise ($\sigma=0.15$) multiplies the
+result. TRACE\_AUDITED (TA) replays 96
 six-hour windows of the real BurstGPT trace~\cite{burstgpt} as chat demand
 for the uniform mix of eight standard tenants on the medium cluster, one
-replication per window. A \emph{live-fitted} plant
-follows measurements of the deployed gateway: a replica serves at least
-1{,}123 units per second (no measured run reached congestion) and AI
-requests never load it. WIDTH adds a \emph{coupled} plant in which AI work
-loads the replicas three times as heavily and the mid and large tiers cost
-two and four times the small tier's replica work.
+replication per window. A \emph{live-fitted} plant takes its parameters from measurements of the
+deployed gateway. Its replicas carry no AI load, and each of them serves
+1{,}123 units per second, which is a lower bound because no measured run drove
+a replica into congestion. WIDTH adds a \emph{coupled} plant with the opposite
+property: AI work weighs three times as much on the replicas as in the
+published plant, and serving it on the mid or the large tier takes two or four
+times the replica work of the small tier.
 
 \subsection{Comparators}
 \label{sec:comparators}
 
-An HPA arm sets $\lceil r\rho/\rho^\ast\rceil$ replicas for utilisation
-$\rho$ and target $\rho^\ast$, following the Kubernetes rule~\cite{k8shpa};
-a KEDA arm sets $\lceil q/q^\ast\rceil$ for request rate $q$ and
-per-replica target $q^\ast$~\cite{keda}. Both clamp replica changes to
-$\pm2$ per interval, as \jcac{} does, and keep a fixed cache and tier. Their
+Two kinds of arm scale the replicas only and leave cache and tier fixed. The
+HPA arm applies the Kubernetes formula~\cite{k8shpa}: with $r$ replicas at
+utilisation $\rho$ and a target of $\rho^\ast$, it asks for
+$\lceil r\rho/\rho^\ast\rceil$. The KEDA arm~\cite{keda} divides the request
+rate $q$ by the rate $q^\ast$ that one replica is meant to serve,
+$\lceil q/q^\ast\rceil$. Neither may move by more than $\pm2$ replicas per
+interval, the limit that \jcac{} has too. Their
 targets were tuned on a separate slice (three of the five workloads, two
 of the four mixes, two replications) over grids whose optima are interior,
 then re-tuned per cluster size; the \emph{capped} variants also obey the
@@ -130,12 +139,14 @@ cluster caps that bind \jcac{}. The tuned utilisation targets settled at
 5--10\% (the Kubernetes default is 80\%), because replicas are cheap in
 this plant and $J$ is nearly flat across low targets (about 1\% from 0.01
 to 0.1); one target per cluster size, pooled over workloads, therefore
-over-provisions the CRUD classes. A \emph{layered stack} runs an HPA rule, a
-cache policy and a tier rule independently. We test four tier rules: the
-registered rule (rank tiers by latency, ignore price); a cost-aware rule
-(the cheapest tier expected to meet the latency target); a pin to the
-cheapest model for all traffic (the \emph{cheapest-tier stack}); and, in QUALITY, a quality-aware router. A static equal share of
-the cluster on the cheapest tier is the null controller.
+over-provisions the CRUD classes. A \emph{layered stack} fills in the two missing layers: a cache policy and a
+tier rule act beside the HPA rule, each by itself. The stacks differ in the
+tier rule, of which we test four. The \emph{registered} rule, the one we
+started with, orders the tiers by latency and never looks at price. The
+\emph{cost-aware} rule takes the cheapest tier whose expected latency meets the
+target. The \emph{cheapest-tier stack} sends all traffic to the cheapest
+model. QUALITY adds a \emph{quality-aware} router. The null controller gives
+every tenant an equal, static share of the cluster on the cheapest tier.
 
 The capped HPA and KEDA arms and the quality-aware stack obey the cluster
 caps; the other layered stacks were registered without them. Auditing the
@@ -152,11 +163,12 @@ main matrix ($-0.0025$ $[-0.0175,+0.0129]$) and trails it on the held-out
 workloads ($+0.0187$ $[+0.0012,+0.0358]$).
 
 Two asymmetries remain by design and are measured rather than removed.
-Only \jcac{} can shed, and only \jcac{} enforces the per-tenant budget. The
-BUDGET\_MATCHED campaign (BM) re-ran capped HPA, capped KEDA and the
-cheapest-tier stack under \jcac{}'s budget filter on the registered seeds.
-The filter can only trim their replicas, because their cache and tier rules
-stay their own; since replicas are a small part of the bill
+No arm but \jcac{} can shed, and no other arm enforces the per-tenant budget.
+For the BUDGET\_MATCHED campaign (BM) we put \jcac{}'s budget filter in front
+of three comparators, the capped HPA and KEDA arms and the cheapest-tier
+stack, and ran them again on the registered seeds. The filter has no say over
+their cache and tier, which they still decide themselves, so all it can do is
+take replicas away; since replicas are a small part of the bill
 (Section~\ref{sec:plant}), these arms remained over budget on 2.2--3.2\%
 of tenant-steps (\jcac{}: 0.9\%), and BM measures what the filter does to
 their latency, not a budget-compliant comparator. No arm in this study can
@@ -165,26 +177,27 @@ both serve every request and keep every budget.
 \subsection{Objective}
 \label{sec:objective}
 
-Arms are scored on
+Each run receives one score, and lower is better:
 \begin{equation}
 \label{eq:J}
 J=\bar C/c_0+2\,\bar v+0.5\,\bigl(1-\overline{\mathrm{Jain}}\bigr),\qquad
-\bar C=C_{\mathrm{run}}/(8\times119),
+\bar C=C_{\mathrm{run}}/(8\times119).
 \end{equation}
-with $C_{\mathrm{run}}$ a run's total cost and $\bar v$ and
-$\overline{\mathrm{Jain}}$ its means over tenant-steps and steps. $J$ uses
-the planner's own weights. It prices violation, whereas (\ref{eq:plan})
-plans on the logarithm of excess; a planner variant that plans on
-violation instead changed $J$ by $+0.0047$ $[-0.0025,+0.0121]$. The
-registered scorers of the seven core campaigns and of RV divide cost by 119
-steps, one fewer than the 120 the simulator scores, so $\bar C$ is 0.84\%
-above the cost per scored tenant-step; re-scoring with 120 changes one of
-79 verdicts (RV-W4, from FAIL to PASS), on which no conclusion rests. TA, CS
-and BM divide by each run's own scored steps.
+Here $C_{\mathrm{run}}$ is everything the run spent, $\bar v$ is the violation
+averaged over tenants and steps, and $\overline{\mathrm{Jain}}$ is the fairness
+index averaged over steps. The weights are the planner's own, but one term
+differs: (\ref{eq:plan}) takes the logarithm of the excess where the score
+takes the violation. This matters little, since a planner variant that plans on
+violation instead moved $J$ by $+0.0047$ $[-0.0025,+0.0121]$. The
+normalisation needs a remark. The simulator scores 120 steps, but the
+registered scorers of RV and the seven core campaigns divide the cost by 119,
+which makes $\bar C$ 0.84\% too high as a cost per tenant-step. With 120, one
+verdict of 79 changes (RV-W4, from FAIL to PASS), and no conclusion rests on
+it. The scorers of TA, CS and BM count the scored steps of each run.
 
 Three properties of $J$ bear on every result below. First, it ignores
-budget overruns, which only the comparators incur (3.1--10.4\% of their
-tenant-steps). Second, it prices a shed only through violation, which is
+budget overruns, which the comparators incur on 3.1--10.4\% of their
+tenant-steps and \jcac{} on 0.9\%. Second, it prices a shed only through violation, which is
 traffic-weighted and capped at 1 per request family: shedding all AI
 traffic of one tenant for one step raises that step's $v$ by at most the
 AI share $q_{\mathrm{AI}}$ of its requests, so it adds at most
@@ -207,24 +220,28 @@ weights.
 \subsection{Statistics}
 \label{sec:stats}
 
-The unit of analysis is the design point (replications averaged) or the
-trace window, and every comparison pairs two arms on the same units and
-seeds. A directional claim passes only if a one-sided Wilcoxon signed-rank
-test clears its Holm threshold~\cite{holm1979} within its campaign's
-registered family \emph{and} the 95\% bootstrap interval of the mean paired
-difference (10{,}000 resamples) lies on the registered side of zero. Two
-arms \emph{tie} when that interval spans zero; only an equivalence
-reading~\cite{lakens2017} bounds a difference: equivalent (EQ) when the
-interval lies inside the registered margin of $\pm0.025$ in $J$, the
-smallest difference the design detects at $n=60$ with power 0.8 (about 6\%
-of \jcac{}'s $J$; HELDOUT, with $n=24$, uses the same margin). A difference
-can therefore pass its test and still be practically equivalent. Most
-campaigns also carry a non-inferiority guard on the uncapped SLO excess
-(one-sided 95\% bound below $+0.05$). Replications within a design point
+We average the replications of a design point and then compare two arms unit
+by unit, a design point with the same design point or a trace window with the
+same window, always under the same seeds. A directional claim has to pass
+twice. Its one-sided $p$-value in a Wilcoxon signed-rank test must fall below
+the threshold that Holm's procedure~\cite{holm1979} gives it among the tests
+registered for its campaign, \emph{and} the 95\% bootstrap interval (10{,}000
+resamples) of the mean paired difference must exclude zero on the side we had
+registered. If the interval contains zero we speak of a \emph{tie}, which does
+not say how large the difference could still be. That is the job of an
+equivalence reading~\cite{lakens2017}: two arms are equivalent (EQ) if the
+whole interval fits between $-0.025$ and $+0.025$ in $J$. We registered this
+margin because it is the smallest difference that $n=60$ design points reveal
+with a power of 0.8. It amounts to about 6\% of \jcac{}'s $J$, and HELDOUT
+keeps it although it has only $n=24$ points. A contrast can therefore be
+directional and practically equivalent at the same time. In most campaigns a
+non-inferiority guard also watches the uncapped SLO excess (one-sided 95\%
+bound below $+0.05$). Replications within a design point
 are strongly correlated (intraclass correlation of paired differences
 0.97--0.99 where we computed it), so five replications carry little more
-information than one, and the intervals resample design points: they
-generalise only over the sampled workloads, mixes and sizes.
+information than one. The intervals resample design points, and what they
+support is a statement about the workloads, mixes and sizes in the sample, not
+about others.
 
 \subsection{The level-playing-field campaign}
 \label{sec:levelmethod}
@@ -294,9 +311,9 @@ of the request-counting re-run SA were committed to the authors' local
 repository before their runs (0.1\,min to 25.3\,h ahead) and published only
 afterwards, so their order rests on commit times we control. Six
 protocol--campaign pairs started within two minutes of their protocol's
-commit. The campaigns are confirmatory one by one but adaptive as a
-sequence: each was designed after an exploratory re-analysis of its
-predecessor, mostly on the same 60 design points, and with replications so
+commit. Taken singly, each campaign is confirmatory. Taken together they are
+adaptive, because an exploratory re-analysis of one campaign shaped the design
+of the next, mostly on the same 60 design points, and with replications so
 strongly correlated a fresh seed adds little independent evidence. Only
 HELDOUT ran on design points that no earlier analysis had seen. Two earlier
 campaigns cited in Section~\ref{sec:chain} (EVICTION\_PARITY and
@@ -305,17 +322,20 @@ as such. The 69 $p$-valued tests of the twelve campaigns are listed with
 their verdicts in~\ref{app:tests}. The two re-tests that followed LEVEL
 (LEVEL\_LAG, 2{,}400 runs, four of five tests passed; LEVEL2, 9{,}912 runs,
 three of nineteen) are reported in Section~\ref{sec:level} and are not in
-Table~\ref{tab:campaigns}. The programme-wide ledger of all 65 protocols,
-re-tests included, counts 181 such tests, of which 89 passed and 66 survive a
-programme-wide Holm correction, plus 88 interval- or rule-based readings
-without a $p$-value.
+Table~\ref{tab:campaigns}. The ledger of the whole programme covers 65 protocols, the re-tests among
+them, and holds 181 such tests. Of these, 89 passed, and 66 would still pass
+if Holm's correction were applied to all 181 at once. A further 88 readings
+rest on an interval or on a rule and have no $p$-value.
 
 \begin{table}[t]
 \caption{The twelve registered campaigns: seven core campaigns, four
-follow-ups and the level-field campaign (LEVEL, five experiments). Points: design points or BurstGPT windows. PASS: $p$-valued
-tests passed, out of those registered (equivalence readings excluded).
-BM runs three new arms against registered rows; the SA re-run of the JN
-and TA runs (request counters only) is descriptive and not counted.}
+follow-ups, and LEVEL with its five experiments. Units are design points or, for
+BurstGPT, trace windows. Lead is the time in minutes from the commit of the
+protocol to the first run, for the campaign's experiment that started soonest. Passed
+counts the registered tests with a $p$-value and leaves equivalence readings
+out. In BM, three new arms meet rows
+registered before. SA, which repeats JN and TA to count requests, is descriptive
+and left out.}
 \label{tab:campaigns}
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
 \input{tables/tab_campaigns.tex}

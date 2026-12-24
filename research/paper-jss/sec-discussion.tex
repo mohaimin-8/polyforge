@@ -4,14 +4,16 @@
 % =====================================================================
 
 \paragraph{When a joint controller is worth building}
-For planners of this kind, joint search earns its cost only when one
-interval may move a tenant far relative to its size \emph{and} the layers
-share a resource. The rate-limited lattice moves a tenant by at most
-one-eighth to one-third of its replica cap per interval; the wide lattice
-by half or more. Kubernetes' default HPA scale-up policy, which may double
-a deployment or add four pods every 15\,s~\cite{k8shpa}, resembles the wide
-lattice at 6 to 16 replicas, so the regime in which coordination pays is
-not exotic; but in our plant it was also the regime in which the planner
+Two conditions must hold before joint search repays its cost in a planner like
+ours: a single decision can change a tenant by a large part of its size,
+\emph{and} the layers draw on the same resource. Our published limits fail the
+first. Two replicas are between one-eighth and one-third of a tenant's cap,
+depending on the cluster, whereas the eight replicas of the wide lattice are
+half of it or more. Production autoscalers can come closer to the wide case
+than to ours. By default, Kubernetes' HPA lets a deployment double, or grow by
+four pods, every 15\,s~\cite{k8shpa}, and for 6 to 16 replicas that is about
+what the wide lattice allows. The regime in which coordination pays is
+therefore not exotic; but in our plant it was also the regime in which the planner
 did worst. Whether a deployment is in the separable regime can be checked
 before anything is built: probe the disagreement between joint and per-knob
 best responses on recorded states, as Fig.~\ref{fig:width}(b) does, in the
@@ -47,7 +49,8 @@ controller is a bet on the actuation model, and a variant selected under one
 model needs a registered test under the others before it is called a fix.
 
 \paragraph{How to evaluate a joint controller}
-Every comparator defect we found favoured the joint controller.
+Most of the comparator defects we found favoured the joint controller; the
+missing caps and the missing budget favoured the comparators.
 Table~\ref{tab:checklist} turns them into rules, each paired with the
 defect it caught here and the effect of correcting it. None of the rules is
 new on its own~\cite{chameleon,hoefler2015}; what this study adds is a
@@ -55,40 +58,44 @@ measurement of how much each was worth in one realistic evaluation, and
 the observation that they compound: the first two corrections alone
 removed a 27.5\% lead, and the fourth removed a 60\% one.
 
-\begin{table}[t]
+\begin{table}[!t]
 \caption{Rules for comparing a joint controller with per-layer
 controllers, the defect each caught in this study, and the effect of
 correcting it on the joint controller's measured advantage ($\Delta J$ as
 a percentage of the comparator's $J$; negative: joint better).}
 \label{tab:checklist}
-\centering\tablefont
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}
-                >{\raggedright\arraybackslash}p{0.36\textwidth}
-                >{\raggedright\arraybackslash}p{0.31\textwidth}@{}}
+\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}
+                >{\raggedright\arraybackslash}p{0.33\textwidth}
+                >{\raggedright\arraybackslash}p{0.365\textwidth}@{}}
 \toprule
 Rule & Defect it caught & Effect (campaign) \\
 \midrule
-One cost model for all arms & Only baselines paid a $1.4581\times$
-  inference surcharge; their cache was pinned at 128\,MB &
-  $-27.5\%\rightarrow-0.4\%$ (EVICTION\_PARITY) \\
-Interior tuning optima, per cluster size & HPA's optimum on a grid edge &
-  $-0.9\%\rightarrow0.0\%$ (RT-H1) \\
-Same caps, budgets and action set for all arms & Re-tuned HPA and the
+Charge all arms by the same cost model & The baselines alone were billed
+  $1.4581$ times the price of inference, with a cache fixed at 128\,MB &
+  $-27.5\%\rightarrow-0.4\%$ (EVICTION\_PARITY) \\ \addlinespace[3pt]
+Tune at each cluster size until the best setting lies inside the grid &
+  HPA's best setting lay on the border of its grid &
+  $-0.9\%\rightarrow0.0\%$ (RT-H1) \\ \addlinespace[3pt]
+Hold all arms to the same caps, budgets and actions & Re-tuned HPA and the
   cheapest-tier stack ran up to twice the small cluster's replica cap; only
   the joint controller kept budgets or could shed &
   capped HPA still a tie (JN-B4); capped stack: small-cluster loss
   $+0.0732\rightarrow+0.0066$ (exploratory); with caps, a budget gate and an
   outage price for all, no win over an ungated arm on the matrix (LEVEL,
-  LEVEL2) \\
-A cheapest-adequate per-layer stack & Registered tier rule ranked tiers by
-  latency, at 3.4$\times$ the cost & $-60.4\%\rightarrow+4.7\%$ (JN-B1) \\
-A decoupled-search ablation & Coordination never isolated &
-  1.6\% of $J$, inside the margin (JN-C1) \\
+  LEVEL2) \\ \addlinespace[3pt]
+Include a per-layer stack that takes the cheapest adequate tier & The
+  registered stack picked its tiers by latency and spent 3.4 times as much as
+  the joint controller & $-60.4\%\rightarrow+4.7\%$ (JN-B1) \\ \addlinespace[3pt]
+Run the same planner with its searches decoupled & What coordination alone
+  is worth had not been measured &
+  1.6\% of $J$, inside the margin (JN-C1) \\ \addlinespace[3pt]
 Count requests served; price outages & $J$ priced a shed request only
   through a capped violation term & 10.1\% of AI requests unserved; priced
   and level, no win over an ungated arm on the matrix (SA, LEVEL,
-  LEVEL2) \\
-Held-out demand & Every workload periodic, comparators tuned on them &
+  LEVEL2) \\ \addlinespace[3pt]
+Test on held-out demand & All workloads were periodic, and the comparators
+  had been tuned on them &
   $+23.3\%$ against the cheapest-tier stack (HO-B1); $+6.5\%$ with the stack
   capped (exploratory) \\
 \bottomrule

@@ -6,11 +6,11 @@
 We set out to show that one controller over replicas, semantic-cache
 memory and model tier beats three independent loops in a multi-tenant LLM
 gateway, and found, for our rate-limited planner and simulated plant, that
-it does not. Coordination itself is small: joint search adds 1.6\% of the
-objective over decoupled search when outages are free, and 1.3--4.5\% when
-every refused request is charged, because bounded steps make the
-per-tenant joint problem locally separable; it grows only with wide steps
-on layers that share capacity, a regime in which this planner does worse.
+it does not. Coordination itself is worth little: 1.6\% of the objective when outages are
+free, and 1.3--4.5\% when every refused request is charged. The reason is that
+bounded steps leave each tenant with a problem that separates, locally, into
+its knobs. Wide steps change this where the layers draw on one capacity, and
+with wide steps this planner does worse.
 As a complete policy, the joint controller's apparent advantages came first
 from comparator defects and then from leaks that flattered it, chiefly
 outages its objective priced lightly and a budget only it could keep. A

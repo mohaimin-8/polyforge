@@ -10,9 +10,9 @@ several adaptation concerns may run one loop per concern. Weyns
 et~al.\ catalogue patterns for organising such loops, from fully
 decentralised to hierarchical control~\cite{weyns2013}. That uncoordinated
 loops can interfere is well established: independent data-centre power
-managers fight one another~\cite{nopowerstruggles}, independent
-per-service autoscalers oscillate where a coordinated one does
-not~\cite{chamulteon}, and Kephart et~al.\ coordinated a performance
+managers fight one another~\cite{nopowerstruggles}, scaling each service of an
+application by itself causes oscillations that a coordinated autoscaler
+avoids~\cite{chamulteon}, and Kephart et~al.\ coordinated a performance
 manager and a power manager through one shared signal~\cite{kephart2007}.
 In process control, Bristol's relative gain array measures when
 decentralised single-loop control suffices for a multivariable
@@ -23,8 +23,8 @@ when every loop is rate-limited, and we measure it with the loops' other
 ingredients held fixed.
 
 \paragraph{Serving, caching and routing for LLMs}
-Inference engines such as vLLM~\cite{vllm} and Splitwise~\cite{splitwise}
-manage GPU memory and execution phases inside a model server. Semantic
+Engines such as vLLM~\cite{vllm} and Splitwise~\cite{splitwise} work inside
+the model server, on its GPU memory and on the phases of an inference. Semantic
 caches return a stored answer for a sufficiently similar
 prompt~\cite{gptcache}, and their timing has been shown to leak other
 users' prompts~\cite{earlybird}. Routers and cascades trade answer quality
@@ -55,13 +55,14 @@ contribution is not a better joint controller; it is a measurement of how
 much the jointness of one is worth, and of what else its apparent wins
 were made of.
 
-\paragraph{Evaluation methodology}
-Autoscaler comparisons need a level playing field~\cite{chameleon}.
-Recent work makes the same point in our setting: a calibrated rule-based
-scaler beat six deep reinforcement learning methods on
-cost~\cite{zhang2026drl}, and a pre-registered re-evaluation of learned
-orchestrators traced apparent robustness to comparator collapse and
-evaluation choices~\cite{khilji2026}. In machine learning, re-evaluations
+\paragraph{Fair comparisons of controllers}
+The demand for a level playing field among autoscalers is not
+new~\cite{chameleon}, and recent studies repeat it close to our setting. Six
+methods based on deep reinforcement learning cost more than one rule-based
+scaler once that scaler was calibrated~\cite{zhang2026drl}. Learned
+orchestrators looked robust until a pre-registered study evaluated them again
+and traced the impression to collapsed comparators and to choices in the
+evaluation~\cite{khilji2026}. In machine learning, re-evaluations
 under equal tuning budgets erased claimed gains in language
 modelling~\cite{melis2018}, generative adversarial networks~\cite{lucic2018}
 and deep reinforcement learning~\cite{henderson2018}, and Hoefler and Belli

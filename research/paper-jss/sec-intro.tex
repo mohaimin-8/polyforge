@@ -3,22 +3,22 @@
 \label{sec:intro}
 % =====================================================================
 
-A gateway that serves large language model (LLM) traffic to many tenants
-decides, every few seconds and for every tenant, how many serving replicas
-to run, how much semantic-cache memory to grant, and which model tier
-should answer the requests the cache misses. In deployed stacks a
-different controller owns each decision: the Kubernetes Horizontal Pod
-Autoscaler (HPA) or KEDA scales replicas on a utilisation or queue
-signal~\cite{k8shpa,keda}, a semantic cache such as GPTCache answers
-repeated prompts~\cite{gptcache}, and a router or cascade sends the
-remaining requests to a cheaper or a stronger model~\cite{frugalgpt,routellm}.
+Consider a gateway through which many tenants reach a set of large language
+models (LLMs). While it runs, three settings can be changed for each tenant
+every few seconds: the number of serving replicas, the size of the semantic
+cache, and the tier of model that answers what the cache cannot. Deployed
+stacks give each setting a controller of its own. Replicas follow a
+utilisation or queue signal through the Kubernetes Horizontal Pod Autoscaler
+(HPA) or KEDA~\cite{k8shpa,keda}, a cache such as GPTCache recognises prompts
+like those it has answered before~\cite{gptcache}, and a router or a cascade
+chooses a cheaper or a stronger model for the rest~\cite{frugalgpt,routellm}.
 In the vocabulary of self-adaptive systems, the gateway runs three
 feedback loops over one managed system~\cite{kephart2003,weyns2013}. The
-loops share capacity: every cache hit removes work from the replicas,
-replica congestion slows every miss, and every miss pays its tier's price.
-The best setting of each loop in isolation therefore need not be the best
-joint setting, and the natural engineering response is one controller
-that sets all three knobs together.
+loops are not independent. A cache hit is work that no replica has to do; a
+congested replica delays every request that still needs a model; and each of
+those requests is billed at the price of the chosen tier. Three settings that
+are each best on their own need not make the best combination, and the
+natural engineering response is to hand all three knobs to one controller.
 
 Whether that response pays is not settled. Joint configuration of serving
 knobs has been built and reported to win: INFaaS selects model variants
@@ -27,39 +27,41 @@ variants together with replicas~\cite{ipa,proteus}, Cascadia co-optimises
 cascade deployment and routing~\cite{cascadia}, and Zhu et~al.\ design a
 cache jointly with a model selector~\cite{zhu2023}. Each compares the joint
 design with separately configured or fixed alternatives. Two things are
-missing from that evidence. First, controller comparisons are sensitive to
-how well the authors tune and instrument their
-baselines~\cite{chameleon,zhang2026drl,khilji2026}, and an evaluation that
+missing from that evidence. First, the outcome of a controller comparison depends on how carefully the
+baselines were tuned and
+instrumented~\cite{chameleon,zhang2026drl,khilji2026}, and an evaluation that
 removes the comparators' handicaps one at a time is rare. Second, few
-evaluations isolate what coordination itself is worth, which requires
-holding the objective, the forecaster, the actuation limits, the budgets
-and the cost model fixed while varying only the search: joint, or per
-knob. The question matters to anyone who builds or operates such a
+evaluations separate the value of coordination from everything else that a
+joint design brings with it. To do so, one has to keep the objective, the
+forecaster, the actuation limits, the budgets and the cost model as they are
+and change only how the knobs are searched, together or one by one. The question matters to anyone who builds or operates such a
 gateway, because a joint controller is costlier to build, to verify and to
 debug than three loops that each have a mature implementation.
 
-We built a joint controller, \jcacintro{}, as the planner of \polyforge{},
-a Kubernetes-native control plane for multi-tenant LLM gateways, and then
-tried to falsify our own hypothesis that joint control is worth building.
-Over twelve pre-registered simulation campaigns (33{,}612 runs) we asked
-two questions. \emph{RQ1:} does the joint controller beat independently
-operated per-layer controllers, each run as a complete policy?
-\emph{RQ2:} what does joint search add when everything else is held
-fixed? RQ2 is the better isolated of the two; the answer to RQ1 depends on
-how the comparators are built and constrained, and we report how it
-changed as we corrected them.
+\jcacintro{} is our implementation of such a controller. It plans for
+\polyforge{}, a control plane for multi-tenant LLM gateways that we built on
+Kubernetes. We expected joint control to be worth building, and the study
+reported here is our attempt to refute that expectation. It consists of
+twelve pre-registered simulation campaigns (33{,}612 runs) and asks two
+questions. \emph{RQ1} is about complete policies: does a gateway do better
+under the joint controller than under per-layer controllers that run
+independently? \emph{RQ2} is about the search alone: with every other
+ingredient held fixed, what is gained by searching the knobs together? RQ2 can
+be isolated cleanly. RQ1 cannot, because its answer moves with the way the
+comparators are built and constrained, and we report how it moved as we
+corrected them.
 
-The joint controller's advantage did not survive. On RQ2, joint search
-lowered the objective by 1.6\% relative to searching each knob with the
-other two held fixed: a directional difference, but inside the registered
+The joint controller's advantage did not survive. On RQ2, searching the knobs
+together scored 1.6\% better on the objective than searching them one by one.
+The difference has a direction, but it lies inside the registered
 equivalence margin, and in ten other registered settings the difference
-stayed between a 1.4\% loss and a 1.4\% gain. A registered experiment that
-varied the actuation step explains why: when one interval may move a
-tenant by at most two replicas and one cache level, the per-tenant joint
-problem is \emph{locally separable}, so per-knob search finds the joint
-move in almost every decision. Coordination grew four- to five-fold with
-eight-replica steps, but only on plants where AI work loads the replicas,
-and the wide steps made the controller worse. On RQ1, the controller first
+stayed between a 1.4\% loss and a 1.4\% gain. A registered experiment on the
+length of the actuation step explains why. Under the published limits, two
+replicas and one cache level per interval, the joint problem of a tenant is
+\emph{locally separable}: a search by single knobs arrives at the joint move
+in almost every decision. Eight-replica steps made coordination four to five
+times as valuable, though not on the plant whose replicas carry no AI work,
+and they made the controller itself worse. On RQ1, the controller first
 appeared to beat HPA by 27.5\% and a layered stack by 60\% of the
 objective; both gains came from comparator defects, removed one registered
 re-scoring at a time. What then remained rested on the largest cluster, on
@@ -105,10 +107,11 @@ paper makes six contributions:
   synthetic, held-out or lagged demand, and beats a budget-gated stack only
   on real BurstGPT demand; its best variant passes three of nineteen
   registered re-tests, none against a per-layer stack without a budget gate.
-\item \textbf{A mechanism confirmed under pre-registration}
-  (Section~\ref{sec:width}, Fig.~\ref{fig:width}): coordination grows with
-  how far one interval may move a tenant, and only where the layers share
-  capacity; all five registered predictions held.
+\item \textbf{A registered test of the mechanism}
+  (Section~\ref{sec:width}, Fig.~\ref{fig:width}): how much coordination is
+  worth depends on the distance a tenant can move in one interval and on
+  whether its layers compete for the same capacity; all five registered
+  predictions held.
 \item \textbf{An adjudication of the complete-policy comparison}
   (Sections~\ref{sec:chain}--\ref{sec:generalise}, Fig.~\ref{fig:chain}):
   the initial 27.5--60\% gains traced to comparator defects, each removed by
