@@ -24,7 +24,7 @@ decisions outside them is between 0.6\% and 4.8\%.
 
 \begin{table}[t]
 \centering\small
-\caption{Theorem~1 on logged decisions. ``Applies'': anchor, per-knob and
+\caption[Theorem~1 on logged decisions]{Theorem~1 on logged decisions. ``Applies'': anchor, per-knob and
 joint choices feasible and both remainders defined. Records, in row order:
 \evfile{INDEX\_PILOT.md}, \evfile{DOSE\_RESPONSE\_PILOT.md},
 \evfile{ADVERSARIAL\_SEARCH.md}, \evfile{routebalance/RESULTS.md}.}
@@ -84,7 +84,7 @@ that rate-limited autoscalers take.
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.78\linewidth]{\ptwofigdir dose_response.pdf}
-\caption{Joint search pays only where steps are wide and capacity is shared.
+\caption[The gain of joint search by step width and coupling]{Joint search pays only where steps are wide and capacity is shared.
 Gain $= J(\text{per-knob}) - J(\text{joint})$, mean over 20 design points with
 95\% bootstrap intervals, per replica step width and coupling $\kappa$
 (published plant; drawn from \evfile{DOSE\_RESPONSE\_PILOT.md} by
@@ -109,7 +109,7 @@ arms that lose are the ones that also differ in information.
 
 \begin{table}[t]
 \centering\small
-\caption{Tuned arms against the joint planner on 120 held-out workloads:
+\caption[Tuned arms against the joint planner on held-out workloads]{Tuned arms against the joint planner on 120 held-out workloads:
 mean $J(\text{arm}) - J(\text{joint})$ [95\% bootstrap interval]; positive
 means joint is better. Records: \evfile{research/comparators/full/*/report.md}.}
 \label{p2:tab:wp9}
@@ -131,9 +131,10 @@ B, native & enforced & 0.2015 & +0.0000 [$-$0.0000, 0.0000] & +0.0010 [0.0004, 0
 \emph{Robustness.} Three analyses ask whether this verdict is an artefact
 of one plant or one set of evaluation choices
 (\evfile{research/sensitivity/}, \evfile{research/speccurve/}). A Morris
-screen of plant~B's twelve uncertain constants over 260 plants found the
+screen \cite{morris1991screening} of plant~B's twelve uncertain constants over 260 plants found the
 gain positive on average but small (mean $+0.0033$, range $-0.0003$ to
-$+0.0148$). Sobol indices of its six leading factors over 1,024 plants put
+$+0.0148$). Sobol indices \cite{sobol2001indices} of its six leading factors over 1,024 plants,
+computed with SALib \cite{herman2017salib,iwanaga2022salib}, put
 most of the gain's variance on replica capacity (first-order 0.72
 [0.54, 0.90], total 0.75); congestion acts mostly through interactions
 (first-order 0.08 of a total of 0.29); the gain was positive in 1,023 of the
@@ -187,7 +188,7 @@ compute without running the alternative.
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.78\linewidth]{\ptwofigdir index_gain.pdf}
-\caption{Across the 25 dose--response regimes the mean index ranks the gain
+\caption[The mean index against the gain of joint search]{Across the 25 dose--response regimes the mean index ranks the gain
 of joint search (Spearman $+0.74$). Each point is one regime (step width
 $\times$ coupling); same data and colours as Figure~\ref{p2:fig:dose}.}
 \label{p2:fig:indexgain}
@@ -203,10 +204,19 @@ as a share of the objective, overlaps between the two (5.7\%--34.9\% there,
 6.8\%--49.2\% here). Within RouteBalance's 48 preset-by-rate cells the index
 share tracks their measured reductions only weakly (Spearman $+0.36$ for
 latency, $+0.32$ for cost), and the per-knob loss tracks them negatively
-($-0.32$, $-0.26$). Answer: their per-knob search loses more per decision
-than ours, which is consistent with their large gain and our small one, but
-the index alone does not account for where their fusion paid. We had hoped
-that one quantity would explain both results; it does not.
+($-0.32$, $-0.26$). Nor does most of the gain need a joint search. In our
+model of their system, a sequential design on the shared objective, in which
+the router scores each model at the balancer's pick and the balancer then
+picks within the chosen model, differs from the fused design by at most
+5.5\% in latency and 5.4\% in cost in any cell, and by 0.0\% and 0.6\% on
+average; per decision it leaves 1\% to 16\% of the fused design's gain
+(sections 2 and 3 of the same record). What their split version loses there
+comes mostly from choosing the model without the load and normalising each
+request by itself, not from searching the two knobs apart. Answer: per-knob
+search loses more per decision on their knobs than on ours, but a sequential
+design with shared information recovers most of the published gain, and the
+index does not account for where fusion paid. We had hoped that one quantity
+would explain both results; it does not.
 
 \subsection{What did the live systems show?}\label{p2:sec:live}
 
@@ -237,7 +247,7 @@ are designed to.
 
 \begin{table}[t]
 \centering\small
-\caption{Kubernetes live pilot: gain of joint control (A4) as a share of the
+\caption[The live pilot on Kubernetes]{Kubernetes live pilot: gain of joint control (A4) as a share of the
 comparator's mean $J$, six schedules per regime; the twin's committed
 prediction in brackets (\evfile{research/registration/PROTOCOL\_H8.md},
 section 2; \evfile{research/hvpa/PILOT\_LIVE.md}).}

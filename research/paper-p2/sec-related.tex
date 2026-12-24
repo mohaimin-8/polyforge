@@ -1,30 +1,73 @@
-% Sources: the plan's verified register (Part B1, B5), each entry matched on
-% OpenAlex 2026-12-21 (references-p2.bib); thesis/report/references.bib.
+% Sources: research/LITERATURE.md (what each paper isolates, and how far it was
+% read); every entry matched on OpenAlex or Crossref, 2026-12-21 and 2026-12-24
+% (references-p2.bib); thesis/report/references.bib.
 \section{Related work}\label{p2:sec:related}
 
 \emph{Joint designs for LLM serving.} Several recent systems decide two or
-more serving knobs together. RouteBalance fuses model routing with instance
-load balancing and measures large gains over the decoupled design
-\cite{routebalance2026}; TokenScale coordinates the scaling of prefill and
-decode pools and ablates the coordination \cite{tokenscale2026}; cross-model
-autoscaling rebalances replicas across models on Kubernetes
-\cite{crossmodel2026}; a unified gateway chooses model, execution site and
-KV-cache action together \cite{unifiedgateway2026}; others jointly allocate
-models, provisioning, parallelism and routing \cite{cheng2026joint,cascadia2026}.
-A vision paper from the vLLM semantic-router project states that workload,
-routing and pool decisions are not independent \cite{wrp2026}. These works
-build a joint design and compare it with a decoupled one on their system. We
-ask the prior question, how much a decoupled search can lose and on which
-systems, and give a quantity that bounds it decision by decision. Our
-negative results on slow knobs and their positive result on a fused
+more serving knobs together, and they differ in how much of the reported gain
+can be credited to deciding jointly; \evfile{research/LITERATURE.md} lists,
+paper by paper, how that was isolated. RouteBalance fuses model routing with
+instance load balancing. Against a split version, which chooses the model
+with the same estimates and then places the request where the fewest are
+outstanding, it is faster in 43 and cheaper in 42 of 48 pairs of weight
+preset and request rate \cite{routebalance2026}; its larger published
+reductions are against other routers. PARK decides routing and cache
+retention for multi-turn sessions and ablates each with the other held fixed
+\cite{park2026}. NexusSched reports all four combinations of its router and
+its engine scheduler \cite{nexussched2025}. A joint allocation of models, GPUs,
+parallelism and routing is compared with a heuristic that picks machines
+first and routes second \cite{jointalloc2026}. Elsewhere the comparison is
+less direct: TokenScale adds its prefill and decode scalers to a baseline one
+at a time \cite{tokenscale2026}, Cascadia replaces its deployment choices by
+uniform ones \cite{cascadia2026}, cross-model autoscaling changes the scaling
+signal and the coordination together \cite{crossmodel2026}, and a unified
+gateway is studied on an analytical model, without an optimised joint policy
+\cite{unifiedgateway2026}. A vision paper from the vLLM semantic-router
+project states that workload, routing and pool decisions are not independent
+\cite{wrp2026}. These comparisons say what a joint design gained on one
+system. We ask the prior question, how much a decoupled search can lose and
+on which systems, and give a quantity that bounds it decision by decision.
+Our negative results on slow knobs and RouteBalance's positive result on a
 per-request decision are compatible (Section~\ref{p2:sec:rb:results}).
+
+\emph{When separate optimisers are enough.} Networking has asked this. An
+Internet provider that chooses routes and a content provider that chooses
+servers, each in turn, reach the joint optimum when they share one objective,
+no other traffic is present and every server and user exchange some; in
+general they do not, and giving the content provider more information can make
+its result worse without bound \cite{jiang2009cooperative}. For the choice of
+data centre and of network route, coarse shared information was enough for
+near-optimal latency on the trace of a content network, but cost stayed 25\%
+higher on average than with full information \cite{narayana2012coordinate}.
+Theorem~2 is the counterpart for knobs on a finite box. It bounds how far such
+a resting point can be from the joint optimum when the objective is shared; it
+says nothing about controllers whose objectives differ, which those papers
+also study.
+
+\emph{Horizontal with vertical scaling.} Our second system pairs the two
+Kubernetes autoscalers. Scalers that set the number of replicas and the size
+of each together have been built with rules, control theory, reinforcement
+learning and forecasts
+\cite{kwan2019hyscale,millnert2020holoscale,rossi2019horizontal,baarzi2021showar,vu2022hybrid,baresi2021kosmos},
+and one for inference pipelines was compared with a horizontal and with a
+vertical scaler \cite{taleoftwoscales2024}. The nearest test of coordination
+itself ran the same CPU and memory controllers in parallel with and without a
+coordinator; without one, the outcome was unpredictable, with one resource
+over-provisioned or the application crashing \cite{farokhi2015coordinating}.
+In our Kubernetes comparison both planners optimise one objective and differ only in
+whether replicas and CPU are searched together.
 
 \emph{Interaction in decentralised control.} That loops interact, and that the
 interaction should be measured before a controller is decentralised, is an
 old idea: the relative gain array \cite{bristol1966rga} and the interaction
 measures that followed \cite{grosdidier1986interaction}, and the comparison
 of distributed with centralised predictive control \cite{scattolini2009dmpc}.
-Those measures are defined for continuous plants near an operating point; the
+In data centres, uncoordinated power managers can interfere
+\cite{raghavendra2008power}, and the interaction balance principle has been
+used to coordinate the local controllers of a web service
+\cite{mehrotra2013distributed}. Those are ways to coordinate; the index asks
+whether coordination is needed.
+The process-control measures are defined for continuous plants near an operating point; the
 index here is defined on the finite box a discrete planner already scores,
 and bounds the loss of one decision exactly rather than asymptotically.
 Decentralised self-adaptive systems are mapped by Quin et al.\
@@ -40,7 +83,10 @@ loss is a property of the one decision it makes.
 
 \emph{Evaluating controllers.} Calibrated baselines often match learned or
 elaborate controllers once they are tuned fairly
-\cite{khilji2026incentives,zhang2026drl}, and reproducible cloud evaluation has
+\cite{khilji2026incentives,zhang2026drl}, a predictive autoscaler for LLM
+serving has been taken apart one factor at a time \cite{liu2026decomposing},
+guidelines exist for configuring and evaluating autoscalers
+\cite{straesser2023autoscaler}, and reproducible cloud evaluation has
 stated principles \cite{papadopoulos2021reproducible,herbst2018quantifying},
 paired measurement on shared machines \cite{bulej2020duet} and reporting rules
 \cite{hoefler2015benchmarking}. Regret against an offline optimum is standard

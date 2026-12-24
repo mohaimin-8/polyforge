@@ -13,8 +13,9 @@ quoted had carried an LRU inference charge and a pinned cache that the joint arm
 so its comparative cost claims and its claim to win J against every baseline are withdrawn
 (`RESULTS_EVICTION_PARITY.md`, `RESULTS_TRACE_PARITY.md`, `RESULTS_BUDGET_PARITY.md`,
 `RESULTS_FAIR_J.md`), and the text below says what stands. The literature has moved too:
-recent systems that decide two or more serving knobs together are discussed in
-`research/paper-p2/sec-related.tex`.
+recent systems that decide two or more serving knobs together are compared one by one,
+with what each measured its gain against, in `research/LITERATURE.md` (2026-12-24), and
+discussed in `research/paper-p2/sec-related.tex`.
 
 ## 1. Capability matrix
 

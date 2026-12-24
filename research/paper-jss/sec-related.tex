@@ -14,7 +14,10 @@ managers fight one another~\cite{nopowerstruggles}, scaling each service of an
 application by itself causes oscillations that a coordinated autoscaler
 avoids~\cite{chamulteon}, and Kephart et~al.\ coordinated a performance
 manager and a power manager through one shared signal~\cite{kephart2007}.
-In process control, Bristol's relative gain array measures when
+Interference is not inevitable. A network provider that picks routes and a
+content provider that picks servers, taking turns, reach the joint optimum
+when they share one objective and the network carries no other traffic, and
+in general fall short of it~\cite{jiang2009}. In process control, Bristol's relative gain array measures when
 decentralised single-loop control suffices for a multivariable
 plant~\cite{bristol1966}. Our width result (Section~\ref{sec:width}) is a
 discrete analogue of that question for one gateway: we do not ask whether
@@ -44,12 +47,19 @@ Kubernetes~\cite{ipa}; Proteus scales accuracy, choosing variants and
 placement under load~\cite{proteus}. For LLMs, Cascadia co-optimises the
 deployment of a model cascade with its routing policy~\cite{cascadia},
 Cheng and Nguyen jointly choose models, GPU provisioning, parallelism and
-routing under latency, accuracy and budget constraints~\cite{chengnguyen},
-and Zhu et~al.\ design a cache jointly with a model selector~\cite{zhu2023}.
-Each reports a gain over separately configured or fixed alternatives. None
-of them, to our knowledge, separates coordination from the rest of the
-joint design by an ablation that keeps the objective, forecaster, budgets
-and move limits while searching the knobs separately, and none controls the
+routing under latency, accuracy and budget constraints, and compare the
+result with a heuristic that picks machines first and routes
+second~\cite{chengnguyen}, and Zhu et~al.\ design a cache jointly with a
+model selector~\cite{zhu2023}. Each reports a gain over separately
+configured or fixed alternatives. RouteBalance tests coordination most
+directly. Its split version uses the same estimates to choose the model
+first and then sends the request where the fewest are outstanding, and the
+fused design was faster in 43 and cheaper in 42 of 48
+settings~\cite{routebalance}. The split version also ignores the load when it
+chooses the model and normalises its scores differently, so the comparison
+measures more than the joint search. None of these systems, to our
+knowledge, keeps the objective, forecaster, budgets and move limits while
+searching the knobs separately, and none controls the
 replica, semantic-cache and tier triple of a multi-tenant gateway. Our
 contribution is not a better joint controller; it is a measurement of how
 much the jointness of one is worth, and of what else its apparent wins
@@ -62,7 +72,9 @@ methods based on deep reinforcement learning cost more than one rule-based
 scaler once that scaler was calibrated~\cite{zhang2026drl}. Learned
 orchestrators looked robust until a pre-registered study evaluated them again
 and traced the impression to collapsed comparators and to choices in the
-evaluation~\cite{khilji2026}. In machine learning, re-evaluations
+evaluation~\cite{khilji2026}. A predictive autoscaler for LLM serving, taken
+apart one factor at a time, owed most of its gain to looking ahead by the
+start-up delay~\cite{liu2026}. In machine learning, re-evaluations
 under equal tuning budgets erased claimed gains in language
 modelling~\cite{melis2018}, generative adversarial networks~\cite{lucic2018}
 and deep reinforcement learning~\cite{henderson2018}, and Hoefler and Belli

@@ -87,10 +87,16 @@ run, and three of them were chosen for the cluster.
 \subsection{A published fused router}\label{p2:sec:rb}
 
 RouteBalance \cite{routebalance2026} fuses model routing with instance load
-balancing and reports 23--60\% lower latency and 26--37\% lower cost than
-the decoupled two-tier design at equal quality, on 28 GPUs. Its decision
-chooses one of 13 (model, instance) pairs per request by maximising a
-weighted score of quality, cost and estimated latency. We read its public
+balancing on 28 GPUs. At equal quality its authors report 23--60\% lower
+latency and 26--37\% lower cost, medians by request rate over other routers
+and dispatchers. What bears on our question is their comparison with a split
+version of the same design: the same estimates and objective choose the model
+first, as if an instance were idle and normalising per request, and the
+request then goes to the instance with the fewest outstanding. The fused
+decision was faster in 43 and cheaper in 42 of 48 pairs of weight preset and
+request rate. It chooses one of 13 (model, instance) pairs per request by
+maximising a weighted score of quality, cost and estimated latency. We read
+its public
 code and data as data only (none of it was installed or run) and wrote the
 decision as a two-knob box, model by instance rank within the model, with
 their latency estimate (\evfile{research/external/routebalance/REPORT.md}

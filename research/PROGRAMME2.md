@@ -64,7 +64,10 @@ What the pilots say so far, in one line each (details in the files above):
   large gain draws most of its gain from decisions that start infeasible, outside Theorem 1 (WP22).
   Blind, on 40 fresh regimes, a rule fixed beforehand (one-step loss and index) ranks the gains at
   Spearman +0.39 (one-sided p = 0.006).
-- On RouteBalance's decision the index is large and the per-knob loss 4-30 times ours (WP15).
+- On RouteBalance's decision the per-knob loss is 0.19% to 3.95% of the objective, against 0.00% to
+  0.89% on our slow knobs. The index overlaps between the two and tracks their measured gains only
+  weakly (Spearman +0.36 and +0.32), and in our model a sequential design with shared information
+  recovers most of the fused design's gain (WP15).
 - The simulator misses the testbed's attainment (WP11: median error 65% against the 25% target,
   optimistic in most cells): capacity grows sub-linearly with pods, and on the one-host testbed each
   busy core of the other tier slows a request by about 23% (COUPLING.md, exploratory).
@@ -96,7 +99,7 @@ Status at the deadline (2026-11-20 14:00), one line per work package of the plan
 
 | WP | state | where it stands |
 |---|---|---|
-| WP0 | partly | tag `programme-1-final`; `research/plant2/`, `control2/`, `theory/` (programme 2's campaigns live under `research/`, not `eval/campaign2/`); the chart installs the corrected planner and counts demand by default (31f93f0); publishing programme 1's bundle, the index and route decisions and gate G0's literature table are the author's (no record of them here) |
+| WP0 | partly | tag `programme-1-final`; `research/plant2/`, `control2/`, `theory/` (programme 2's campaigns live under `research/`, not `eval/campaign2/`); the chart installs the corrected planner and counts demand by default (31f93f0); gate G0's literature table is `LITERATURE.md` (2026-12-24: no paper with an interaction index and a bound for such controllers was found); publishing programme 1's bundle and the choice of the index that defines Q1 are the author's |
 | WP1 | done | `HEADROOM_PILOT.md` |
 | WP2 | done | `FITS.md`, `CONSTANTS.md` |
 | WP3, WP18 | done | Theorems 1 and 2 hold on every check, T4 false as planned; the proofs are drafts until a second person reads them |
@@ -143,7 +146,8 @@ What is left is the author's, in this order (each step names the file that prepa
    site whose true values equal ours misses about one time in six per metric;
    `testbed/validation/replication_tolerances.py` also prints a second estimate's interval (error
    [10.2%, 88.8%], rank correlation [+0.639, +0.979]), as Part B's prediction interval is for a second mean.
-4. WP0's reading table (plan B1 and B5, read in full) and, with the supervisor, which index defines
+4. WP0: read the literature table, `research/LITERATURE.md` (each row says how deeply the paper was read;
+   the closest ones deserve a person's full reading), and decide with the supervisor which index defines
    Q1 for the venue ladder WP21 names.
 5. WP17's main runs: H8's protocol is frozen in C8 = 925337bde50ba91c53865d36a0f5653f151ed00d (tag `wp17-c`): register it
    on OSF with the file `research/registration/PROTOCOL_H8.md`, D8 = 312957bce885bdbd7a876e28797aaebe92a6fb252d1337f684220f52351a3105,

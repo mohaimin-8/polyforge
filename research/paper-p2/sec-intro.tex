@@ -9,11 +9,16 @@ policy and a router, each tuned on its own signal.
 
 Whether that separation costs anything is an open and practical question.
 Joint designs that fuse two or more of these decisions are appearing quickly
-\cite{routebalance2026,tokenscale2026,crossmodel2026,unifiedgateway2026,cheng2026joint,cascadia2026},
-and one of them reports 26--37\% lower cost from fusing model routing with
-load balancing \cite{routebalance2026}. Our own previous evaluation found the
-opposite on slower knobs: with steps of at most two replicas per interval,
-joint search was inside a registered equivalence margin of per-knob search
+\cite{routebalance2026,tokenscale2026,crossmodel2026,unifiedgateway2026,jointalloc2026,cascadia2026}.
+One of them, RouteBalance, was also compared with a split version of itself,
+in which the same estimates choose the model first and a standard balancer
+then places the request. Averaged over its 48 published pairs of weight
+preset and request rate, deciding both at once cut mean latency by 9.7\% and
+cost by 13.2\% \cite{routebalance2026}
+(\evfile{research/external/routebalance/RESULTS.md}). Our own previous
+evaluation found no such gain on slower knobs: with steps of at most two
+replicas per interval, joint search was inside a registered equivalence
+margin of per-knob search
 (\evfile{research/analysis/RESULTS\_JOINTNESS.md}; \cite{polyforge2026zenodo}).
 A reader who must decide whether to build a joint controller has two
 published answers and no way to tell in advance which applies to their
@@ -23,9 +28,12 @@ The gap is a measurement. A joint controller's value is the loss of the
 decoupled search it replaces, and that loss depends on how strongly the
 knobs interact at the decisions the controller actually makes. Interaction
 measures are old in process control \cite{bristol1966rga,grosdidier1986interaction},
-but none is used to decide whether to coordinate autoscalers, and the joint
-designs above compare fused against decoupled on one system without a
-quantity that would carry the comparison to another.
+and for a network's routes and its choice of servers a case is known in which
+two separate optimisers reach the joint optimum \cite{jiang2009cooperative},
+but we found neither used to decide whether to coordinate autoscalers. The
+few serving papers that compare a joint design with a split version of itself
+do so on one system, without a quantity that would carry the comparison to
+another (Section~\ref{p2:sec:related}).
 
 Our idea is to measure the interaction where the planner already looks.
 Any planner that scores a box of candidate settings can split each decision's

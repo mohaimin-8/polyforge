@@ -1,0 +1,10 @@
+# LaTeX build files; the manuscript itself is main.pdf.
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.spl
+*.synctex.gz
