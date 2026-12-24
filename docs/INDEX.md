@@ -52,10 +52,9 @@ belong, the text says they are pending.
 | [THESIS_DRIFT.md](THESIS_DRIFT.md) | **Generated** (`scripts/thesis_drift.py`): what the thesis, slides and paper draft still say that the records withdrew or bounded, the records no document cites, the figures none includes. The writing's checklist; changes no document |
 | [WP14_SOAK_RESTORE.md](WP14_SOAK_RESTORE.md) | How to restore the live-soak apparatus |
 
-> If these disagree, `FINAL_ROADMAP.md` wins — it is the current execution
-> document (§0 maps the nine named weaknesses to the workstream that closes
-> each; §7 is the execute order). `PUBLICATION_ROADMAP.md` remains the record
-> of how WP1-WP15 landed.
+> The roadmaps are finished and kept as history. What is open is in
+> `../research/PROGRAMME2.md`, `RELEASE_CHECKLIST.md` and `../thesis/README.md`.
+> Where two roadmaps disagree, `FINAL_ROADMAP.md` is the later one.
 
 ## 3. Evidence base — `../research/analysis/`
 
@@ -85,7 +84,8 @@ The same evidence base is published as a static site by
 `scripts/build_pages.py` (deployed by `.github/workflows/pages.yml`), so a
 reviewer can read a record without cloning. The site's "in gate" badge is read
 from `reproduce.py` at build time, and `scripts/test_build_pages.py` fails if a
-gated record has no page, if a link is dead, or if two builds differ.
+gated record has no page, if a document outside the gate has no page or no
+reason, if a link is dead, or if two builds differ.
 
 A record is only edited by changing its generator and re-running it. A record
 whose verdict was FAIL or INVALID **stands as committed** — superseding runs get

@@ -55,6 +55,11 @@ decisions where the bound applies).
   averages over six pairs per regime, and every interval includes zero
   (two-sided p = 0.13, 0.25, 0.06). The pilot sizes the registered main runs
   (H8); it confirms nothing.
+- **"Which parts of the system did you never run?"** The ClickHouse mirror, the
+  OIDC login, the Vault secret chain, the Linkerd mesh and the default-deny
+  network policies. They have code or manifests, and the first three have unit
+  tests, but no measured run used them and the thesis makes no claim about them
+  (section 4.1).
 - **"Is the simulator validated?"** No. With predictions committed first, it
   missed the testbed's SLO attainment by a median 29.8% against a 25% target,
   while ranking the cells well (rho 0.89, `VALIDATION_V2.md`). Simulated results
@@ -467,8 +472,11 @@ gap this question named is measured shut.
 
 *Superseded in part: see "Read this first" at the top.*
 
-The anchor is GitHub push-event forensics: every protocol was committed and
-pushed before its first run, and amendments were declared pre-run in the
+The anchor is GitHub push-event forensics: the rule was to commit and push each
+protocol before its first run. Of 65 protocols, two were committed after their
+first runs (EVICTION_PARITY by 37 minutes, ORDER_PERMUTATION by 4) and five were
+committed before their runs but pushed only afterwards; all seven are disclosed,
+and `scripts/check_prereg_timing.py` checks every campaign. Amendments are in the
 same history. That is weaker than an external registry and stronger than
 nothing; the strongest evidence that the mechanism was not gamed is what it
 produced — failed confirmatory hypotheses and further negatives, published
@@ -482,8 +490,8 @@ a post-run, independent, non-editable witness of the protocols as pushed;
 the git push timestamps remain the pre-run anchor, and
 `scripts/check_preregs.py` (CI, full history) is what proves no registered
 text moved after its result. **Do not say** "pre-registered on OSF before
-the runs" — they were pre-registered in git before the runs and mirrored to
-OSF after.
+the runs": the protocols were frozen in git, with the exceptions above, and
+mirrored to OSF after the runs.
 
 ## 18. "Your per-tenant forecasting claim rests on aggregate streams."
 

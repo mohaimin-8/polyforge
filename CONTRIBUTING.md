@@ -1,8 +1,8 @@
 # Contributing to PolyForge
 
-Thanks for looking under the hood. PolyForge is a research system (thesis
-+ FGCS paper) and a working K8s operator; contributions are welcome in
-both capacities.
+Thanks for looking under the hood. PolyForge is a research system (a thesis
+and the papers under `research/paper-*/`) and a working K8s operator;
+contributions are welcome in both capacities.
 
 ## Ground rules
 

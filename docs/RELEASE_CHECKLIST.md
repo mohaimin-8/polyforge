@@ -110,12 +110,14 @@ version predated the evidence site, the AWS sittings and the caption gate.)
       signed images and both charts (OCI `1.0.2`; `polyforge` 0.2.2,
       `polyforge-operator` 0.3.2, appVersion `v1.0.2`) all green. **Install
       v1.0.2.** See `docs/SECURITY.md`.
-- [ ] v1.0.3, not released: five standard-library advisories published after
-      v1.0.2 (GO-2026-7037, 7039, 7049, 7051, 7052) and one in OpenTelemetry
-      (GO-2026-6974) are fixed in `go.mod` (go1.26.12, v1.47.0). The v1.0.2 images
+- [ ] v1.0.3, not released: seven advisories published after v1.0.2, six in the
+      standard library and `x/net` (GO-2026-6859, 7037, 7039, 7049, 7051, 7052) and
+      one in OpenTelemetry (GO-2026-6974), are fixed in `go.mod` (go1.26.12,
+      `x/net` v0.64.0, v1.47.0). The v1.0.2 images
       still carry them, and the three Go Dockerfiles still pin `golang:1.26.10`:
       the testbed builds two of those images and H8 is frozen, so re-pin them once
-      H8 has run, then tag. **Human:** decide whether to release earlier.
+      H8 has run (and drop the "Docker is not installed" comments in two of them),
+      then tag. **Human:** decide whether to release earlier.
 - [ ] Optional: register the chart on artifacthub.io.
 
 ## 6. Live evidence — done

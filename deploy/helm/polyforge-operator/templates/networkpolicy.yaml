@@ -1,11 +1,11 @@
 {{- if and .Values.planner.enabled .Values.networkPolicy.enabled }}
-# The planner speaks plain unauthenticated HTTP (ADR 0014): POST /v1/plan
-# drives every tenant's scaling decision, and GET/POST /v1/state
-# export/overwrite per-tenant demand history. Its only defense is the
-# network layer, so restrict ingress to the operator's pods. Kubelet
+# The second layer behind the planner's bearer token (planner.auth): POST
+# /v1/plan drives every tenant's scaling decision, and GET/POST /v1/state
+# export/overwrite per-tenant demand history, so restrict ingress to the
+# operator's pods. Kubelet
 # health probes are unaffected on mainstream CNIs (they originate from
 # the node, not a pod). Inert where the CNI does not enforce
-# NetworkPolicy (e.g. kind's default kindnet).
+# NetworkPolicy (e.g. kind's default kindnet before v0.24.0).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

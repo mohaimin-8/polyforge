@@ -1,11 +1,10 @@
 # JCAC offline simulator (W30)
 
 Design-time home of the **Joint Cross-layer Adaptive Controller**: the MPC
-formulation, an offline simulator that replays W25b traces, the single-layer
-baselines it must beat, and the α/β/γ weight sweep that produces the paper's
-Pareto figure. The live planner (W31, `services/planner`) imports
-`model.py`/`controller.py` from here — simulator and production solve the
-same problem with the same code.
+formulation, an offline simulator that replays W25b traces, the baselines it is
+compared with, and an exploratory α/β/γ weight sweep. The live planner (W31,
+`services/planner`) imports `model.py`/`controller.py` from here — simulator and
+production solve the same problem with the same code.
 
 ## Formulation
 
@@ -68,12 +67,15 @@ support a "Pareto-dominates the baselines" reading (audit 2026-09-26). The
 paper's weight-sweep evidence is `research/analysis/analysis_dominance.py`.
 
 Results on `azure_synth` (seed 42, first 20 min, defaults α=1 β=2 γ=0.5):
-JCAC roughly halves mean SLO violation vs HPA/KEDA with the best Jain
-fairness of any controller, while `layered` — every knob locally tuned but
-no joint view — spends ~7× more than JCAC for *worse* SLO. HPA and KEDA
-converge to identical configurations on this trace because per-tenant RPS
-is low and their violations come from the model tier, a knob they cannot
-see. Exact numbers regenerate deterministically from the commands above.
+JCAC has about half the mean SLO violation of HPA and KEDA (0.054 against
+0.102) and the best Jain index of the five controllers (0.977), at 4.6 times
+their cost ($1.60 against $0.35). `layered` — every knob locally tuned but no
+joint view — spends 7.2 times more than JCAC for a *worse* violation (0.085),
+but this arm ranked the tiers by name instead of by measured latency
+(`../analysis/RESULTS_LAYERED_FIX.md`). HPA and KEDA behave almost identically
+on this trace because per-tenant RPS is low and their violations come from the
+model tier, a knob they cannot see. Exact numbers regenerate deterministically
+from the commands above.
 
 The model's absolute numbers are simulator artifacts; only controller
 *rankings* under identical assumptions carry to the paper. Live-cluster

@@ -69,7 +69,8 @@ loop. The cache is per-tenant by default --- a security decision, not only a
 fairness one (Section~\ref{sec:eval-security}).
 
 \paragraph{Telemetry and classification.} Every request lands in Prometheus
-metrics, OpenTelemetry traces, and an analytical mirror. Per tenant, a
+metrics; OpenTelemetry traces and an analytical mirror (ClickHouse) are exported
+when they are configured. Per tenant, a
 15-minute window is reduced to a 12-feature vector (rates, mix, burstiness,
 latency percentiles, cache affinity); a softmax classifier maps windows onto
 a five-class taxonomy --- steady CRUD, bursty CRUD, cacheable AI chat,

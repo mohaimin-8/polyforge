@@ -118,8 +118,9 @@ follow-up):
    collector path loses nothing and the mirror's drop counter matches its
    log line.
 
-**Status: not yet executed — this machine has no Docker.** What *is*
-verified locally, by unit test: the JSONEachRow wire format, identifier
+**Status: never executed.** No experiment uses the mirror, which is off unless
+`POLYFORGE_CLICKHOUSE_URL` is set. What *is*
+verified, by unit test: the JSONEachRow wire format, identifier
 safety, batching, retry/backoff, queue-full drop accounting, and that a
 failing sink never fails telemetry ingest. The schema DDL and collector
 config are lint-clean YAML/SQL but have not been applied to a live

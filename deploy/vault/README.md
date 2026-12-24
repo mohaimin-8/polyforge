@@ -43,6 +43,6 @@ pickup is immediate, beating the roadmap's 60-second gate.
 ## Status
 
 The secrets client (K8s login, KV v2 read, chain fallback) is implemented
-and unit-tested against a mock Vault. The manifest and this runbook are
-**not yet executed against a live cluster** (no Docker/K8s on this
-machine); the rotation gate is asserted at the file layer in tests.
+and unit-tested against a mock Vault. The manifest and this runbook were
+**never executed against a live cluster**, and no experiment uses Vault; the
+rotation gate is asserted at the file layer in tests.
