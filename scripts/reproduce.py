@@ -1,21 +1,20 @@
 """One-command reproduction of PolyForge's committed measurement records.
 
-Re-derives the generated analysis records (RESULTS.md, ADVANCED.md, and —
-when the raw databases are present — RESULTS_V2/V3.md, FAIRNESS_V2.md) and
-every figure into a scratch directory, then diffs them against the committed
-versions. The committed records are frozen by the pre-registration ground
-rules and are never written to.
+Re-derives the generated analysis records and every figure into a scratch
+directory, then diffs them against the committed versions. The committed
+records are frozen by the pre-registration ground rules and are never written
+to. The records it does not re-derive are in UNGATED, each with its reason.
+Programme 2's reports have a script of their own, reproduce_programme2.py.
 
 Tiers, detected automatically per input:
 
-  git      a clean `git clone`: run-level statistics and figures rebuild
-           from the committed `eval/results/metrics_*.csv.gz` exports and
-           the committed security JSON/CSVs. Timeseries figures (fig09) and
-           the v2/v3/VTC records need the raw DuckDBs and are skipped with
-           a notice.
+  git      a clean `git clone`: every gated record and figure rebuilds from
+           the committed `eval/results/metrics_*.csv.gz` run-level exports,
+           the `agg_*.csv.gz` timeseries aggregates and the security
+           JSON/CSVs.
   archive  with the Zenodo-archived DuckDB files restored into
-           `eval/results/`: everything above plus timeseries figures and
-           the v2/v3/fairness records.
+           `eval/results/`: the same records and figures, read from the
+           databases instead of the exports.
 
 Float note: the csv.gz exports round-trip DuckDB float32 columns (the
 latency percentiles) at float32 precision (~1e-11 absolute here) — seven
@@ -170,6 +169,10 @@ CAMPAIGN_RECORDS = [
     # each drawn through the frozen scorers from the committed exports.
     ("fig_adjudication_chain.py", [], "FIGURE_ADJUDICATION_CHAIN.md"),
     ("fig_width.py", [], "FIGURE_WIDTH.md"),
+    # The forecast ablation on the seeded synthetic stand-in. Listed as needing
+    # the raw BurstGPT trace until 2026-12-24, which it never read: the wrapper
+    # writes the stand-in with the ETL's own code and runs forecast_trace.py.
+    ("forecast_trace_standin.py", [], "FORECAST_TRACE.md"),
     # Audit 2026-09-26, EXPLORATORY: the published tuning optima were grid
     # edges; rebuilds from the committed sweeps in eval/baselines.
     ("analysis_tuning_extended.py", [], "TUNING_EXTENDED.md"),
@@ -600,8 +603,9 @@ UNGATED = {
         "a consolidated reading entry point over the other records, maintained "
         "by hand -- there is no generator to re-run",
     "RESULTS_STRUCTREAL.md":
-        "exploratory, no registered hypotheses; needs raw_sim_structreal.duckdb, "
-        "which is archive tier only",
+        "exploratory, no registered hypotheses, and written by hand: there is "
+        "no generator to re-run. Its table was recomputed from the committed "
+        "metrics_matrix_structreal.csv.gz on 2026-12-24 and agrees in every cell",
     "RESULTS_WIRE_ATTACK.md":
         "a live security campaign against a running gateway, not a desk "
         "re-derivation",
@@ -633,17 +637,16 @@ UNGATED = {
         "the published record is the LMSYS + MiniLM run; a desk rebuild has "
         "neither the dataset nor the encoder, and the script now refuses to "
         "write this file unless the run has that provenance",
-    "FORECAST_TRACE.md":
-        "replays the raw BurstGPT trace, which is 56 MB and not vendored",
     "FORECAST_TRACE_REAL.md":
-        "as FORECAST_TRACE.md: the un-vendored raw trace",
+        "replays the raw BurstGPT trace, which is 56 MB and not vendored",
     "FORECAST_AZURE.md":
         "replays the raw Azure LLM 2024 trace, also not vendored",
     "FORECAST_MR.md":
         "no generator writes it; its own header states it is engineering "
         "validation of the deployed artifact, not a thesis claim",
     "PSEUDO_TENANT.md":
-        "needs the Wave 2 per-tenant timeseries, archive tier only",
+        "splits the raw BurstGPT parts and the raw Azure week by stream, "
+        "neither vendored",
     "BREAKEVEN_TIER.md":
         "breakeven_tier.py needs its campaign DuckDB, which is archive tier "
         "with no committed aggregate; on a clean clone it fails opening the "

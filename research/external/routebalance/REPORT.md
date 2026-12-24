@@ -38,9 +38,13 @@ Qwen sizes). RouteBalance maximises S = w_q Q + w_c C + w_l T over the request's
 ## What it found (details in `RESULTS.md`)
 
 - Theorem 1 held on all 168,481 decisions; `tools/index-probe` reproduced the index exactly on 24,240.
-- The index is large on their decision (5.7% to 34.9% of phi at the fused optimum, by preset), as large
-  as our high-index regimes, and the per-knob one-step loss (0.2% to 4.0% of phi) is 4 to 30 times
-  ours at the slow knobs, which fits their much larger measured gains.
+- The index on their decision is 5.7% to 34.9% of phi at the fused optimum, by preset, which overlaps
+  with our regimes (6.8% to 49.2%). The per-knob one-step loss is 0.19% to 3.95% of phi, against 0.00%
+  to 0.89% at our slow knobs.
+- Most of the fused design's gain over RB-decoupled does not need a joint search: a sequential design on
+  the shared objective leaves 1% to 16% of the per-decision gain and stays within 5.5% (E2E) and 5.4%
+  (cost) of the fused design in every cell. RB-decoupled chooses the model as if an instance were idle
+  and normalises each request by itself.
 - Across their 48 cells the index ranks with their measured gains only weakly (Spearman +0.36 E2E,
   +0.32 cost); the model's own run-level cuts track their measurements closely (+0.92, +0.89).
 

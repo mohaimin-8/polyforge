@@ -32,9 +32,13 @@ baselines were tuned and
 instrumented~\cite{chameleon,zhang2026drl,khilji2026}, and an evaluation that
 removes the comparators' handicaps one at a time is rare. Second, few
 evaluations separate the value of coordination from everything else that a
-joint design brings with it. To do so, one has to keep the objective, the
-forecaster, the actuation limits, the budgets and the cost model as they are
-and change only how the knobs are searched, together or one by one. The question matters to anyone who builds or operates such a
+joint design brings with it. RouteBalance comes closest: it chooses the model
+and the instance of a request at once and is also compared with a split
+version of itself~\cite{routebalance}, although that version differs in more
+than the split (Section~\ref{sec:related}). A clean separation keeps the
+objective, the forecaster, the actuation limits, the budgets and the cost
+model as they are and changes only how the knobs are searched, together or
+one by one. The question matters to anyone who builds or operates such a
 gateway, because a joint controller is costlier to build, to verify and to
 debug than three loops that each have a mature implementation.
 

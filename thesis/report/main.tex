@@ -1,4 +1,4 @@
-% PolyForge — M.Sc. thesis report
+% PolyForge — B.Sc. thesis report
 % Build: latexmk -pdf main.tex   (or: .\build.ps1)
 % Every number in this document traces to a committed measurement record;
 % see Appendix A and research/analysis/RESULTS_MASTER.md.
@@ -32,13 +32,21 @@
 \captionsetup{font=small,labelfont=bf,width=0.92\textwidth}
 \setstretch{1.12}
 
-% ---- fill these in before submission -------------------------------------
+% ---- check these before submission; the red ones are still to fill in -----
+\newcommand{\thesistitle}{\polyforge{}: Joint Cross-Layer Control of Replicas,
+  Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 \newcommand{\thesisauthor}{Md.\ Mohaiminul Islam}
+\newcommand{\thesisroll}{\pending{author: roll number}}
 \newcommand{\thesisdegree}{Bachelor of Science in Electronics \& Telecommunication Engineering}
 \newcommand{\thesisuniversity}{Rajshahi University of Engineering \& Technology}
 \newcommand{\thesisdepartment}{Department of Electronics \& Telecommunication Engineering}
-\newcommand{\thesissupervisor}{Farzana Akter, Assistant Professor}
-\newcommand{\thesisdate}{September 2026}
+\newcommand{\thesisplace}{Rajshahi-6204, Bangladesh}
+\newcommand{\thesissupervisor}{Farzana Akter}
+\newcommand{\thesissupervisortitle}{Assistant Professor}
+\newcommand{\thesisexternal}{\pending{name, title and institution of the external examiner}}
+\newcommand{\thesishead}{\pending{name and title of the head of the department}}
+\newcommand{\thesisdate}{Draft of December 2026} % at submission: month and year
+\newcommand{\signatureline}{\makebox[6.2cm]{\dotfill}}
 % ---------------------------------------------------------------------------
 
 \newcommand{\polyforge}{PolyForge}
@@ -50,36 +58,44 @@
 \input{../../research/paper-p2/macros}
 \newcommand{\ptwofigdir}{../../research/paper-p2/figures/}
 
-\title{\polyforge{}: Joint Cross-Layer Control of Replicas, Semantic Cache,
-and Model Tier for Multi-Tenant Hybrid Serving}
+\title{\thesistitle}
 \author{\thesisauthor}
 \date{\thesisdate}
 
 \begin{document}
 
 % ===== Title page ==========================================================
+% The layout of the department's thesis template. The university's logo is used
+% if a file ruet-logo.pdf or ruet-logo.png lies beside main.tex.
+\pagenumbering{roman}
 \begin{titlepage}
   \centering
-  \vspace*{2cm}
+  {\large\itshape Heaven's Light is Our Guide\par}
+  \vspace{0.8cm}
+  \IfFileExists{ruet-logo.pdf}{\includegraphics[height=2.8cm]{ruet-logo.pdf}\par\vspace{0.8cm}}{%
+  \IfFileExists{ruet-logo.png}{\includegraphics[height=2.8cm]{ruet-logo.png}\par\vspace{0.8cm}}{}}
+  {\large \thesisdepartment\\[2pt] \thesisuniversity\par}
+  \vspace{2.2cm}
   {\LARGE\bfseries \polyforge{}: Joint Cross-Layer Control of Replicas,\\
    Semantic Cache, and Model Tier\\
    for Multi-Tenant Hybrid Serving\par}
-  \vspace{2cm}
+  \vspace{1.6cm}
   {\large A thesis submitted in partial fulfilment of the requirements\\
    for the degree of \thesisdegree\par}
-  \vspace{2cm}
-  {\Large \thesisauthor\par}
-  \vspace{0.6cm}
-  {\large \thesisdepartment\\ \thesisuniversity\par}
-  \vspace{0.6cm}
-  {\large Supervisor: \thesissupervisor\par}
+  \vspace{1.6cm}
+  {\large \textbf{Author}\\[2pt] \thesisauthor\\ Roll No.\ \thesisroll\par}
+  \vspace{1.0cm}
+  {\large \textbf{Supervised by}\\[2pt] \thesissupervisor\\ \thesissupervisortitle\par}
   \vfill
   {\large \thesisdate\par}
 \end{titlepage}
 
+\input{chapters/00-front-matter}
+
 % ===== Abstract ============================================================
-\begin{abstract}
-\noindent
+% The department asks for 350 to 500 words without symbols or mathematics.
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
 Multi-tenant platforms increasingly serve \emph{hybrid} workloads --- classic
 CRUD traffic and AI inference from the same tenants on the same
 infrastructure --- through three layers that are controlled separately:
@@ -94,7 +110,7 @@ classifier, a receding-horizon joint planner (\jcac{}) and an operator that
 actuates plans under guardrails. Its first campaigns put it ahead of every
 tuned baseline. An audit then found that every comparator carried an
 eviction charge, a pinned cache and edge-of-grid tuning that the joint
-controller did not, and those headlines, among them $-70\%$ cost on
+controller did not, and those headlines, among them a 70\% lower cost on
 replayed BurstGPT demand, are withdrawn. Against fair, re-tuned and equally
 constrained comparators the controller ties HPA on the composite objective,
 beats no comparator on a final level-playing-field matrix (one of eleven
@@ -109,7 +125,7 @@ A second study turns that mechanism into an instrument. An interaction index
 computed from the planner's own candidate scores bounds the one-step loss of
 per-knob search; the bound held on all 1{,}386{,}936 logged decisions where it
 applies. The gain of joint control rose with step width and shared capacity
-and stayed within $\pm0.004$ of zero at one- and two-replica steps; tuned
+and stayed within 0.004 of zero at one- and two-replica steps; tuned
 per-knob control tied joint control in five of six campaigns on held-out
 workloads; and in a live pilot on a real Kubernetes cluster joint horizontal
 and vertical scaling averaged 20--60\% below per-knob control in cost plus
@@ -125,13 +141,18 @@ channel that is itself prior art; a 24-hour soak that served 25.8 million
 requests with none dropped and failed two of its four criteria; and a
 reproduction gate that re-derives every
 record from the committed data.
-\end{abstract}
+\clearpage
 
 \tableofcontents
 \listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
 \listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+\input{chapters/00-lists}
 
 % ===== Chapters ============================================================
+\clearpage
+\pagenumbering{arabic}
 \input{chapters/01-introduction}
 \input{chapters/02-background}
 \input{chapters/03-design}

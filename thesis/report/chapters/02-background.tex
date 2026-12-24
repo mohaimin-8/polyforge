@@ -38,7 +38,10 @@ Two observations motivate this thesis. First, the closest systems to
 ``joint'' --- Aladdin (placement$+$scaling), the horizontal$+$vertical
 scalers, INFaaS-style variant selection --- each co-optimize \emph{within}
 one layer. None of them controls a semantic cache, and none carries
-cross-tenant fairness in its objective. Second, the published wins are
+cross-tenant fairness in its objective. (Systems of 2026 do cross layers, for
+example by choosing the model and the instance of a request
+together~\citep{routebalance2026}; Section~\ref{p2:sec:related} takes them up
+and says how each isolates the value of deciding jointly.) Second, the published wins are
 typically measured against default or non-SLO-tuned baselines; the bar in
 this thesis is deliberately higher --- every baseline is grid-tuned on the
 paper's own objective (Section~\ref{sec:method-baselines}), and re-tuned when
@@ -107,7 +110,7 @@ cache MB   & semantic-cache budget    & gateway semantic-cache budget \\
 tier       & model class (1:10:100)   & model routing (INFaaS-style; AIBrix) \\
 \bottomrule
 \end{tabular}
-\caption{Substrate mapping of \polyforge{}'s three knobs onto the 2026
+\caption[\polyforge{}'s three knobs on the 2026 serving stack]{Substrate mapping of \polyforge{}'s three knobs onto the 2026
 LLM-serving stack (from \evfile{docs/RELATED\_WORK.md}~\S4).}
 \label{tab:substrate-mapping}
 \end{table}

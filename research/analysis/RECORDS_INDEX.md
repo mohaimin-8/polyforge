@@ -11,8 +11,8 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | | |
 |---|---:|
 | records | 105 |
-| regenerated and compared | 89 |
-| outside the gate, reason stated | 16 |
+| regenerated and compared | 90 |
+| outside the gate, reason stated | 15 |
 | outside the gate, no entry | 0 |
 
 | record | hypotheses it names | reproduced |
@@ -37,7 +37,7 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | `FIGURE_WIDTH.md` | WD-H5 | yes |
 | `FORECAST_AZURE.md` | - | no, reason stated |
 | `FORECAST_MR.md` | - | no, reason stated |
-| `FORECAST_TRACE.md` | - | no, reason stated |
+| `FORECAST_TRACE.md` | - | yes |
 | `FORECAST_TRACE_REAL.md` | - | no, reason stated |
 | `HYPOTHESIS_LEDGER.md` | AC-H1, AC-H2, AC-H3, AC-H4, BM-H1, BM-H2, BM-H3, BP-H1a, BP-H1b, BP-H2a, BP-H2b, CQ-H1, CQ-H2, CS-H1, CS-H2, EP-H1a, EP-H1b, EP-H2, EP-H3, EP-H4, FJ-H1, FJ-H2, FJ-H3, HK-H1, HK-H2, LC-H1, LF-H1, LF-H2, LL-H1, LL-H2, LL-H3, LL-H4, LL-H5, LM-H1, LM-H2, LR-H1, LR-H2, MC-H1, MC-H2, MM-H1, MM-H2, MN-H1, MN-H2, MX-H1, MX-H2, OP-H1, OP-H2, OP-H3, RB-H1, RB-H3, RQ-H2, RT-H1, RT-H2, RT-H3, SK-H1, SM-H1, SM-H2, TA-H1, TA-H2, TA-H3, TA-H4, TL-H1, TL-H3, TP-H1a, TP-H1b, TP-H2, TP-H3a, TP-H3b, TR-H1, TR-H2, TR2-H1, TR2-H2, TS-H1a, TS-H1b, TW-H1, TW-H2, WD-H1, WD-H2, WD-H5, WL-H1, WL-H2, WL-H3, WL-H6, WL-H7 | yes |
 | `OBJECTIVE_FORM.md` | - | yes |

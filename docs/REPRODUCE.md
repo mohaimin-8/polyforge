@@ -1,33 +1,53 @@
 # Reproducing PolyForge's results
 
-One command re-derives every generated measurement record and figure from
-the committed data, without touching the frozen originals:
+The project ran in two programmes, and each has one command. Both work from a
+clone alone: they rebuild the reports from committed data and compare them with
+the committed text. They need Python 3.13.
+
+On Windows, clone into a short folder or with `git clone -c core.longpaths=true`:
+the longest path in the repository has 148 characters, and Windows stops at 260.
+
+## Programme 1: the records in `research/analysis/`
 
 ```
 pip install -r eval/requirements-reproduce.txt
 python scripts/reproduce.py
 ```
 
+The gate rebuilds **93 records** and **23 figures** into `reproduce_out/`
+(gitignored) and compares each one with its committed version. It never writes
+to the committed files. CI runs it on every push, on a clean checkout with no
+DuckDB file (the `reproduce` job in `.github/workflows/ci.yml`, about 11
+minutes), and fails if one record differs.
+
 **Use the pinned file for reproduction.** `eval/requirements.txt` is
 deliberately loose so the system keeps working as its dependencies move;
 byte-identity is a claim about exact output and needs exact versions. The
-records were written under pandas 2.2.3 / numpy 2.2.3 / scipy 1.18.0, and
-installing the loose file today resolves to pandas 3.0.x, which is how this
-gate came to be green on the author's machine and red in CI from 2026-08-31
-until session 43.
+records were written under pandas 2.2.3, numpy 2.2.3 and scipy 1.18.0.
+Installing the loose file resolves to a newer pandas, which is how this gate
+came to be green on the author's machine and red in CI from 2026-08-31 until
+session 43.
 
-Output goes to `reproduce_out/` (gitignored) and each rebuilt record is
-diffed against its committed version. Verified 2026-07-26 (session 32) on a
-tree with **no DuckDB files at all**: **16/16 records byte-identical, 19/19
-figures rebuilt.** CI runs the clean-checkout tier on every push
-(`reproduce` job in `.github/workflows/ci.yml`).
+### What this gate does not rebuild
 
-That is the whole generated corpus — the v1/v2/v3 records plus all campaign
-records including concurrency, learned control, both risk campaigns, tenant
-scale, sim chaos, economy/structural-form reruns, audit-phase reruns, and
-the live-soak and Wave 4 campaigns — so a reviewer with nothing but a clone
-can re-derive every published number. The gate regenerates **73 records** and
-**21 figures** byte-identically.
+Another 18 documents are outside the gate. The script lists them in `UNGATED`,
+each with its full reason:
+
+| why | documents |
+|---|---|
+| written by hand, or not a measurement | `RESULTS_MASTER.md` (the reading guide), `RESULTS_STRUCTREAL.md` and `COORD_GAP.md` (their numbers were recomputed and agree), `FORECAST_MR.md`, `THEORY_V2.md`, `OSF_REGISTRATION.md` |
+| timings of the machine that ran them | `PLANNER_CELLS.md`, `PLANNER_SCALING.md`, `PLANNER_TIMING_SOLVERS.md` |
+| a live campaign | `RESULTS_WIRE_ATTACK.md` |
+| a public or licence-gated data set, or a model, that git does not carry | `FORECAST_TRACE_REAL.md` (BurstGPT), `FORECAST_AZURE.md` (Azure LLM 2024), `PSEUDO_TENANT.md` (both), `CACHE_PRECISION.md` and `SEMANTIC_CACHE.md` (LMSYS-Chat-1M), `RESULTS_CACHE_CEILING.md` (a sentence encoder) |
+| the run databases on Zenodo | `BREAKEVEN_TIER.md`, `BREAKEVEN_TIER_V2.md` |
+
+On 2026-12-24 the three records that need only the public traces and the two
+break-even records were rebuilt from those inputs, and all five came out
+identical. For the traces, run `research/traces/fetch_burstgpt.py` and
+`research/traces/etl_azure_llm.py` first, then the record's script with
+`POLYFORGE_ANALYSIS_OUT` set to a scratch folder.
+
+### Figures
 
 Figures are held to their data three ways, each printed on its own line of
 the report: **figure content** — the platform-independent dump of what each
@@ -41,27 +61,21 @@ PNG bytes, exact on the renderer that drew them and reported as
 not-comparable on any other. The first two decide the verdict everywhere;
 the third only where the renderer matches.
 
-## Tiers — what reproduces from what
+### Tiers: what reproduces from what
 
 | tier | inputs | what re-derives |
 |---|---|---|
-| **git** (clean clone) | committed `eval/results/metrics_*.csv.gz` run-level exports, `agg_*.csv.gz` timeseries aggregates, security JSON/CSVs, trace-replay CSVs, and `eval/harness/trace_cache/window0.json.gz` | **everything: all 73 gated records and all 21 figures** |
-| **archive** (Zenodo DuckDBs restored into `eval/results/`; deposit [10.5281/zenodo.22801195](https://doi.org/10.5281/zenodo.22801195)) | + `raw_sim*.duckdb`, `ablations.duckdb`, `forecasters.duckdb`, `realism.duckdb`, `fairness_v2.duckdb`, … | the same, plus the full timeseries for any *new* analysis |
-| **rerun** (hours of compute) | `eval/experiments/*.yaml` via `python -m harness.runner` | the raw databases themselves, seed-deterministic per run_id |
+| **git** (clean clone) | committed `eval/results/metrics_*.csv.gz` run-level exports, `agg_*.csv.gz` timeseries aggregates, security JSON/CSVs, trace-replay CSVs, and `eval/harness/trace_cache/window0.json.gz` | **all 93 gated records and all 23 figures** |
+| **archive** (Zenodo DuckDBs restored into `eval/results/`; deposit [10.5281/zenodo.22801195](https://doi.org/10.5281/zenodo.22801195)) | + `raw_sim*.duckdb`, `ablations.duckdb`, `forecasters.duckdb`, `realism.duckdb`, `fairness_v2.duckdb`, … | the same, the two break-even records, and the per-step data for any *new* analysis |
+| **rerun** (hours of compute) | `eval/experiments/*.yaml` via `python -m harness.runner`; the trace campaigns replay the 96 BurstGPT windows committed as `eval/harness/trace_cache/burstgpt96_w*.json.gz` | the raw databases themselves, seed-deterministic per run_id |
 | **live** (author-gated hosts) | `docs/WAVE3_LIVE_RUNBOOK.md`, `docs/WAVE4_RENTED_HOST_RUNBOOK.md`, `PREREG_WAVE4_LIVE_PLANE.md` | the live campaign CSVs |
 
-The archive tier no longer re-derives *more* than the git tier; it exists
-for work that needs the raw per-step data rather than the published
+Every campaign has a committed run-level export, so a reviewer can check the
+run-level data behind any headline number by reading a gzipped CSV. The archive
+exists for work that needs the raw per-step data rather than the published
 statistics.
 
-Every campaign now has a committed run-level export — including the v2/v3
-matrices, the VTC and fairness slices, iso-cost, and the five Wave-5
-robustness reruns (`metrics_matrix_v2/_v3_overload/_clamp/_lm/_mixp95/
-_structreal/_tierwu`, `metrics_vtc_fairness`, `metrics_fairness_v2`,
-`metrics_isocost`) — so reviewers can re-check any headline number's
-run-level data by diffing a gzipped CSV.
-
-## Why the exports are read with `float_precision="round_trip"`
+### Why the exports are read with `float_precision="round_trip"`
 
 `pandas.read_csv` defaults to a fast float parser that is **not** exact in the
 last bit. The committed exports carry each value's exact shortest repr — the
@@ -80,7 +94,7 @@ Loaders whose only input is a CSV are deliberately left alone. Their records
 were generated through the default parser, so changing it there would alter
 published numbers rather than reproduce them.
 
-## The one input that is not a CSV
+### The one record input that is not a CSV
 
 `RESULTS_TRACE_LIVE.md` replays window 0 of the BurstGPT trace through the
 simulator to compare against the live sitting. The raw trace is 56 MB of
@@ -94,7 +108,7 @@ Where the raw trace *is* present, `eval/tests/test_trace_cache.py` re-derives
 the projection and compares it byte for byte, so a stale cache fails rather
 than replaying quietly — the same rule `separation_mt_v3_walk.json` follows.
 
-## Mechanics
+### Mechanics
 
 - `research/analysis/stats.py` loads run-level metrics from the DuckDB
   when present and falls back to the campaign's committed csv.gz export
@@ -127,9 +141,34 @@ than replaying quietly — the same rule `separation_mt_v3_walk.json` follows.
   `analysis_tenant_scale.py`, …) read their committed campaign CSVs
   directly; their records name their exact inputs in their headers.
 
+## Programme 2: the reports in `research/` and `testbed/`
+
+```
+pip install -r research/requirements-campaigns.txt
+python scripts/reproduce_programme2.py
+```
+
+It runs 39 steps. Each step rebuilds its reports in place and asks `git diff`
+whether a report changed, so start from a clean checkout. In the Zenodo
+deposit's `repository/`, commit the shipped files once first: `git init -q &&
+git add -A && git -c user.name=deposit -c user.email=deposit@invalid commit -qm
+deposit`.
+
+On Linux, from a clone and from the deposit, 27 of them come out identical, 7
+agree except in the last digits of some numbers (within 1e-6; the script prints
+`numeric` and passes them), and 5 are skipped, because they need downloaded data
+sets or third-party code. On the Windows laptop that wrote the reports, a
+clean clone gives 34 identical steps and the same 5 skipped (2026-12-24, 16
+minutes). `--strict` asks for identical numbers too, and `--list` prints the
+steps.
+
+`research/PROGRAMME2.md` maps every work package to its files, its commands and
+its reports. `codecheck.yml` lists the files the reproduction rebuilds.
+
 ## Related
 
-- `eval/README.md` — harness design, seed determinism, replaying a run_id
+- `eval/README.md` — harness design, database schema, replaying a run_id
+- `docs/COMMIT_MAP.md` — which map resolves a commit hash cited in a record
 - `docs/RELEASE_CHECKLIST.md` — Zenodo deposit / OSF registration steps
-- `research/paper/main.tex` — manuscript scaffold consuming the
-  regenerable figures
+- `research/paper-ieee/`, `research/paper-jss/`, `research/paper-p2/` and
+  `thesis/` — the documents that quote these records

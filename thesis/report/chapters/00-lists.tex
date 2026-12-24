@@ -1,0 +1,150 @@
+% List of abbreviations (with the codes of the registered tests) and list of
+% symbols. A code stands for one protocol, research/analysis/PREREG_<NAME>.md;
+% the meanings were taken from the protocols' own titles.
+
+\newcommand{\protocolname}[1]{\texttt{\small #1}}
+
+% ===== Abbreviations =======================================================
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+
+\begin{small}
+\setlength{\LTpre}{0pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{longtable}{@{}p{0.14\textwidth}p{0.80\textwidth}@{}}
+ACF & autocorrelation function \\
+ADR & architecture decision record (\evfile{docs/adr/}) \\
+AI & artificial intelligence \\
+API & application programming interface \\
+AUC & area under the receiver operating characteristic curve \\
+CI & confidence interval; for software checks, continuous integration \\
+CPU & central processing unit \\
+CR, CRD & custom resource, custom resource definition (Kubernetes) \\
+CRUD & create, read, update and delete: classic database-backed requests \\
+DOI & digital object identifier \\
+ETL & extract, transform and load \\
+FaaS & function as a service \\
+GPU & graphics processing unit \\
+HPA & Horizontal Pod Autoscaler (Kubernetes) \\
+HTTP & Hypertext Transfer Protocol \\
+\jcac{} & Joint Cross-layer Adaptive Controller, the joint controller of this thesis \\
+JWT & JSON Web Token \\
+KEDA & Kubernetes Event-Driven Autoscaling \\
+KV & key--value (a language model's KV cache holds its attention state) \\
+LLM & large language model \\
+LRU & least recently used \\
+MIG & Multi-Instance GPU \\
+MIP & mixed-integer programme \\
+MPC & model predictive control \\
+OSF & Open Science Framework \\
+OTel & OpenTelemetry \\
+PSI & population stability index \\
+RL & reinforcement learning \\
+RLS & row-level security (PostgreSQL) \\
+RMSE & root-mean-square error \\
+RTT & round-trip time \\
+SaaS & software as a service \\
+SHA & Secure Hash Algorithm \\
+SLO & service-level objective \\
+SQL & Structured Query Language \\
+TTFT & time to first token \\
+TTL & time to live \\
+VM & virtual machine \\
+VPA & Vertical Pod Autoscaler (Kubernetes) \\
+VTC & Virtual Token Counter, a fair scheduler for language-model serving~\citep{vtc2024} \\
+WAN & wide-area network \\
+\end{longtable}
+\end{small}
+
+\section*{Codes of the registered tests}
+
+A tag such as JN-C1 names one registered test: the letters stand for a
+protocol, the rest for a hypothesis inside it. The protocol is
+\evfile{research/analysis/PREREG\_<name>.md} with the name given here.
+
+\begin{small}
+\begin{longtable}{@{}p{0.11\textwidth}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.51\textwidth}@{}}
+\toprule
+\textbf{Code} & \textbf{Protocol} & \textbf{What it asks} \\
+\midrule
+\endhead
+AC & \protocolname{ACTUATION} & Do the comparisons hold under actuation lag? \\
+BM & \protocolname{BUDGET\_MATCHED} & The audited comparators, held to the budget \\
+BP & \protocolname{BUDGET\_PARITY} & Does the cost lead survive an equal budget? \\
+CG & \protocolname{COORD\_GAP} & Two sweeps against the exact joint optimum \\
+CH & \protocolname{CHAOS\_SIM} & Faults in the simulator \\
+DG & \protocolname{DEGRADE} & Cheapest affordable tier against a designed outage \\
+EP & \protocolname{EVICTION\_PARITY} & Does the lead survive an equal eviction charge? \\
+FJ & \protocolname{FAIR\_J} & The objective against fair, tier-capable comparators \\
+HK & \protocolname{HK\_ADOPTION} & A rerun with the measured cache-hit curve \\
+HO & \protocolname{HELDOUT} & The JN comparisons on held-out workloads \\
+HT, HT2 & \protocolname{TRACE}, \protocolname{TRACE2} & Replay of the BurstGPT trace \\
+HV1, HV2 & \protocolname{VTC} & Fairness against a VTC-style baseline \\
+JN & \protocolname{JOINTNESS} & What do the first results rest on? \\
+LC & \protocolname{LIVE\_CHAOS\_P99} & Faults and tail latency on a live cluster \\
+LF & \protocolname{LAYERED\_FIX} & Joint control against a competent tier rule \\
+LL & \protocolname{LEVEL\_LAG} & Does hysteresis repair the loss under lag? \\
+LR & \protocolname{LEARNED\_CONTROL} & Learned joint control against the planner \\
+LV, L2 & \protocolname{LEVEL}, \protocolname{LEVEL2} & Comparators with every audited leak removed \\
+MM & \protocolname{MODEL\_MISMATCH} & The planner with wrong plant constants \\
+MN & \protocolname{MULTINODE} & Does load spread across nodes? \\
+OP & \protocolname{ORDER\_PERMUTATION} & Does the order of the sweep matter? \\
+PF & \protocolname{PLANNER\_CELLS\_DEALIAS} & A de-aliased assignment of tenants to cells \\
+PS & \protocolname{PLANNER\_CELLS} & Planning in cells up to 1{,}024 tenants \\
+PT & \protocolname{PSEUDO\_TENANT} & Forecasting one aggregation level down \\
+QL & \protocolname{QUALITY} & Joint control when the tier changes answer quality \\
+RB & \protocolname{RISK\_BUDGET} & The risk-aware planner with a corrected budget \\
+RQ & \protocolname{RISK\_MPC} & A risk-aware (quantile) planner \\
+RT & \protocolname{RETUNED} & Comparators re-tuned for each number of tenants \\
+RV & \protocolname{REVIEWER\_FOLLOWUP} & Wide steps, and the live-fitted plant \\
+SK & \protocolname{LIVE\_SOAK} (to \protocolname{V8}) & A 24-hour live run with faults \\
+SM & \protocolname{STRUCTURAL\_MISMATCH} & A planner wrong about the plant's form \\
+TA & \protocolname{TRACE\_AUDITED} & BurstGPT demand against the audited comparators \\
+TL & \protocolname{TRACE\_LIVE} & A real trace on a real cluster \\
+TP & \protocolname{TRACE\_PARITY} & The trace replays with an equal eviction charge \\
+TR2 & \protocolname{TIER\_RATIO\_V2} & Other price ratios between the model tiers \\
+WA & \protocolname{WIRE\_ATTACK} & The cache's timing side channel over HTTP \\
+WD & \protocolname{WIDTH} & Does coordination pay once one step can move far? \\
+WL & \protocolname{WAVE4\_LIVE\_PLANE} etc. & All three knobs on a live cluster \\
+\bottomrule
+\end{longtable}
+\end{small}
+
+\noindent
+The unprefixed H1 to H4 and H8 of Chapter~\ref{ch:programme2} belong to the
+second study (Section~\ref{p2:sec:registered}). The protocols \protocolname{V2}
+and \protocolname{V3} also number their tests from H1, and the text names them.
+
+% ===== Symbols =============================================================
+\chapter*{List of Symbols}
+\addcontentsline{toc}{chapter}{List of Symbols}
+
+\begin{small}
+\begin{longtable}{@{}p{0.20\textwidth}p{0.74\textwidth}@{}}
+\multicolumn{2}{@{}l}{\textbf{First study (Chapters~\ref{ch:design} to~\ref{ch:level})}}\\
+\addlinespace
+$J$ & composite objective: cost, SLO violation and unfairness in one number; lower is better (Section~\ref{sec:method-metrics}) \\
+$J_L$ & $J$ with every refused request charged at the small tier's price (Section~\ref{sec:level-final}) \\
+$\Delta J$ & $J$ of \jcac{} minus $J$ of the comparator; negative values favour \jcac{} \\
+$\alpha$, $\beta$, $\gamma$, $\lambda$ & weights of cost, SLO violation, unfairness and switching in the planner's objective (Equation~\ref{eq:objective}) \\
+$x_i = (r_i, c_i, \tau_i)$ & decision for tenant $i$: replicas, cache level and model tier \\
+$\nu_i$ & interference score of tenant $i$ from the noisy-neighbour detector \\
+$g_i$ & capacity scale of tenant $i$ in the planner's self-calibration \\
+$\tau$ & in the cache experiments, the cosine similarity above which a stored answer is served \\
+$\dz$ & paired effect size: the mean of the paired differences divided by their standard deviation \\
+$n$, $p$ & number of paired runs; p-value \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Second study (Chapter~\ref{ch:programme2})}}\\
+\addlinespace
+$\phiobj$ & objective of one decision, a function of all the knobs \\
+$x^0$ & anchor: the state from which a decision starts \\
+$\xD$, $\xJ$, $\xC$ & the per-knob choice, the joint choice, and a point no single knob can improve \\
+$R(x)$ & remainder: what is left of $\phiobj$ after the effects of moving one knob at a time \\
+$\idx$ & interaction index: the range of $R$ over the box of candidates \\
+$w$ & step width: the largest replica move in one interval \\
+$\kappa$ & coupling: the share of an AI request's work that lands on the replicas \\
+$\sigma$ & volatility of demand in the Kubernetes experiments \\
+$\rho$ & Spearman's rank correlation \\
+$C$, $D$, $T_0$ & commit, SHA-256 digest and public time stamp of a frozen protocol \\
+\end{longtable}
+\end{small}

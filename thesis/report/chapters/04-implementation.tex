@@ -44,9 +44,9 @@ backend. \\
 
 Every session's work passes the same battery before it is committed:
 \texttt{gofmt} clean, \texttt{go vet}, \texttt{go build},
-\texttt{go test ./...\ -count=1} across 26 Go packages, the Python suites
-(harness, planner, analysis --- 41 tests at the time of writing), and
-OpenAPI linting. CI additionally runs the race detector
+\texttt{go test ./...\ -count=1} across 37 Go packages, the Python suites
+(simulator, planner, harness, analysis, testbed and the second study --- about
+1{,}750 tests in December 2026), and OpenAPI linting. CI additionally runs the race detector
 (\texttt{-race -covermode=atomic}) --- which cannot run on the development
 machine --- a coverage gate, golangci-lint, and the PostgreSQL row-level
 security suite against a live PostgreSQL service. Two verification norms

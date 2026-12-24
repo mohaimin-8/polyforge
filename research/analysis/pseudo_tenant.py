@@ -40,11 +40,12 @@ ANALYSIS_DIR = Path(__file__).resolve().parent
 if str(ANALYSIS_DIR) not in sys.path:
     sys.path.insert(0, str(ANALYSIS_DIR))
 
+import stats  # noqa: E402
 from forecast_trace import METHODS, detected_period, rolling_one_step  # noqa: E402
 from forecast_trace_real import contiguous_segments  # noqa: E402
 
 DATA = REPO_ROOT / "research" / "traces" / "data"
-OUT = ANALYSIS_DIR / "PSEUDO_TENANT.md"
+OUT = stats.record_path("PSEUDO_TENANT.md")
 
 INTERVAL_S = 3600
 MIN_BUCKETS = 168

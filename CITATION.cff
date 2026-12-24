@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use PolyForge or its data, please cite the archived evaluation artifact."
+title: "PolyForge"
+abstract: >-
+  A Kubernetes-native control plane that plans replicas, semantic-cache budget and
+  model tier together for multi-tenant workloads, with the pre-registered
+  campaigns that compare it with per-layer control.
+type: software
+authors:
+  - family-names: Islam
+    given-names: "Md. Mohaiminul"
+    orcid: "https://orcid.org/0009-0003-3254-9532"
+    affiliation: "Rajshahi University of Engineering & Technology"
+repository-code: "https://github.com/mohaimin-8/polyforge"
+url: "https://mohaimin-8.github.io/polyforge/"
+license: MIT
+version: 1.0.2
+date-released: 2026-10-22
+preferred-citation:
+  type: data
+  title: >-
+    PolyForge evaluation artifact: pre-registered controller-comparison campaigns
+    (harness, baselines, raw results, live-run data, IaC)
+  authors:
+    - family-names: Islam
+      given-names: "Md. Mohaiminul"
+      orcid: "https://orcid.org/0009-0003-3254-9532"
+  year: 2026
+  publisher:
+    name: Zenodo
+  doi: 10.5281/zenodo.22801195

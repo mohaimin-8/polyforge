@@ -1,5 +1,16 @@
 # Remaining work — the honest ledger of what is left and who owns it
 
+> **Closed on 2026-12-24: this file is history, not a list of open work.**
+> Bucket A is done and written into the thesis; its title page keeps the author's own
+> fields. Bucket B ran and is scored: `RESULTS_WAVE4_LIVE_PLANE.md`
+> and its two follow-ups, `RESULTS_LIVE_CHAOS_P99.md`. Of bucket C, the OSF mirror,
+> the Zenodo deposit, the images, the charts and the evidence site are public; its
+> other rows are the author's.
+> What is open now is kept in three places:
+> `research/PROGRAMME2.md` (the two registered campaigns and the steps that need a
+> person), `RELEASE_CHECKLIST.md` (deposits, registrations, release, submission) and
+> `thesis/README.md` (what the author fills in before handing the thesis in).
+
 > **Execution route as of session 42: `docs/FINAL_ROADMAP.md`.** It maps the
 > nine named weaknesses to the workstream that closes each (§0) and carries
 > the execute order (§7). `PUBLICATION_ROADMAP.md` below remains accurate as

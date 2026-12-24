@@ -671,7 +671,13 @@ That residue is the paper's limitations section, and it is short and defensible.
 
 ---
 
-## §9 Writing — HELD
+## §9 Writing — held until October 2026, since done
+
+**Done (status 2026-12-24).** The hold was lifted in October 2026. The conference
+paper (`research/paper-ieee/`), the journal manuscript (`research/paper-jss/`),
+programme 2's manuscript (`research/paper-p2/`), the thesis and its slides are
+written to the current record. What only the author can add is listed in
+`thesis/README.md` and `RELEASE_CHECKLIST.md` §7 and §8. The entry as it stood:
 
 WP9 (reframe around feasibility), WP10 (RB-H1 family declaration in the stats
 section), WP11 (OSF DOIs, Zenodo DOI into §Reproducibility, title-page macros,

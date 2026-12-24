@@ -41,6 +41,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 CREATORS = REPO / "eval" / "zenodo_creators.json"
+REPOSITORY = "https://github.com/mohaimin-8/polyforge"
 PROGRAMME1_BUILDER = REPO / "eval" / "scripts" / "archive_zenodo.py"
 SKIP_DIRS = frozenset({"__pycache__"})      # bytecode is derived, never deposited
 ZIP_PREFIX = "polyforge-programme2-"         # + the commit's first 12 hex digits + .zip
@@ -203,9 +204,9 @@ def build(repo: Path, rev: str, audit: Path, confirmatory: Path | None, out: Pat
 
 def deposit(sha: str, people: list[dict], counts: dict, audit_name: str, today: str) -> dict:
     """Zenodo's deposit metadata; entries with a "type" are contributors, as in programme 1's."""
-    parts = [f"repository/, the tracked tree of the PolyForge repository at commit {sha} ({counts['repository']} "
-             "files: code, protocols, predictions committed before the runs they predict, every committed run "
-             "record and report)",
+    parts = [f"repository/, the tracked tree of the PolyForge repository ({REPOSITORY}) at commit {sha} "
+             f"({counts['repository']} files: code, protocols, predictions committed before the runs they "
+             "predict, every committed run record and report)",
              f"audit_scripts/, {audit_name} ({counts['audit_scripts']} files)"]
     if "confirmatory" in counts:
         parts.append(f"confirmatory/, the confirmatory campaign's workflow artifact ({counts['confirmatory']} files)")

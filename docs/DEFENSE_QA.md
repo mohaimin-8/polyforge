@@ -92,6 +92,17 @@ decisions where the bound applies).
   2026-09-28). No verdict was re-scored and the effect on them is not measured.
   The shipped chart now counts requests in the shared store. Programme 2's testbed
   counts arrivals directly and never had the defect.
+- **"RouteBalance (2026) fuses routing with load balancing and reports 23 to 60%
+  lower latency. Doesn't that contradict you?"** No. Those are medians against other
+  routers and dispatchers. Against a split version of itself it was faster in 43 and
+  cheaper in 42 of 48 settings, by 9.7% and 13.2% on average, and that version also
+  picks the model without looking at the load and normalises its scores differently.
+  In our model of its decision, a sequential design that keeps the shared objective
+  stays within 5.5% of the fused one in every setting and is level with it on average
+  (`research/external/routebalance/RESULTS.md`; a model of their code, not a re-run).
+  Its two knobs do interact more than ours: separate search loses 0.19 to 3.95% per
+  decision there, at most 0.89% on ours. `research/LITERATURE.md` compares the other
+  systems that decide several knobs together.
 - **"You registered WP14 and H8 late."** Yes, and both deviation logs say so. The
   round, the seeds and the analysis were fixed by a public commit 24 hours
   before the randomness existed; the registry entry only comes after it.
@@ -109,7 +120,7 @@ decisions where the bound applies).
 | 12, 13, 15, 16, 19, 22, 24, 25, 29 | Every composite-J win over HPA, KEDA or FIRM in these answers was scored against the comparators as published, and is withdrawn with the cost percentages. On the audited BurstGPT windows the controller beats only a static equal share (TA-H1 to TA-H4). |
 | 13, 22, 26 | The concurrency scaler and the learned controllers carried the same eviction charge and were never re-run without it. Taking the charge off the learned policy's whole bill, with its decisions unchanged, still leaves it at $4.23 or more against $2.37: the direction probably holds, the size does not. |
 | 16 | The 27.5% lead over HPA came from the comparators' defects, not from the cache curve. |
-| 17 | Two protocols were committed after their first runs, by 37 and 4 minutes, both disclosed; five later ones were pushed only after their runs. |
+| 17 | There are 65 protocols now; the OSF mirror holds the first 48, and the 17 later ones are in git only. Two protocols were committed after their first runs, by 37 and 4 minutes, both disclosed; five later ones were pushed only after their runs. |
 | 21 | It has run since, on one rented GPU host: the published controller lost to its own tier-only ablation (WL-H1), and a corrected one beat the three valid arms, in-sample, with two replications. Point (b) compares with a stack whose tier rule ignored price; joint against separate search is worth 1.6% of J (JN-C1). |
 | 24 | With corrected comparators the model's form does matter. Planning on the published forms, the controller beat fair KEDA on one of five altered plants, showed no difference from fair HPA on four, and was worse than it on the plant fitted to live data (`RESULTS_STRUCTURAL_MISMATCH.md`). |
 | 25, 26 | Proposition 1 is false for the two-sweep solver (23 of 1,830 cycles left a tenant a better move) and holds for the convergent one (`THEORY_V2.md`, correction). |

@@ -388,7 +388,8 @@ the meeting (or the day before) and show its last lines. On 2026-09-28 they read
 committed records and figures were not modified.
 ```
 
-In CI on 2026-12-24: 92 of 92 records identical, 23 of 23 figures rebuilt.
+Since 2026-12-24 the gate holds 93 records and 23 figures, and CI checks them on
+every push.
 
 Then show how pre-registration works, in git:
 
