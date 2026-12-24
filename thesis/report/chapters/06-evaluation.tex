@@ -71,7 +71,7 @@ Timing side channel at AUC 0.88; per-tenant partitioning restores chance at
 on one host. \\
 \bottomrule
 \end{tabularx}
-\caption{Verdicts across the six contested segments
+\caption[Verdicts across the six contested segments]{Verdicts across the six contested segments
 (\evfile{RESULTS\_MASTER.md}).}
 \label{tab:scoreboard}
 \end{table}
@@ -108,7 +108,7 @@ no comparator on the main matrix (LEVEL).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.78\textwidth]{fig12_composite_objective.pdf}
-  \caption{The composite objective ($J = \text{cost} + 2\cdot\text{violation}
+  \caption[The composite objective by system]{The composite objective ($J = \text{cost} + 2\cdot\text{violation}
   + 0.5\cdot(1-\text{Jain})$, normalized per tenant-step): the single-number
   ranking every other figure decomposes.}
   \label{fig:composite-objective}
@@ -138,7 +138,7 @@ size.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.78\textwidth]{fig01_cost_by_system.pdf}
-  \caption{Cost by system, mean $\pm$ 95\% CI over all 300 matrix cells per
+  \caption[Cost by system]{Cost by system, mean $\pm$ 95\% CI over all 300 matrix cells per
   system (log scale): joint control converts visibility into savings rather
   than over-provisioning.}
   \label{fig:cost-by-system}
@@ -147,7 +147,7 @@ size.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.78\textwidth]{fig03_pareto_cost_violation.pdf}
-  \caption{The cost--violation plane (means $\pm$ 95\% CI): every baseline
+  \caption[The cost--violation plane]{The cost--violation plane (means $\pm$ 95\% CI): every baseline
   is dominated on at least one axis without winning the other.}
   \label{fig:pareto}
 \end{figure}
@@ -155,7 +155,7 @@ size.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.78\textwidth]{fig02_violation_by_system.pdf}
-  \caption{SLO violations by system (mean $\pm$ 95\% CI): \polyforge{} holds
+  \caption[SLO violations by system]{SLO violations by system (mean $\pm$ 95\% CI): \polyforge{} holds
   violations near the over-provisioned floor at a fraction of its cost.}
   \label{fig:violation-by-system}
 \end{figure}
@@ -163,7 +163,7 @@ size.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.78\textwidth]{fig11_violation_step_share.pdf}
-  \caption{How often anyone is violating at all: the incidence view of SLO
+  \caption[How often any tenant is in violation]{How often anyone is violating at all: the incidence view of SLO
   compliance, complementing Figure~\ref{fig:violation-by-system}'s severity
   view.}
   \label{fig:violation-step-share}
@@ -172,7 +172,7 @@ size.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{fig10_latency_p95.pdf}
-  \caption{Tail latency by traffic family (mean $\pm$ 95\% CI, log):
+  \caption[Tail latency by traffic family]{Tail latency by traffic family (mean $\pm$ 95\% CI, log):
   \polyforge{} holds both families' tails near the SLO-clean systems while
   spending an order of magnitude less than they do.}
   \label{fig:latency-p95}
@@ -181,7 +181,7 @@ size.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{fig06_cost_by_cluster_size.pdf}
-  \caption{Cost scaling with cluster headroom: static and cache-max policies
+  \caption[Cost against cluster headroom]{Cost scaling with cluster headroom: static and cache-max policies
   pay for whatever exists; feedback controllers' spend is demand-shaped, and
   \polyforge{} stays lowest at every size.}
   \label{fig:cost-by-cluster}
@@ -216,7 +216,7 @@ correctly declines to spend memory on uncacheable ones.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{fig04_jain_by_tenant_mix.pdf}
-  \caption{Fairness by tenant composition (mean $\pm$ 95\% CI): the whale
+  \caption[Fairness by tenant composition]{Fairness by tenant composition (mean $\pm$ 95\% CI): the whale
   mix is where fairness is hard, and where the fairness-aware objective earns
   its term.}
   \label{fig:jain-by-mix}
@@ -225,7 +225,7 @@ correctly declines to spend memory on uncacheable ones.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{fig05_cache_hit_by_workload.pdf}
-  \caption{Realized semantic-cache hit share on AI traffic: adaptive cache
+  \caption[Share of AI traffic served from the semantic cache]{Realized semantic-cache hit share on AI traffic: adaptive cache
   sizing doubles the fixed-cache baselines on cacheable workloads and
   correctly declines to spend memory on uncacheable ones.}
   \label{fig:cache-hit}
@@ -234,7 +234,7 @@ correctly declines to spend memory on uncacheable ones.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.88\textwidth]{fig07_violation_by_workload.pdf}
-  \caption{SLO violation by workload class (mean $\pm$ 95\% CI): the
+  \caption[SLO violation by workload class]{SLO violation by workload class (mean $\pm$ 95\% CI): the
   taxonomy's control implications made measurable --- agentic latency is a
   tier-knob problem no replica-only controller solves, given the plant's
   assumed latency for agents on the small tier.}
@@ -244,7 +244,7 @@ correctly declines to spend memory on uncacheable ones.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.88\textwidth]{fig09_adaptation_trace.pdf}
-  \caption{One agentic run, blow by blow: joint control in a single trace.}
+  \caption[One agentic run]{One agentic run, blow by blow: joint control in a single trace.}
   \label{fig:adaptation}
 \end{figure}
 
@@ -269,7 +269,7 @@ not the published multiple.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.85\textwidth]{fig08_ablation_deltas.pdf}
-  \caption{Ablation deltas (red $=$ worse than full \polyforge{};
+  \caption[Ablation deltas]{Ablation deltas (red $=$ worse than full \polyforge{};
   $* = p<0.01$).}
   \label{fig:ablations}
 \end{figure}
@@ -293,7 +293,7 @@ and~\ref{fig:adaptive-realism}).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{fig13_forecast_ablation.pdf}
-  \caption{Forecast ablation: damped Holt beats the trend default on
+  \caption[Forecast ablation]{Forecast ablation: damped Holt beats the trend default on
   violation at equal cost; online-seasonal helps only where a period
   exists.}
   \label{fig:forecast-ablation}
@@ -302,7 +302,7 @@ and~\ref{fig:adaptive-realism}).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{fig14_realism_pareto.pdf}
-  \caption{Under reconfiguration realism (replica startup lag $+$ cache
+  \caption[The arms under reconfiguration realism]{Under reconfiguration realism (replica startup lag $+$ cache
   warm-up, billed immediately): reactive scalers pay for capacity that misses
   the burst it was bought for, so their violations rise; \polyforge{}'s
   hysteresis and the self-calibrating variant hold the frontier.}
@@ -312,7 +312,7 @@ and~\ref{fig:adaptive-realism}).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{fig15_adaptive_under_realism.pdf}
-  \caption{Self-calibration under realism: learning effective capacity from
+  \caption[Self-calibration under realism]{Self-calibration under realism: learning effective capacity from
   realized-vs-projected feedback lowers violations most on the bursty
   classes, where startup lag hurts a model that trusts nominal capacity.}
   \label{fig:adaptive-realism}
@@ -344,7 +344,7 @@ either (\textbf{RB-H3 FAIL}; \evfile{RESULTS\_RISK\_BUDGET.md}).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{fig18_risk_frontier.pdf}
-  \caption{The risk knob moved the controller the \textbf{wrong way} (blue,
+  \caption[The risk knob, first registration]{The risk knob moved the controller the \textbf{wrong way} (blue,
   mean $\pm$ 95\% CI): raising the planning quantile \emph{lowered} spend
   and \emph{raised} violation, monotonically. Diagnosis --- inflating demand
   also inflates projected tier spend, tripping the per-tenant budget
@@ -359,7 +359,7 @@ either (\textbf{RB-H3 FAIL}; \evfile{RESULTS\_RISK\_BUDGET.md}).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.95\textwidth]{fig19_risk_budget_frontier.pdf}
-  \caption{One changed factor reverses the mechanism. \textbf{(a)} The
+  \caption[The risk knob with the corrected budget]{One changed factor reverses the mechanism. \textbf{(a)} The
   landscape: every \polyforge{} arm (blue) sits far left of the tuned
   reactive stack (squares) --- the separation that survives pairing is cost,
   33--39\% less spend at the declared operating point --- while the corrected
@@ -668,7 +668,7 @@ path, while the deliberately shared posture leaks perfectly on loopback
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.9\textwidth]{fig16_cache_side_channel.pdf}
-  \caption{Left: membership leakage from response time in a shared semantic
+  \caption[The shared cache's timing side channel, and what isolation costs]{Left: membership leakage from response time in a shared semantic
   cache; per-tenant caching pins the attacker at chance. Right: isolation
   costs hit rate; demand-proportional sizing recovers part of the penalty.}
   \label{fig:side-channel}
@@ -677,7 +677,7 @@ path, while the deliberately shared posture leaks perfectly on loopback
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{fig17_defense_frontier.pdf}
-  \caption{Defense frontier: worst-case membership-inference AUC vs.\ share
+  \caption[The defence frontier of the shared cache]{Defense frontier: worst-case membership-inference AUC vs.\ share
   of the cache's latency benefit given up. Per-tenant partitioning dominates
   the frontier rather than merely joining it.}
   \label{fig:defense-frontier}
@@ -713,7 +713,7 @@ crud\_bursty, live  & jcac & 0.027 [0.027..0.027] & 0.26 & 0.0000 \\
                     & hpa  & 0.025 [0.023..0.027] & 0.24 & 0.0000 \\
 \bottomrule
 \end{tabular}
-\caption{Live ordinal check on a kind cluster: does the simulator's
+\caption[Live ordinal check on a kind cluster]{Live ordinal check on a kind cluster: does the simulator's
 jcac-vs-HPA ranking on $J$/cost/violation reproduce under a real scheduler,
 real HPA, and real load? Absolutes are not comparable across substrates and
 are not compared. The live data plane burns fixed CPU per request kind, so
@@ -873,7 +873,7 @@ Section~\ref{p2:sec:testbed} counts arrivals directly and never had the defect.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{fig20_calibrated_plane.pdf}
-  \caption{B1$'$ on one L40S host, five arms $\times$ four cells $\times$
+  \caption[The calibrated controller on the live plane (B1$'$)]{B1$'$ on one L40S host, five arms $\times$ four cells $\times$
   two reps. Left: total cost per run at iso-fairness (every arm's Jain index
   is within 0.01 of the calibrated arm's in every cell shown; the record
   lists the exceptions). Dots are the mean of two reps, ticks the reps.
@@ -891,7 +891,7 @@ Section~\ref{p2:sec:testbed} counts arrivals directly and never had the defect.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{fig21_dwell_plane.pdf}
-  \caption{B1$''$ on one L40S host, three arms $\times$ four cells $\times$
+  \caption[The dwell damper on the live plane (B1$''$)]{B1$''$ on one L40S host, three arms $\times$ four cells $\times$
   two reps, scored from the load window only. Left: the replica count every
   10 s through the \texttt{joint\_stress} window for the dwell-damped
   controller and the calibrated controller it damps (solid rep 0, dashed
@@ -911,12 +911,20 @@ Section~\ref{p2:sec:testbed} counts arrivals directly and never had the defect.
 \section{Summary: which number to cite}
 \label{sec:eval-summary}
 
-\begin{table}[htbp]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\begin{small}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.41\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\caption[Which number to cite]{Disambiguation table (from \evfile{RESULTS\_MASTER.md}); the
+conservative column is the thesis's claim.}
+\label{tab:which-number}\\
 \toprule
 \textbf{Claim} & \textbf{Cite} & \textbf{Not} \\
 \midrule
+\endfirsthead
+\caption[]{Disambiguation table (continued).}\\
+\toprule
+\textbf{Claim} & \textbf{Cite} & \textbf{Not} \\
+\midrule
+\endhead
 Composite $J$ & ties fair and re-tuned HPA (FJ-H1, RT-H1); at a level field no
 stack without a budget gate lost to it (LEVEL, LEVEL2) & any ``wins $J$''
 against the comparators as published (withdrawn) \\
@@ -978,8 +986,5 @@ ${\sim}10^{-6}$ \\
 Planner scale & exponent 1.45; 3\,s timeout crossed at 128 tenants &
 ``linear in tenants'' \\
 \bottomrule
-\end{tabularx}
-\caption{Disambiguation table (from \evfile{RESULTS\_MASTER.md}); the
-conservative column is the thesis's claim.}
-\label{tab:which-number}
-\end{table}
+\end{longtable}
+\end{small}

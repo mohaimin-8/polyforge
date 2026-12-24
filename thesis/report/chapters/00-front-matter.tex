@@ -1,0 +1,90 @@
+% Front pages in the order of the department's thesis template:
+% acknowledgement, declaration, certificate. The abstract and the lists follow
+% in main.tex. Everything in red is a fact only the author can fill in; the
+% names, titles and dates come from the macros at the top of main.tex.
+
+% ===== Acknowledgement =====================================================
+% Personal text: check it and add whoever else should be thanked.
+\chapter*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+
+I am grateful to my supervisor, \thesissupervisor, \thesissupervisortitle,
+\thesisdepartment, \thesisuniversity, for supervising this work.
+
+This thesis rests on data and software that other people chose to publish: the
+LMSYS-Chat-1M conversations, the BurstGPT and Azure traces, Kubernetes, and the
+open-source tools listed in the references. I thank their authors.
+
+\pending{author: personal thanks}
+
+\vspace{1.5cm}
+\noindent
+\thesisauthor\\
+\thesisdate\\
+\thesisplace
+
+\clearpage
+
+% ===== Declaration =========================================================
+% To be read and signed by the author. If the department hands out its own
+% printed wording, that wording replaces this page.
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+
+I declare that this thesis has not been submitted, in whole or in part, for the
+award of any other degree or diploma at \thesisuniversity{} or at any other
+institution, and that the published and unpublished work of others used in it is
+acknowledged in the text and listed in the references.
+
+\vspace{2.5cm}
+\noindent
+\signatureline\\
+\thesisauthor\\
+Roll No.\ \thesisroll\\
+\thesisdepartment\\
+\thesisuniversity\\
+\thesisplace
+
+\clearpage
+
+% ===== Certificate =========================================================
+% Signed by the supervisor, the external examiner and the head of department.
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+
+This is to certify that the thesis entitled ``\thesistitle'' has been carried
+out by \thesisauthor, Roll No.\ \thesisroll, under the supervision of
+\thesissupervisor, \thesissupervisortitle, \thesisdepartment, \thesisuniversity.
+
+\vspace{1.2cm}
+\noindent
+\begin{minipage}[t]{0.47\textwidth}
+  \small\raggedright
+  \textbf{Supervisor}\\[1.3cm]
+  \signatureline\\
+  \thesissupervisor\\
+  \thesissupervisortitle\\
+  \thesisdepartment\\
+  \thesisuniversity\\
+  \thesisplace
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+  \small\raggedright
+  \textbf{External examiner}\\[1.3cm]
+  \signatureline\\
+  \thesisexternal
+\end{minipage}
+
+\vspace{1.2cm}
+\noindent
+\begin{minipage}[t]{0.47\textwidth}
+  \small\raggedright
+  \textbf{Head of the department}\\[1.3cm]
+  \signatureline\\
+  \thesishead\\
+  \thesisdepartment\\
+  \thesisuniversity\\
+  \thesisplace
+\end{minipage}
+
+\clearpage

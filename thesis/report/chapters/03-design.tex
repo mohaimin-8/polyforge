@@ -46,7 +46,7 @@ the two construction-level guarantees its solver carries.
 \draw[arr] (op.west) .. controls +(-18mm,0) and +(-18mm,0) .. node[left,font=\scriptsize,align=center]{scale replicas\\ resize caches\\ retier models} (cp.west);
 \end{tikzpicture}%
 }
-\caption{The \polyforge{} control loop. Requests (CRUD $+$ AI, JWT-scoped per
+\caption[The \polyforge{} control loop]{The \polyforge{} control loop. Requests (CRUD $+$ AI, JWT-scoped per
 tenant) hit the control plane and AI gateway; per-request telemetry is
 aggregated into per-tenant feature windows; the classifier labels each
 tenant's workload; every 10\,s the \jcac{} planner emits a joint plan
