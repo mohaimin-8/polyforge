@@ -67,7 +67,7 @@ follows is the system that was built to ask the question.
 | JCAC planner | `services/planner` + `research/jcac_sim` | receding-horizon MPC on a move-blocked action lattice; **the service imports the simulator's controller, so offline and online planning are provably the same code** |
 | Operator | `cmd/operator`, `deploy/operator`, `deploy/helm/polyforge-operator` | 4 CRDs, reconcile with guardrails, ordered finalizer teardown, OTel-traced reconciles, optional **planning cells** (below) |
 | Fairness | `internal/` (W32) | peer-relative noisy-neighbor detection on kernel PSI signals → interference penalty in the planner objective; Jain's index exported per cycle. The production feed is PromQL over cAdvisor's PSI series (`fairness.PSIFeed`), off unless `POLYFORGE_PSI_PROMETHEUS_URL` is set; there is no syscall signal unless the cluster runs an eBPF exporter |
-| Evaluation | `eval/` | YAML-driven harness, 5 tuned baselines, 1,800-run matrix + ablations, DuckDB results, validation/spot-check/KS tooling (`eval/README.md`) |
+| Evaluation | `eval/` | YAML-driven harness with 120 controller arms (tuned baselines, per-layer stacks, joint variants), one DuckDB per campaign, validation/spot-check/KS tooling (`eval/README.md`) |
 
 ## Planning cells, and what fairness means under them
 
@@ -107,15 +107,18 @@ fairness at all.
 ## Design decisions
 
 Every architectural choice with alternatives has an ADR in `docs/adr/`
-(0001–0015). Highlights: RLS at the database not the query builder
+(0001–0016). Highlights: RLS at the database not the query builder
 (0003), outbox-audited isolation ladder (0008), enumeration solver
 instead of a MIP backend for the planner (0014), peer-relative rather
 than absolute noisy-neighbor detection (0015).
 
 ## The research artifacts
 
-- Formal taxonomy: `research/TAXONOMY.md` (paper §3)
-- Cost-aware eviction study: `cmd/evictionbench` → `research/results/eviction_comparison.csv` (paper §4)
-- JCAC formulation + Pareto sweep: `research/jcac_sim` (paper §4)
-- Evaluation: `eval/` + `research/analysis/` (paper §7) — 1,800-run
-  matrix, ablations, ANOVA/effect sizes, 12 figures
+- Formal taxonomy: `research/TAXONOMY.md`
+- Cost-aware eviction study: `cmd/evictionbench` → `research/results/eviction_comparison.csv`
+- JCAC formulation + Pareto sweep: `research/jcac_sim`
+- Programme 1's evaluation: `eval/` + `research/analysis/`: the registered
+  protocols, their campaigns, records and figures (`docs/REPRODUCE.md` rebuilds them)
+- Programme 2, which asks when joint control can matter at all: the interaction
+  index, a second simulated plant and a Kubernetes testbed (`research/PROGRAMME2.md`)
+- The thesis and the papers: `docs/INDEX.md` lists them
