@@ -29,7 +29,7 @@ detail — every record, the hypotheses it names, and whether the gate rebuilds 
 | [REPRODUCE.md](REPRODUCE.md) | **How to verify every published number** — run this first |
 | [DEMO.md](DEMO.md) | **How to demonstrate PolyForge live**: the platform, the controller comparison, a kind cluster, the evidence gate; what each result means |
 
-## 2. Live status (2026-12-23)
+## 2. Live status (2026-12-24)
 
 Programme 1's engineering is finished (its Phase 4, the AWS rerun, was not funded). The
 thesis, its slides and two manuscripts are written to the current record. Programme 2's two
@@ -48,7 +48,7 @@ belong, the text says they are pending.
 | [FINAL_ROADMAP.md](FINAL_ROADMAP.md) | **Executed roadmap** (§0 maps weaknesses to teams; §7 is the order). All engineering tasks completed or recorded as unfunded/deferred |
 | [MAIN_WORKING_PATH.md](MAIN_WORKING_PATH.md) | Milestone narrative. Context, not scheduling |
 | [COMPLETION_ROADMAP.md](COMPLETION_ROADMAP.md), [ZERO_COST_ROADMAP.md](ZERO_COST_ROADMAP.md) | Historical: earlier plans, absorbed into FINAL_ROADMAP |
-| [REMAINING_WORK.md](REMAINING_WORK.md) | Historical list of open items; the current state is this section's first line |
+| [REMAINING_WORK.md](REMAINING_WORK.md) | Closed list of open items; its first lines say where the open ones are kept now |
 | [THESIS_DRIFT.md](THESIS_DRIFT.md) | **Generated** (`scripts/thesis_drift.py`): what the thesis, slides and paper draft still say that the records withdrew or bounded, the records no document cites, the figures none includes. The writing's checklist; changes no document |
 | [WP14_SOAK_RESTORE.md](WP14_SOAK_RESTORE.md) | How to restore the live-soak apparatus |
 
@@ -130,12 +130,14 @@ precision — the ceiling is response stochasticity).
 | Document | What it is |
 |---|---|
 | [DEFENSE_QA.md](DEFENSE_QA.md) | Anticipated examiner questions and answers |
-| [RELATED_WORK.md](RELATED_WORK.md) | Literature positioning |
+| [RELATED_WORK.md](RELATED_WORK.md) | Literature positioning, July 2026 |
+| [../research/LITERATURE.md](../research/LITERATURE.md) | **Current literature table**: which systems decide several knobs together, and what each measured its gain against |
 | [SECURITY.md](SECURITY.md) | Threat model, security posture |
+| [../CHANGELOG.md](../CHANGELOG.md) | What changed in each software release |
 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Everything the paper attaches or points at — figures, records, Zenodo, site, images, live evidence, text — with its state and who does what |
 | [CLICKHOUSE_DESIGN.md](CLICKHOUSE_DESIGN.md) | Telemetry store design |
 | [INFERENCE_BENCH.md](INFERENCE_BENCH.md) | Inference benchmark method |
-| [V2_README.md](V2_README.md) | v2 simulator notes |
+| [V2_README.md](V2_README.md) | The plan of the v2 campaigns, closed |
 | [COMMIT_MAP.md](COMMIT_MAP.md) | The 2026-09-17 history rewrite (message-only; every tree and timestamp preserved) and the old→new hash table for commits the frozen records cite |
 
 ## 5. Runbooks

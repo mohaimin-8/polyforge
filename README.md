@@ -372,9 +372,9 @@ pre-registration and record, the live-campaign evidence and the IaC are
 deposited at [https://doi.org/10.5281/zenodo.22801195](https://doi.org/10.5281/zenodo.22801195)
 (Islam, 2026, CC BY 4.0; SHA-256 manifest). Version 3
 ([10.5281/zenodo.23542675](https://doi.org/10.5281/zenodo.23542675), 2026-10-21, 1,082 files)
-carries every campaign through QUALITY; HELDOUT and WIDTH ran after it and are in this
-repository as run-level exports (`eval/results/metrics_matrix_heldout.csv.gz`,
-`eval/results/metrics_matrix_width_{published,coupled,live}.csv.gz`). Restoring its
+carries every campaign through QUALITY; those that ran after it (HELDOUT, WIDTH, the
+follow-ups and the LEVEL series) are in this repository as run-level exports
+(`eval/results/metrics_*.csv.gz`). Restoring its
 DuckDB files into `eval/results/` enables the archive tier of
 `docs/REPRODUCE.md`. Cite the dataset as:
 

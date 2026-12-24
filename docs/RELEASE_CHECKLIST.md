@@ -49,7 +49,7 @@ version predated the evidence site, the AWS sittings and the caption gate.)
       https://osf.io/wt7em/). A post-run witness, stated as such; the git
       push timestamps stay the pre-run anchor.
 
-## 3. Zenodo deposit — done, published 2026-09-17
+## 3. Zenodo deposits — published 2026-09-17; two uploads are due
 
 - [x] `eval/zenodo_creators.json` (author as creator with ORCID
       0009-0003-3254-9532; supervisor as contributor, role Supervisor)
@@ -66,8 +66,15 @@ version predated the evidence site, the AWS sittings and the caption gate.)
       live-run data, IaC) [Dataset]. Zenodo.)
 - [x] DOI in `README.md`, `docs/REPRODUCE.md`, the thesis (traceability
       appendix, discussion, `references.bib` entry `polyforge2026zenodo`)
-- A new version is needed only if the bundle changes — rebuild, upload as
-      *New version*, add the version DOI to the list above; citations do not change.
+- [ ] **Human:** publish version 4 of this deposit. Version 3 stops at QUALITY.
+      Since then 27 run databases and 10 protocols were added (HELDOUT, WIDTH,
+      REVIEWER_FOLLOWUP, TRACE_AUDITED, CACHE_SENSITIVITY, BUDGET_MATCHED,
+      SHED_ACCOUNTING, LEVEL, LEVEL_LAG, LEVEL2), and the conference paper, the
+      journal manuscript and the thesis cite this DOI for their run data. Rebuild
+      with the command above, upload as *New version*, add the version DOI to the
+      list; citations do not change.
+- [ ] **Human:** publish programme 2's deposit as a record of its own
+      (`scripts/bundle_programme2.py`; the steps are in `research/PROGRAMME2.md`).
 
 ## 4. Evidence site — LIVE (2026-09-17)
 
@@ -130,8 +137,8 @@ made bare, no record left uncited and no figure left out. The manuscripts are
 `research/paper-jss/` (programme 1) and `research/paper-p2/` (programme 2, a
 draft); the FGCS draft (`research/paper/`) is superseded. Left for the author: the
 results of WP14 and H8, marked pending in the thesis and in `research/paper-p2/`,
-the e-mail address and funding statement there, and the date on the thesis's title
-page (`\thesisdate`, still September 2026).
+the e-mail address and funding statement there, and the red fields on the thesis's
+first pages with its date (`thesis/README.md` lists them).
 
 ## 8. Submission-adjacent — human
 

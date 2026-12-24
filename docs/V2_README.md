@@ -1,7 +1,8 @@
 # PolyForge v2 — Segment-Win Plan & Professional Hardening
 
-**Status: Phases 0–5 + 8 complete (2026-07-11, sessions 12–13); Phases 6–7 and the
-real-dataset halves of Phase 3 remain (need free GPU / HF token / Docker VM).**
+**Status: closed (2026-12-24).** Phases 0–8 ran between July and September 2026. The
+boxes of phases 7 and 9 say where each open item ended. The comparisons of this plan
+were later withdrawn or bounded: read `research/analysis/RESULTS_MASTER.md` first.
 Drafted 2026-07-11. This document is the working README for the post-roadmap v2 phase;
 it extends (does not replace) `docs/EXECUTION_PLAN.md`.
 
@@ -183,7 +184,9 @@ model GPT-3.5/4, request/response tokens).
       fixed on the way (helm path, undeployable chart: runAsNonRoot named
       user, root-owned emptyDir, wrong workload names, missing API-key
       bootstrap) — the chart had never been schedulable before.
-- [ ] Remaining for the acceptance figure: wire the operator/planner arm
+- [x] **Done:** `research/analysis/PHASE7_ORDINAL.md`. Its planner read zero demand
+      (`ERRATUM_ZERO_DEMAND_PLANNER.md`), so it is a wiring check and ranks nothing.
+      The item as planned: wire the operator/planner arm
       (eval/README.md integration point 2's jcac half; running "jcac" live
       before then would mislabel a fixed-replica pod), then the PolyForge
       vs HPA ordinal slice (`experiments/phase7_live.yaml`). Absolutes are
@@ -202,19 +205,23 @@ model GPT-3.5/4, request/response tokens).
 
 ## Phase 9 — Professional hardening: "ready to use" (2–3 sessions)
 
-- [ ] **CI**: add BurstGPT/LMSYS pipeline smoke jobs (tiny fixture slices committed,
+- [x] **CI** (done: the `trace-smoke` job runs both pipelines on synthetic data): add
+      BurstGPT/LMSYS pipeline smoke jobs (tiny fixture slices committed,
       full datasets fetched on demand); keep Go+Python+Helm jobs green.
-- [ ] **Reproducibility**: one command per phase (`make v2-headline`,
+- [x] **Reproducibility** (done as one command for everything, `scripts/reproduce.py`,
+      with pinned versions in `eval/requirements-reproduce.txt`): one command per phase (`make v2-headline`,
       `make trace-burstgpt`, …) or a `run_v2.py` dispatcher; pinned dependency
       lockfiles; every figure regenerable from raw DBs; seeds documented.
-- [ ] **Docs**: root README results section updated with v2 numbers; quickstart that a
+- [x] **Docs** (done: `README.md`, `docs/DEMO.md`, `docs/RELATED_WORK.md`): root README
+      results section updated with v2 numbers; quickstart that a
       stranger can follow to a running planner in <10 minutes; related-work matrix
       (capability columns vs SageServe / Chiron / Aladdin / VTC / GPTCache / SCALM /
       Stanford-audit) as `docs/RELATED_WORK.md`.
-- [ ] **Release**: tagged v2.0 release; CHANGELOG; Helm chart version bump + lint;
+- [x] **Release** (done as v1.0.0 to v1.0.2, see `CHANGELOG.md` and
+      `RELEASE_CHECKLIST.md`): tagged v2.0 release; CHANGELOG; Helm chart version bump + lint;
       Zenodo bundle refreshed with v2 raw DBs (bundler exists, W39); demo script
       re-verified end-to-end.
-- [ ] **Limitations section source**: simulator scope, p95-not-p99, no production-scale
+- [x] **Limitations section source** (done: thesis chapter 8): simulator scope, p95-not-p99, no production-scale
       claim, theory scope — written once here, reused in thesis verbatim.
 
 ---
