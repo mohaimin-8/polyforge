@@ -100,8 +100,8 @@ A four-perspective validity audit of the whole artifact found eleven defects.
 The decisive one is now measured and adjudicated, and **it changes the
 headline claim.**
 
-**`RESULTS_EVICTION_PARITY.md` (PREREG_EVICTION_PARITY, frozen before the
-run; 1800/1800 valid):**
+**`RESULTS_EVICTION_PARITY.md` (PREREG_EVICTION_PARITY, committed only with
+its results, 37 minutes after the first run; 1800/1800 valid):**
 
 | comparison | result |
 |---|---|

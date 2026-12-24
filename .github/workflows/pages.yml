@@ -15,9 +15,8 @@
 # decision is pending: without Pages configured `deploy-pages` fails with a
 # 404, and a permanently failing job is how a team learns to stop reading CI.
 # The build job runs regardless, so the supplement is validated on every push
-# whether or not it is published. The repository is private today, so the
-# published site inherits that; making it reachable is the same disclosure
-# decision as the GHCR package visibility in D2.
+# whether or not it is published. Both steps are done: the repository and the
+# site have been public since 2026-09-17.
 name: pages
 
 on:
@@ -26,9 +25,11 @@ on:
     paths:
       - "research/analysis/**"
       - "eval/results/figures/**"
+      - "eval/results/security/RESULTS_WIRE_ATTACK.md"
       - "scripts/build_pages.py"
       - "scripts/pages_markdown.py"
       - "scripts/reproduce.py"
+      - "scripts/check_prereg_timing.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

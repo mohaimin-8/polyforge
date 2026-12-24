@@ -408,7 +408,7 @@ def check_inputs() -> tuple[list[str], list[str]]:
             __import__(mod)
         except ImportError:
             problems.append(f"missing python package: {mod} "
-                            "(pip install -r eval/requirements.txt)")
+                            "(pip install -r eval/requirements-reproduce.txt)")
     for record, db in RECORDS:
         if db and not (RESULTS / db).exists():
             notices.append(f"{record}: needs eval/results/{db} "

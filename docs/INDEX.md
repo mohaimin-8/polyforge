@@ -85,7 +85,8 @@ The same evidence base is published as a static site by
 `scripts/build_pages.py` (deployed by `.github/workflows/pages.yml`), so a
 reviewer can read a record without cloning. The site's "in gate" badge is read
 from `reproduce.py` at build time, and `scripts/test_build_pages.py` fails if a
-gated record has no page, if a link is dead, or if two builds differ.
+gated record has no page, if a document outside the gate has no page or no
+reason, if a link is dead, or if two builds differ.
 
 A record is only edited by changing its generator and re-running it. A record
 whose verdict was FAIL or INVALID **stands as committed** — superseding runs get
