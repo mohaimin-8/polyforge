@@ -1,6 +1,6 @@
 # PolyForge evaluation (M9: W33–W36)
 
-Everything the paper's evaluation section is built from: a YAML-driven
+Everything programme 1's evaluation is built from: a YAML-driven
 experiment harness, five tuned baselines, the run matrices, the raw
 results, and the validation tooling. One command runs a full experiment
 from a clean state; every experiment lands in one DuckDB file with the
@@ -107,9 +107,8 @@ answer-quality campaign puts one of them (`mean_quality_loss`) into its score.
 - **`sim`** (verified) — replays through `research/jcac_sim`, the shared
   system model every controller is scored against. Runs anywhere; this is
   what produced the archived result databases.
-- **`cluster`** (**verified live, hpa arm** — session 16d smoke: valid run,
-  metrics match the replay burn exactly; jcac arm gated on the operator
-  wiring) — provisions a kind
+- **`cluster`** (**verified live**: the `hpa` arm in session 16d, `jcac` and the
+  one-knob arms in B1, 2026-09-15) — provisions a kind
   cluster per run, deploys the Helm chart variant, replays demand with a
   generated k6 script, and collects metrics from the control plane.
   Requires Docker/kind/kubectl/helm/k6 (`harness.cluster_backend.preflight()`
@@ -136,8 +135,9 @@ answer-quality campaign puts one of them (`mean_quality_loss`) into its score.
      executable, so a run in which the operator never scaled the target
      fails before any load. Capacity parity is a cell property: every arm
      starts at the sim's initial world (2 replicas x tenants) under the
-     cell's cluster-size replica ceiling. Still open: KEDA/FIRM arms,
-     `cache.policy`.
+     cell's cluster-size replica ceiling. KEDA, FIRM, GPTCache and the
+     ablations have no live wiring; the harness refuses every arm outside
+     `LIVE_WIRED_SYSTEMS` (`harness/cluster_backend.py`).
      **Scope disclosure for the ordinal figure**: the replay data plane
      burns fixed CPU per request kind, so the cache-size and model-tier
      knobs are inert live — the live jcac-vs-hpa comparison validates the

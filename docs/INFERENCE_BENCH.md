@@ -2,8 +2,7 @@
 
 Measures time-to-first-token (TTFT), decode throughput (tokens/sec), and
 estimated cost per 1k output tokens for every backend the AI gateway can
-route to. The raw CSV in `benchmarks/inference.csv` is the data behind
-Table 1 of the paper.
+route to, and writes one row per request to `benchmarks/inference.csv`.
 
 ## Methodology
 
@@ -45,17 +44,18 @@ failed run, so a partial comparison is still valid data.
 
 ## Results
 
-**Status: pending a live run.** This development machine has neither Ollama
-nor Docker installed, so no numbers are published yet — publishing measured
-numbers from a machine that cannot run the workload would be fabrication.
-The harness itself is tested (`internal/ai/bench/bench_test.go`) against a
-scripted provider with known timing characteristics.
+**Status: no measurement is published.** The harness is tested
+(`internal/ai/bench/bench_test.go`) against a scripted provider with known
+timing characteristics, and no run against a live model is committed, so no
+paper or chapter cites one. The tier latencies the project uses come from two
+other places: `research/calibration/TIER_BENCH.md` (open models on Kaggle GPUs)
+and the testbed of programme 2 (`testbed/README.md`).
 
 | Backend | Runs | Errors | Median TTFT (ms) | Mean tokens/sec | Est. $/1k output tokens |
 |---|---|---|---|---|---|
-| _pending_ | – | – | – | – | – |
+| none | – | – | – | – | – |
 
-Acceptance gate from the roadmap, to check when the live run happens:
+Acceptance gate from the roadmap, not checked:
 local Llama-3.2-3B sustains ≥ 30 tokens/sec on laptop CPU (≥ 80 on a
 consumer GPU).
 

@@ -1,12 +1,15 @@
 # Trace Acquisition & Normalization (W25b)
 
-Three public traces cover the workload spectrum the thesis studies:
+Five public traces have a pipeline here. The results replay two of them as
+demand, BurstGPT and Azure LLM (`research/DATA_LICENCES.md` has the licences):
 
-| Trace | Covers | Raw format | Source |
-|---|---|---|---|
-| Azure Functions 2019 | bursty serverless CRUD | gzipped per-day CSVs, per-minute counts | github.com/Azure/AzurePublicDataset |
-| Alibaba cluster v2018 | batch/steady infra | headerless multi-table CSV, cross-table joins | github.com/alibaba/clusterdata |
-| LMSYS-Chat-1M | real LLM chat | parquet on HuggingFace (gated: accept license first) | huggingface.co/datasets/lmsys/lmsys-chat-1m |
+| Trace | Covers | Raw format | Source | Where the results use it |
+|---|---|---|---|---|
+| BurstGPT | real LLM requests to Azure OpenAI | CSV parts | github.com/HPMLL/BurstGPT | demand: programme 1's trace campaigns (v2.0, 213 days), programme 2's population (v1.1) |
+| Azure LLM inference 2024 | one week of a conversation and a code service | two CSVs | github.com/Azure/AzurePublicDataset | demand: both programmes |
+| LMSYS-Chat-1M | real LLM chat | parquet on HuggingFace (gated: accept license first) | huggingface.co/datasets/lmsys/lmsys-chat-1m | prompts of the cache studies, which read the parquet themselves |
+| Azure Functions 2019 | bursty serverless CRUD | gzipped per-day CSVs, per-minute counts | github.com/Azure/AzurePublicDataset | two workloads of the live vertical-scaling experiment, through `research/hvpa/azure_workloads.py` |
+| Alibaba cluster v2018 | batch/steady infra | headerless multi-table CSV, cross-table joins | github.com/alibaba/clusterdata | nowhere |
 
 Every pipeline normalizes to the same table:
 
@@ -34,13 +37,20 @@ python etl_lmsys_chat1m.py    --synthetic --seed 42 --out out/lmsys_synth
 turn-count geometry) and pushes it through the identical `normalize()`
 path. It exists so the transform code, the schema contract, and the replay
 driver are all exercised and CI-testable before the multi-GB downloads
-happen. Fixture statistics are **not** research results; every figure in
-the paper must come from the real traces.
+happen. Fixture statistics are **not** research results. One record uses a
+synthetic stand-in and says so, `research/analysis/FORECAST_TRACE.md`;
+`FORECAST_TRACE_REAL.md` beside it is the same analysis on the real trace.
 
 ## Real-data runs
 
 ```
-# Azure (per-day invocation files, ~1GB each)
+# BurstGPT v2.0 (downloads the parts, assembles them on one clock, normalizes)
+python fetch_burstgpt.py
+
+# Azure LLM 2024 (downloads the release assets when they are absent)
+python etl_azure_llm.py
+
+# Azure Functions (per-day invocation files, ~1GB each)
 python etl_azure_functions.py --input invocations_per_function_md.anon.d01.csv --out out/azure_d01
 
 # Alibaba (270GB full trace; for fixture-scale extracts pandas suffices,
@@ -52,11 +62,12 @@ python etl_alibaba_v2018.py --batch-task batch_task.csv --container-meta contain
 python etl_lmsys_chat1m.py --input "lmsys-chat-1m/data/*.parquet" --out out/lmsys
 ```
 
-Documented proxies (cited wherever the traces appear in the paper):
-Azure carries no payload/duration per invocation → seeded lognormals;
-Alibaba has no request payloads → `plan_mem` proxy, task makespan as
-latency; LMSYS has no per-turn timestamps or user ids → seeded think-time
-spacing, conversation-hash tenant buckets.
+Documented proxies: BurstGPT and Azure LLM → latency modeled from the token
+counts with committed constants; BurstGPT names no tenant → tenants by hashing
+coarse time; Azure Functions carries no payload/duration per invocation →
+seeded lognormals; Alibaba has no request payloads → `plan_mem` proxy, task
+makespan as latency; LMSYS has no per-turn timestamps or user ids → seeded
+think-time spacing, conversation-hash tenant buckets.
 
 ## Replay
 

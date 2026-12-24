@@ -54,6 +54,6 @@ unit-tested (`internal/ai/gateway/canary_test.go`) and needs no cluster.
 
 ## Status
 
-Manifests and runbook are in-repo and reviewed; **not yet executed against
-a live cluster** — this development machine runs no Docker/K8s. First
-execution target: a kind cluster in CI or on the deployment box.
+Manifests and runbook were reviewed by reading and **never executed against a
+live cluster**. No experiment uses a service mesh, and the project makes no claim
+about one.

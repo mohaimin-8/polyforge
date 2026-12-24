@@ -52,10 +52,9 @@ belong, the text says they are pending.
 | [THESIS_DRIFT.md](THESIS_DRIFT.md) | **Generated** (`scripts/thesis_drift.py`): what the thesis, slides and paper draft still say that the records withdrew or bounded, the records no document cites, the figures none includes. The writing's checklist; changes no document |
 | [WP14_SOAK_RESTORE.md](WP14_SOAK_RESTORE.md) | How to restore the live-soak apparatus |
 
-> If these disagree, `FINAL_ROADMAP.md` wins — it is the current execution
-> document (§0 maps the nine named weaknesses to the workstream that closes
-> each; §7 is the execute order). `PUBLICATION_ROADMAP.md` remains the record
-> of how WP1-WP15 landed.
+> The roadmaps are finished and kept as history. What is open is in
+> `../research/PROGRAMME2.md`, `RELEASE_CHECKLIST.md` and `../thesis/README.md`.
+> Where two roadmaps disagree, `FINAL_ROADMAP.md` is the later one.
 
 ## 3. Evidence base — `../research/analysis/`
 

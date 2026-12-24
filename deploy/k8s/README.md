@@ -18,10 +18,11 @@ for anything beyond a first smoke test:
 helm install polyforge ../helm/polyforge --namespace polyforge
 ```
 
-**NOT VERIFIED LOCALLY**: Docker (and therefore kind) is not installed on the
-development machine. These manifests are schema-reviewed only; the W10
-verification gates (`helm install` bring-up, zero-downtime
-`kubectl rollout restart`) remain unproven until run on a Docker-capable host.
+**Reviewed by reading, never applied.** No campaign, test or CI job uses these
+manifests: every live run used the Helm charts (`eval/harness/cluster_backend.py`)
+or the testbed's own manifests (`testbed/`). The `helm install` half of the
+W10 gate is therefore proven for the chart, not for these files, and the
+zero-downtime `kubectl rollout restart` half was never measured.
 
 The Postgres manifest uses `POSTGRES_HOST_AUTH_METHOD: trust` to mirror the
 local compose stack. That is acceptable only inside a throwaway kind cluster;

@@ -2,7 +2,7 @@
 // gateway's backends (roadmap W20). Every backend is driven through the
 // same streaming Provider interface, so TTFT and tokens/sec are measured
 // identically for local Ollama, Groq, and OpenAI — the numbers land in
-// benchmarks/inference.csv and are cited as Table 1 in the paper.
+// benchmarks/inference.csv. No measurement is committed (docs/INFERENCE_BENCH.md).
 package bench
 
 import (

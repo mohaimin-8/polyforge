@@ -1,10 +1,11 @@
 # Trace EDA — Pipeline Validation (W25b)
 
-**Status: synthetic fixtures only.** This machine has neither the
-multi-GB raw downloads nor the gated LMSYS access token, so the numbers
+**Status: synthetic fixtures only, kept as written in W25b.** The numbers
 below validate the ETL *pipelines* (shape, determinism, schema), not the
-workloads. The real-data EDA replaces this file's tables 1:1 once the
-downloads run; the commands are identical minus `--synthetic`.
+workloads. The real traces that the results use came later and are described
+elsewhere: BurstGPT in `analysis/FORECAST_TRACE_REAL.md`, Azure LLM in
+`analysis/FORECAST_AZURE.md`, and both in `population/`. `traces/README.md` has
+the commands for real data.
 
 ## Fixture summary (seed 42)
 
@@ -38,6 +39,6 @@ downloads run; the commands are identical minus `--synthetic`.
 - End-to-end: the test suite replays the cross-language fixture against
   an in-process control plane at 1000× — all events accepted, per-target
   tenant counts recorded (`internal/research/replay`).
-- **Pending real-scale**: the 5,000 RPS sustained-replay gate needs the
+- **Never run**: the 5,000 RPS sustained-replay gate needs the
   real traces and a running deployment; it is a stress-run item tracked
   with the ClickHouse plan in `docs/CLICKHOUSE_DESIGN.md`.
