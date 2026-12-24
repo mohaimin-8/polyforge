@@ -59,6 +59,10 @@ tables and figures that report the same campaigns contain additional data.
 [B: keep if no other version is published or under review] No version of this work
 has been published or is under review elsewhere.
 
+The campaigns are also reported in the first author's bachelor's thesis at Rajshahi
+University of Engineering & Technology, which the second author supervised. The thesis
+is public in the project's repository.
+
 All authors have approved the manuscript and its submission. We have no competing
 interests to declare. Code, protocols and data: [repository and DOI; left out of the
 manuscript if the review is double-anonymised].
