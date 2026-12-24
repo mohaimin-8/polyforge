@@ -96,6 +96,29 @@ def test_every_pre_registration_is_in_the_deposit():
         assert f"research/analysis/{p.name}" in names, p.name
 
 
+def test_every_commit_map_the_guide_names_is_in_the_deposit():
+    """The records cite commits by hash, and the history was rewritten three
+    times. docs/COMMIT_MAP.md tells the reader which map resolves which hash;
+    the bundle of 2026-11-10 carried the guide and one of its three maps."""
+    guide = (REPO_DIR / "docs" / "COMMIT_MAP.md").read_text(encoding="utf-8")
+    maps = set(re.findall(r"commit-map[0-9-]*\.txt", guide))
+    assert len(maps) >= 3, maps
+    names = _resolved()
+    for name in sorted(maps):
+        assert f"docs/{name}" in names, f"COMMIT_MAP.md sends the reader to {name}"
+
+
+def test_every_document_the_description_names_is_in_the_deposit():
+    """The deposit's page points to eval/README.md for the database schema; a
+    reader who has only the deposit must find it there."""
+    description = az.DEPOSIT_METADATA["metadata"]["description"]
+    named = set(re.findall(r"[\w/]+/[\w]+\.md", description))
+    assert {"docs/REPRODUCE.md", "eval/README.md"} <= named, named
+    names = _resolved()
+    for name in sorted(named):
+        assert name in names, f"the description names {name}"
+
+
 def test_creators_come_from_the_tracked_file(tmp_path):
     """deposit.json lives in a gitignored directory and is rewritten on every
     build, so the names must come from somewhere the rebuild after B1 will

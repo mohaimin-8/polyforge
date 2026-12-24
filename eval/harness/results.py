@@ -1,9 +1,10 @@
 """Result store: one DuckDB file per experiment, standardized schema (W33).
 
-Three tables:
-- runs        — one row per attempted run: identity, status, provenance
-- metrics     — one row per *valid* run: the aggregates the stats use
-- timeseries  — per-step, per-tenant rows for runs that keep them
+Four tables:
+- runs         — one row per attempted run: identity, status, provenance
+- run_attempts — one row per execution attempt, never replaced
+- metrics      — one row per *valid* run: the aggregates the stats use
+- timeseries   — per-step, per-tenant rows for runs that keep them
 
 `status` is the integrity contract: `valid` rows have complete finite
 metrics; anything else (`failed`, `invalid`) keeps its error string and is

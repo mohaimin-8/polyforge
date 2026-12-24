@@ -82,12 +82,16 @@ REPO_INCLUDE = [
     # and fixed the identical glob in build_pages.py; this file had it too.
     "research/analysis/PREREG_*.md",
     "docs/REPRODUCE.md",
+    # The deposit's description sends the reader here for the database schema.
+    "eval/README.md",
     # The commit hashes the pre-registrations and records cite are anchors
-    # into the repository history. That history was rewritten once
-    # (message-only, 2026-09-17); the map resolves every old hash to its
-    # current one, so a reader of the deposit can follow the anchors.
+    # into the repository history. That history was rewritten three times
+    # (2026-09-17, 2026-11-01, 2026-11-17), one map each; the guide says
+    # what changed and which map resolves which hash, so a reader of the
+    # deposit can follow the anchors. A glob, because the bundle of
+    # 2026-11-10 named the first map by hand and left the second one out.
     "docs/COMMIT_MAP.md",
-    "docs/commit-map.txt",
+    "docs/commit-map*.txt",
     # RESULTS_SEPARATION_MT_V3.md reads its expensive rows from this artifact
     # (the 268,435,456-vector walk is ~2 h and cannot live in the gate). Ship it
     # or the deposit carries a record nobody can regenerate -- the same defect
@@ -149,7 +153,11 @@ DEPOSIT_METADATA = {
             "pre-registered campaign's raw DuckDB result database (v1 matrix "
             "and ablations, v2/v3, VTC and fairness slices, iso-cost, chaos, "
             "the Wave-5 structural-form reruns, tenant-scale, concurrency, "
-            "phase-7 live reference), the live-campaign and trace-replay "
+            "phase-7 live reference, and the audit campaigns of October and "
+            "November 2026: jointness, actuation, answer quality, held-out "
+            "workloads, step width, reviewer follow-ups, audited BurstGPT "
+            "demand, cache-hit curves, matched budgets, shed requests, and "
+            "the level-playing-field campaigns), the live-campaign and trace-replay "
             "CSVs, the security study data, and the Terraform IaC for the "
             "experiment cluster. It also carries every frozen "
             "pre-registration and every scored analysis record "
@@ -160,7 +168,10 @@ DEPOSIT_METADATA = {
             "archive tier of docs/REPRODUCE.md (included): scripts/reproduce.py "
             "then re-derives every published record and diffs it against the "
             "committed copy in this deposit, byte for byte. See eval/README.md "
-            "for the schema and replay instructions."
+            "(included) for the schema and replay instructions, and "
+            "docs/COMMIT_MAP.md (included) to resolve the commit hashes that "
+            "the records cite. Programme 2 of the project has a deposit of "
+            "its own."
         ),
         "creators": None,  # filled from creators() at build time
         "keywords": ["kubernetes", "autoscaling", "multi-tenancy", "LLM serving",

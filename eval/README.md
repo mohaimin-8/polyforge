@@ -9,7 +9,7 @@ same schema.
 ```
 eval/
   harness/        experiment engine: config, workloads, systems, backends, DB
-  experiments/    smoke.yaml (50 runs) · full.yaml (1,800) · ablations.yaml (500)
+  experiments/    one YAML per campaign: smoke.yaml (50 runs) · full.yaml (1,800) · ablations.yaml (500) · …
   baselines/      tune.py grid search · tuned.yaml · grids/*.csv · TUNING.md
   scripts/        validate_results · spot_check · ks_check · archive_zenodo
   infra/terraform Hetzner 4-node k3s cluster for the cloud runs (W35a)
@@ -37,8 +37,10 @@ product into runs:
     systems × workload classes × tenant mixes × cluster sizes × reps
 
 - **Systems** — `jcac` (PolyForge) plus baselines `hpa`, `keda`, `firm`,
-  `static`, `gptcache`, plus ablations `jcac_no{classifier,joint,eviction,fairness}`.
-  Definitions: `harness/systems.py`.
+  `static`, `gptcache`, plus ablations `jcac_no{classifier,joint,eviction,fairness}`,
+  plus the arms of the later campaigns (120 in all: layered and decoupled stacks,
+  re-tuned and budget-capped autoscalers, forecasters). Definitions:
+  `harness/systems.py`; each campaign's YAML names its arms.
 - **Workload classes** — the five W26 taxonomy classes made executable
   (`harness/workloads.py`).
 - **Tenant mixes** — who shares the cluster: `uniform`, `premium_heavy`,
@@ -54,20 +56,57 @@ across schema versions.
 
 ## Result schema (DuckDB)
 
-| table | grain | contents |
+One database per experiment, four tables, joined on `run_id`.
+
+| table | one row per | columns |
 |---|---|---|
-| `runs` | one row per attempted run | identity, `status` (valid/invalid/failed), attempts, error, provenance |
-| `metrics` | one row per **valid** run | `total_cost_usd`, `mean_violation`, `violation_step_share`, `mean_jain`, `cache_hit_rate`, `crud_p95_ms`, `ai_p95_ms` |
-| `timeseries` | per step × tenant (first rep only) | replicas, cache_mb, tier, cost, violation, p95s |
+| `runs` | run, with its latest outcome | `run_id`, `experiment`, `backend`, `system`, `workload`, `tenant_mix`, `cluster_size`, `rep`, `seed`, `steps`, `status` (valid, invalid or failed), `attempts`, `wall_s`, `tenants`, `error`, `harness_version`, `recorded_at` |
+| `run_attempts` | execution attempt, never replaced (databases written from 2026-09-26 on) | `run_id`, `attempt`, `outcome`, `error`, `recorded_at` |
+| `metrics` | **valid** run | `run_id` and the columns below |
+| `timeseries` | step and tenant, for the first `timeseries_reps` repetitions of the YAML | `run_id`, `step`, `tenant`, `replicas`, `cache_mb`, `tier`, `cost_usd`, `violation`, `crud_p95_ms`, `ai_p95_ms`, `cache_hit_rate` |
 
 Analysis must select `status = 'valid'` via the `metrics` table; failed or
 invalid runs keep their error strings in `runs` and never reach analysis.
+
+`recorded_at` is UTC in rows of harness 1.1.0. Rows of harness 1.0.0 hold the
+local time of the machine that ran them (UTC+6 on the laptop, UTC on cloud
+hosts).
+
+Columns of `metrics`. A tenant-step is one tenant in one control interval.
+
+| column | meaning |
+|---|---|
+| `total_cost_usd` | cost of the whole run: infrastructure plus model tier |
+| `mean_violation` | how far p95 latency is over its target, as a fraction of the target (capped at 1 per request family, weighted by traffic), averaged over tenant-steps |
+| `violation_step_share` | share of tenant-steps with any violation |
+| `mean_jain` | Jain's index of the tenants' satisfaction (1 − violation), averaged over steps |
+| `cache_hit_rate` | share of AI traffic answered from the cache |
+| `crud_p95_ms`, `ai_p95_ms` | p95 latency over the tenant-steps that carry this traffic |
+| `crud_p99_ms`, `ai_p99_ms` | p99 latency, live runs only |
+| `steps` | control intervals scored |
+| `mean_excess` | the violation without the cap at 1 |
+| `tier_none_step_share` | share of tenant-steps with the AI service switched off (tier `none`) |
+| `budget_overrun_step_share` | share of tenant-steps that cost more than the tenant's budget for one step |
+| `clamp_violation_step_share` | share of tenant-steps that moved more than 2 replicas or one cache level |
+| `plan_fallback_share` | share of tenant plans taken from the fallback because no candidate was feasible |
+| `plan_repaired_share` | share of tenant plans that the decoupled controller's arbiter repaired |
+| `capped_cycle_share` | share of planning cycles that hit the sweep cap |
+| `coordination_disagreement_share` | share of joint best responses that the decoupled search would have chosen differently |
+| `mean_quality_loss` | answer-quality loss per tenant-step |
+| `ai_shed_request_share` | AI requests that no model answered, over AI requests offered |
+| `shed_request_share` | the same requests, over all requests offered |
+| `cost_per_served_request` | total cost over the requests served (offered minus shed) |
+
+The columns from `crud_p99_ms` down (except `steps`) were added as the
+campaigns needed them. A database older than a column does not have it, and a
+run that does not measure it holds NULL. They are for reporting; only the
+answer-quality campaign puts one of them (`mean_quality_loss`) into its score.
 
 ## Backends
 
 - **`sim`** (verified) — replays through `research/jcac_sim`, the shared
   system model every controller is scored against. Runs anywhere; this is
-  what produced the committed result databases.
+  what produced the archived result databases.
 - **`cluster`** (**verified live, hpa arm** — session 16d smoke: valid run,
   metrics match the replay burn exactly; jcac arm gated on the operator
   wiring) — provisions a kind
