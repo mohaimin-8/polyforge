@@ -3,6 +3,7 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 python make_tables.py
+python journal_assets.py
 pdflatex -interaction=nonstopmode -enable-installer -halt-on-error main.tex
 pdflatex -interaction=nonstopmode -enable-installer -halt-on-error main.tex
 pdflatex -interaction=nonstopmode -enable-installer -halt-on-error main.tex

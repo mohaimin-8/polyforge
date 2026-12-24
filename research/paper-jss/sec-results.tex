@@ -17,33 +17,34 @@ values favour \jcac{}; tags such as JN-C1 name the registered test.
 \subsection{How the initial advantage vanished}
 \label{sec:chain}
 
-\begin{figure}[t]
+\begin{figure}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_chain.pdf}
 \caption{The joint controller's advantage disappears as its comparators
-are corrected: \jcac{} minus comparator on $J$, per design point, as a
-percentage of the comparator's $J$, with 95\% bootstrap intervals (negative:
-\jcac{} better); each row keeps the corrections above it. The first two rows
-of (a) are exploratory and did not share seeds; QL-B1 compares $J$ with
-answer quality priced; the hollow row is a regime (replicas one interval
-late), not a correction. The JN-B1 and HO-B1 stacks exceeded the cluster
-caps; held to them, an exploratory re-run gives $-1.3\%$ and $+6.5\%$.}
+are corrected. Points give the mean difference in score between \jcac{} and the
+comparator, in percent of the comparator's score, with 95\% bootstrap intervals;
+left of zero, \jcac{} is ahead. Above the thin line the corrections add up from
+top to bottom. The first two rows of (a) are exploratory and did not share
+seeds; $J$ includes answer quality in QL-B1; the hollow row shows a regime, not
+a correction. The JN-B1 and HO-B1 stacks exceeded the cluster caps; held to
+them, an exploratory re-run gives $-1.3\%$ and $+6.5\%$. Below the line, LEVEL
+(Section~\ref{sec:level}) sets its corrected controller against comparators that
+all obey the caps and prices refused requests as well ($J_L$).}
 \label{fig:chain}
 \end{figure}
 
 \emph{Against reactive replica control} (Fig.~\ref{fig:chain}(a)). The
-pre-audit matrix put \jcac{} 27.5\% of HPA's $J$ ahead. Two comparator
-defects produced that lead: only the comparators paid a $1.4581\times$
-surcharge on inference cost (a model of LRU eviction that \jcac{}'s
-cost-aware cache was assumed to avoid), and they ran a cache pinned at
-128\,MB. Removing both erased it (EVICTION\_PARITY, $-0.4\%$). On fresh
+pre-audit matrix put \jcac{} 27.5\% of HPA's $J$ ahead. Two defects of the comparators produced that lead. Their inference cost was
+multiplied by $1.4581$, a surcharge for LRU eviction that \jcac{}'s cost-aware
+cache was assumed to avoid, and their cache was fixed at 128\,MB. Without the
+two defects the lead was gone (EVICTION\_PARITY, $-0.4\%$). On fresh
 shared seeds with the convergent solver the difference was $-0.0037$
 $[-0.0234,+0.0166]$, a failed superiority test (FJ-H1). HPA's tuned target
 lay on the edge of its grid; re-tuned per cluster size with an interior
 optimum it tied again, $-0.0001$ $[-0.0239,+0.0257]$ (RT-H1), but the tie
-hid a trade: \jcac{} spent 19.3\% less at 60.1\% higher mean violation, and
-every SLO guard of that campaign failed. Held to the cluster caps that bind
-\jcac{}, HPA still tied ($-0.0104$ $[-0.0290,+0.0076]$, JN-B4). \jcac{} beat
+hid a trade. \jcac{}'s bill was 19.3\% lower and its mean violation 60.1\%
+higher, and none of that campaign's SLO guards passed. When it had to respect
+the cluster caps that bind \jcac{}, HPA tied once more ($-0.0104$ $[-0.0290,+0.0076]$, JN-B4). \jcac{} beat
 KEDA at its first fair setting ($-0.0305$, FJ-H2), tied it re-tuned
 ($-0.0309$ $[-0.0611,+0.0008]$, RT-H2) and beat it capped ($-0.0229$
 $[-0.0438,-0.0022]$, JN-B5), a verdict that does not survive the
@@ -51,17 +52,18 @@ programme-wide correction.
 
 \emph{Against a layered stack} (Fig.~\ref{fig:chain}(b)). The registered
 layered stack lost by 60.4\% of its $J$ and, re-tuned per size, by 53.1\%
-(FJ-H3, RT-H3), because its tier rule ranks tiers by latency and ignores
-price: it reached the lowest violation of any arm at 3.4 times \jcac{}'s
-spend (Table~\ref{tab:arms}). Pinned to the cheapest model, the same stack
+(FJ-H3, RT-H3), because its tier rule orders the tiers by latency and never looks at price: it
+bought the lowest violation of all arms with 3.4 times \jcac{}'s spend
+(Table~\ref{tab:arms}). Pinned to the cheapest model, the same stack
 tied \jcac{} ($+0.0178$ $[-0.0032,+0.0416]$, JN-B1), although it ran above
 the cluster caps that bind \jcac{}; held to them, it still tied ($-0.0053$
-$[-0.0203,+0.0092]$, exploratory). A cost-aware tier rule
-lost by 0.3208 (JN-B2), and a quality-aware router tied when answer quality was priced (QL-B1).
-The 53--60\% win measured one comparator's tier rule, not the value of
-joint control.
+$[-0.0203,+0.0092]$, exploratory). With the cost-aware tier rule the stack lost by 0.3208 (JN-B2); with the
+quality-aware router, in the campaign that prices quality, it tied (QL-B1).
+What the 53--60\% win had measured, then, was the tier rule of one comparator.
+It says nothing about joint control as such.
 
-Every defect we found in this chain had favoured the joint controller.
+Every defect behind the initial advantage had favoured the joint controller. The
+missing cluster caps, which the chain corrects too, had favoured the comparators.
 The corrections were applied one registered campaign at a time, and each
 earlier record stands unedited beside its successor.
 
@@ -71,8 +73,8 @@ earlier record stands unedited beside its successor.
 \begin{table}[t]
 \caption{Coordination in every registered setting where joint and
 decoupled search ran on the same units: $\Delta J$ = joint minus decoupled
-(negative: joint better), 95\% bootstrap CI, and the gain as a percentage
-of the decoupled arm's $J$. EQ: CI inside $\pm0.025$. The width rows score
+(negative: joint better), its 95\% bootstrap CI, and the gain in percent of
+what the decoupled arm scored. EQ: CI inside $\pm0.025$. The width rows score
 the 48 AI-carrying design points on the rate-limited lattice.}
 \label{tab:coord}
 \centering\footnotesize\setlength{\tabcolsep}{2.5pt}
@@ -95,10 +97,9 @@ Width: live-fitted plant & WD-H4 & $-0.0033$ & $[-0.0048,-0.0019]$ & $+1.3\%$ & 
 \end{tabular}
 \end{table}
 
-With objective, forecast, budget filter, caps and lattice held fixed,
-joint search lowered $J$ by $0.0066$ $[0.0022,0.0121]$ relative to
-decoupled search, 1.6\% of the decoupled arm's $J$, and by $0.0009$
-relative to knob-wise search (JN-C1, JN-C2; Table~\ref{tab:coord}). Both
+When nothing but the search differs, the joint arm scores $0.0066$
+$[0.0022,0.0121]$ below the decoupled arm, a gain of 1.6\%, and $0.0009$ below
+the knob-wise arm (JN-C1, JN-C2; Table~\ref{tab:coord}). Both
 reductions passed their directional tests (JN-C1 survives the
 programme-wide Benjamini--Yekutieli correction but not Holm), and both lie
 inside the equivalence margin. The decoupled arm spent 1.5\% less and violated
@@ -106,7 +107,7 @@ slightly more; coordination bought a little attainment, not savings.
 
 Three qualifications bound this reading. First, the average is diluted: on
 the 24 CRUD-only design points the two searches scored identically, as they
-must when only the replica knob acts. On the 36 AI-carrying points the gain
+must when only the replica knob acts. On the 36 AI-carrying points, of which joint search won 26 and lost 10, the gain
 was $0.0109$ $[0.0039,0.0198]$, and on the 12 small-cluster AI points
 $0.0282$ $[0.0107,0.0496]$ (exploratory), an interval that reaches past the
 margin. Second, the margin of $\pm0.025$ was set from the detectable
@@ -121,37 +122,44 @@ $[-0.0031,+0.0011]$). With outages priced, a gain remained on a monotone
 ladder for the corrected controller (3.5\%, Table~\ref{tab:level}) but not for
 LEVEL2's best variant (1.0\%, interval spanning zero).
 
-The result does not hinge on the synthetic cache curve or on the
-objective. Under the cache curve fitted to real LMSYS prompts and under a
-high one, $0.95\,c/(c+128)$, the reduction was 1.4\% and 1.1\% of $J$
-(CS). With twice the answer-quality loss of Table~\ref{tab:tiers} added to
-$J$, measured GPU prices and no budget filter, the difference was
-$+0.0012$ (QL-C1), and on unseen demand decoupled search was the better of
-the two, inside the margin (HO-C1). In all eleven registered settings the
+The result hinges neither on the synthetic cache curve nor on the objective.
+The gain was 1.4\% of $J$ with the curve fitted to real LMSYS prompts and
+1.1\% with a curve above the published one, $0.95\,c/(c+128)$ (CS). It
+vanished ($+0.0012$, QL-C1) when we added to $J$ twice the loss in answer
+quality that Table~\ref{tab:tiers} implies, used the measured GPU prices and
+switched the budget filter off, and on unseen demand decoupled search was the better of
+the two on 10 of the 12 points that carry AI traffic, still inside the margin
+(HO-C1). In all eleven registered settings the
 difference stayed inside the registered margin.
 
 \subsection{The complete policy after the corrections}
 \label{sec:remains}
 
 \begin{table}[t]
-\caption{Mean outcome per arm in JOINTNESS (60 design points $\times$ 5
-replications, shared seeds). Cost: simulated dollars per run. Viol.: mean
-SLO violation. Excess: uncapped overshoot. Shed: tenant-steps with AI on
-tier ``none''. Over.: tenant-steps over the tenant's budget (\jcac{} filters
-on projected, not realised, cost).}
+\caption{What each arm did in JOINTNESS, averaged over 60 design points with 5
+replications each (shared seeds). Cost is in simulated dollars per run and Viol.\
+is the SLO violation that $J$ prices, so every score follows from its row:
+$J=\mbox{Cost}/9.52+2\,\mbox{Viol.}+0.5\,(1-\mbox{Jain})$. The other columns do not
+enter $J$. Excess is the same violation without its cap; Shed and Over.\ are shares of tenant-steps: those whose AI traffic
+was on tier ``none'', and those that broke the tenant's budget (\jcac{} tests
+the budget on projected, not realised, cost).}
 \label{tab:arms}
-\centering\tablefont
+\centering\tablefont\setlength{\tabcolsep}{5pt}
 \input{tables/tab_arms.tex}
 \end{table}
 
 \begin{table}[t]
-\caption{What survives the corrections: \jcac{} minus comparator on $J$
-(mean paired difference over design points, 95\% bootstrap CI; negative:
-\jcac{} better). B: better; T: tie; W: worse; EQ: inside the $\pm0.025$
-margin. The cheapest-tier stack was not held to the cluster caps (see
+\caption{What survives the corrections. $\Delta J$ is the mean paired difference
+over design points with its 95\% bootstrap CI, and \% the same difference in
+percent of the comparator's mean $J$; below zero, \jcac{} is ahead. Won:lost counts the
+design points on which \jcac{} scored lower and higher; joint and decoupled search
+tie on the points without AI traffic.
+The last column gives the reading: \jcac{} is better (B), tied (T) or worse
+(W), or the two are equivalent within $\pm0.025$ (EQ). The cheapest-tier stack
+in this table did not have to obey the cluster caps (see
 Section~\ref{sec:comparators}).}
 \label{tab:post}
-\centering\tablefont
+\centering\footnotesize\setlength{\tabcolsep}{4.5pt}
 \input{tables/tab_post.tex}
 \end{table}
 
@@ -169,10 +177,12 @@ variant of \jcac{} loses its cost advantage.}
 With the defects removed, the complete-policy comparison is close
 (Tables~\ref{tab:arms} and~\ref{tab:post}). \jcac{} tied capped HPA and the
 cheapest-tier stack, and beat capped KEDA and the static share by
-$0.0229$ and $0.0235$ in $J$, about 5.5\% (JN-B5, JN-B3). Its SLO guard
-failed against all four: \jcac{}'s mean violation was 0.068, against
-0.043--0.053 for every HPA, KEDA, static and cheapest-tier arm, which cost
-14--24\% more (Fig.~\ref{fig:tradeoff}). Neither of the two wins survives
+$0.0229$ and $0.0235$ in $J$, about 5.5\% (JN-B5, JN-B3). Its SLO guard failed against all four. \jcac{}'s mean violation was 0.068. The
+arms that scale by HPA or KEDA, hold a static share or pin the cheapest tier
+stayed at 0.043--0.053, and they cost 14--24\% more
+(Fig.~\ref{fig:tradeoff}). The tie with capped HPA is therefore a trade. \jcac{}'s
+smaller bill lowers $J$ by 0.043, its higher violation takes back 0.030 and its
+lower fairness another 0.003. Neither of the two wins survives
 the programme-wide Holm correction.
 
 \begin{figure}[t]
@@ -181,16 +191,16 @@ the programme-wide Holm correction.
 \caption{Every win of \jcac{} comes from the large cluster: \jcac{} minus
 comparator on $J$ per cluster size, 20 design points each, 95\% bootstrap
 intervals, (a) with instant actuation (JOINTNESS) and (b) with replicas
-one interval late (ACTUATION). On the small cluster the cheapest-tier stack
-is better in both regimes, but it ran up to twice that cluster's replica cap;
-held to the caps it ties under instant actuation (exploratory, not plotted).}
+one interval late (ACTUATION). The cheapest-tier stack wins the small cluster
+in both regimes, but it ran up to twice that cluster's replica cap; held to
+the caps it ties under instant actuation (exploratory, not plotted).}
 \label{fig:sizes}
 \end{figure}
 
 The wins are not spread across the matrix (Fig.~\ref{fig:sizes}).
 \jcac{} beat every comparator on the large cluster, by $0.0220$ to $0.0771$
-in $J$ against the four competitive ones; it tied every one on the medium
-cluster; and on the small cluster the cheapest-tier stack beat it by
+in $J$ against the four competitive ones, and tied every one on the medium
+cluster. The small cluster went to the cheapest-tier stack, by
 $0.0732$ $[0.0227,0.1314]$, but that stack ran up to twice the small
 cluster's replica cap there, and held to the caps it tied \jcac{} ($+0.0066$
 $[-0.0305,+0.0402]$, exploratory). By workload,
@@ -249,17 +259,18 @@ Arm & (\$/run) & unit & pooled & unit & pooled \\
 
 \jcac{} shed AI traffic on 7.2\% of tenant-steps. Request counters, added to
 the simulator as a registered re-run that left every registered metric
-bit-identical (SA), show what that means: on the mean design point it left
-10.1\% of AI requests (5.7\% of all requests) unanswered by any model, and
-35.3\% of the agentic class's AI requests (Table~\ref{tab:served}). On the
-BurstGPT windows it left 14.7\% unserved on the mean window and 42.8\% of
-all requests pooled, because it sheds when demand, and so spend, peaks. The
-decoupled and knob-wise arms shed as often (7.7\% and 7.3\% of
-tenant-steps), so the savings come from shedding, not from coordination.
+bit-identical (SA), show what that means. Averaged over design points, 10.1\%
+of its AI requests (5.7\% of all requests) got no answer from any model, and
+35.3\% of those in the agentic class (Table~\ref{tab:served}). Real demand was
+worse: 14.7\% of the requests in the average BurstGPT window, and 42.8\% of
+the requests in all windows together, because the planner sheds when demand,
+and so spend, peaks. Coordination has no part in the savings. The decoupled
+arm (7.7\% of tenant-steps) and the knob-wise arm (7.3\%) shed at least as
+often, so what saves money is the shedding.
 
-Shedding is where the cost advantage lives. Forbidden to shed, \jcac{} cost
-19\% more than with shedding, slightly more than capped HPA; its $J$ rose by
-$0.0677$ $[0.0432,0.0945]$, and it lost to capped HPA by $0.0573$
+Shedding is where the cost advantage lives. Without it, \jcac{} cost 19\% more
+than with it, slightly more than capped HPA. Its $J$ was then $0.0677$
+$[0.0432,0.0945]$ higher, enough to lose to capped HPA by $0.0573$
 $[0.0225,0.0938]$ (JOINTNESS) and, on the BurstGPT windows, by $0.2229$.
 That registered variant is handicapped, however: when no affordable
 candidate exists, its fallback cuts two replicas and a cache level while
@@ -323,9 +334,9 @@ dominated the joint controller on cost, violation and fairness at once.
 
 Only \jcac{} filters its candidates by the tenant's budget, which can only
 hurt it on $J$ (which ignores budgets), so BM re-ran the comparators under
-the same filter. Capped HPA and KEDA then lost to \jcac{} by $0.0316$
-$[0.0154,0.0495]$ and $0.0416$ $[0.0242,0.0598]$ on the main matrix
-(BM-H1, BM-H2) and by about 0.17 on the BurstGPT windows; the
+the same filter. On the main matrix \jcac{} then led capped HPA by $0.0316$
+$[0.0154,0.0495]$ (BM-H1) and capped KEDA by $0.0416$ $[0.0242,0.0598]$
+(BM-H2), and on the BurstGPT windows it led both by about 0.17; the
 budget-filtered cheapest-tier stack still tied ($-0.0011$
 $[-0.0221,+0.0212]$, BM-H3). These wins must be read for what the filter
 did. Because the comparators' cache and tier rules stayed their own, the
@@ -341,10 +352,10 @@ calls once a tenant's budget is spent, is the gated stack of the final
 campaign (Section~\ref{sec:level}).
 
 Actuation lag is the one regime in which \jcac{} beat the reactive rules
-with its SLO guard intact. With replica changes taking effect one interval
-late and enlarged caches half-warm, \jcac{} beat capped HPA by 4.8\%
-($-0.0204$ $[-0.0371,-0.0045]$, AC-H3) and capped KEDA by 6.5\%
-($-0.0279$, AC-H4), and both guards passed: a planner with a horizon
+with its SLO guard intact. In ACTUATION every replica change arrives one
+interval late, and an enlarged cache is only half warm at first. Capped HPA
+then trailed \jcac{} by 4.8\% ($-0.0204$ $[-0.0371,-0.0045]$, AC-H3) and capped
+KEDA by 6.5\% ($-0.0279$, AC-H4), and both guards passed: a planner with a horizon
 anticipates what a reactive rule can only follow. It still tied the
 cheapest-tier stack (AC-H1), which ran above the cluster caps; against that
 stack capped and re-tuned, in LEVEL's lag runs, it led by $0.0148$
@@ -367,9 +378,9 @@ tenant-steps. Part of that margin was the stack's excess hardware: held to
 the cluster caps (exploratory), it still beat \jcac{}, by $0.0202$
 $[0.0043,0.0358]$ or 6.5\% of its $J$.
 
-On the 96 real BurstGPT windows, \jcac{} beat only the static share
-($-0.0913$ $[-0.1751,-0.0290]$, TA-H4), at an SLO excess of 0.34 against
-0.02. It did not beat capped HPA ($-0.0530$ $[-0.1376,+0.0095]$, better in
+On real demand, the 96 BurstGPT windows, the static share was the only arm that
+\jcac{} beat ($-0.0913$ $[-0.1751,-0.0290]$, TA-H4), at an SLO excess of 0.34
+against 0.02. It did not beat capped HPA ($-0.0530$ $[-0.1376,+0.0095]$, better in
 31\% of windows), capped KEDA, or the uncapped cheapest-tier stack
 ($-0.0132$ $[-0.0611,+0.0239]$, better in 23\% of windows). On a plant re-fitted to
 the deployed gateway's measurements, a planner that kept believing the
@@ -470,33 +481,36 @@ inside the $\pm0.01$ margin on five of six substrates. Across LEVEL and LEVEL2
 no per-layer stack without a budget gate lost to the joint controller, in any
 of seven registered tests.
 
-\subsection{Why coordination buys little}
+\subsection{Why the gain is small: step length and shared capacity}
 \label{sec:width}
 
-For a move $\delta=(\delta_r,\delta_c,\delta_\tau)$ of one tenant, the
-second-order change in $\Phi$ is
-$\sum_k g_k\delta_k+\frac12\sum_{k,l}H_{kl}\delta_k\delta_l$. Decoupled
-search sees every term except the cross terms ($k\neq l$), so it recovers the
-joint move unless a cross term reverses a per-knob choice. First-order gains
-grow with $|\delta|$ and cross terms with $|\delta|^2$, so small steps make
-reversals rare. Near a resting optimum the gradient vanishes and
-separability needs small cross terms instead, which is what Bristol's
-relative gain array tests~\cite{bristol1966}. In this plant, cache and tier
-always interact through the price of a miss, and the replica knob interacts
-with the others only where AI work loads the replicas. The argument is a
-heuristic (the tier is categorical), but it makes two predictions:
-coordination should grow with the step size, and only on plants where the
-layers share capacity.
+Expand $\Phi$ to second order around the present configuration of one tenant. A
+move $\delta=(\delta_r,\delta_c,\delta_\tau)$ then changes it by
+$\sum_k g_k\delta_k+\frac12\sum_{k,l}H_{kl}\delta_k\delta_l$. A search that
+tries one knob at a time gets the gradient terms and the diagonal of $H$
+right. What it cannot see are the products of two different knobs, $k\neq l$,
+and it misses the joint move only if such a product is large enough to
+overturn the choice made for a single knob. For short moves that is unlikely,
+because the products shrink with $|\delta|^2$ and the gradient terms only with
+$|\delta|$. (At a resting optimum the gradient vanishes, and the products
+themselves have to be small; this is what Bristol's relative gain
+array~\cite{bristol1966} tests.) Which products exist depends on the plant.
+Here cache and tier always meet in the price of a miss, whereas the replica
+knob meets the other two only if AI work occupies the replicas. The tier is
+categorical, so all this is a heuristic and not a proof, but it makes two
+predictions: longer steps should make coordination more valuable, and they
+should do so only on plants whose layers share capacity.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.62\textwidth]{figures/fig_width.pdf}
-\caption{Coordination grows with step width, and only on plants where AI
-work loads the replicas. (a) Gain $G=J(\text{decoupled})-J(\text{joint})$
-as a percentage of the decoupled arm's $J$, with 95\% bootstrap intervals.
-(b) Share of best responses in which decoupled search would choose
-differently. 48 AI-carrying design points $\times$ 5 replications per
-plant.}
+\includegraphics[width=\textwidth]{figures/fig_width.pdf}
+\caption{Longer steps make coordination more valuable, except on the plant
+whose replicas carry no AI work. (a) The gain
+$G=J(\text{decoupled})-J(\text{joint})$ in percent of the decoupled score;
+bars are 95\% bootstrap intervals. (b) How often the two searches disagree
+about a tenant's best response. (c) The price of the wide steps: by how much they
+raise the joint controller's own $J$ (WD-H5). Each plant ran the 48 design points that carry
+AI traffic, with 5 replications each.}
 \label{fig:width}
 \end{figure}
 
@@ -510,27 +524,29 @@ the joint controller's own $J$ on the rate-limited minus the wide lattice
 \input{tables/tab_width.tex}
 \end{table}
 
-The WIDTH campaign tested both on three plants: the published one; the
-coupled one, in which AI work loads the replicas three times as heavily;
-and the live-fitted one, in which it never does. Joint and decoupled search
-ran on the published lattice and on a wide one ($\Delta r\in\{-8,\dots,8\}$,
-any cache level; up to 408 candidates per tenant instead of 60). All five
-registered predictions held (Fig.~\ref{fig:width}, Table~\ref{tab:width}).
-On the rate-limited lattice the gain was 0.7--1.3\% of the decoupled arm's
-$J$ and equivalent to zero on every plant (WD-H4), and the searches chose
-differently in at most 1.04\% of best responses. With wide steps the gain
-rose by $0.0187$ $[0.0082,0.0287]$ on the published plant and $0.0315$
-$[0.0161,0.0472]$ on the coupled one, 5.3 and 4.4 times its rate-limited
-value (WD-H1, WD-H2), with disagreement of 2.4\% and 3.9\%; on the
-live-fitted plant it did not rise ($-0.0012$ $[-0.0032,+0.0009]$, EQ,
-WD-H3). Wide steps also made the joint controller itself worse on every
-plant, by $0.0152$, $0.0859$ and $0.0301$ in $J$ on the published, coupled
-and live-fitted plants (WD-H5): coordination pays only in a regime this
-controller should avoid. WIDTH scores the 48 AI-carrying design points and
-followed exploratory probes on disjoint seeds, so it is a confirmatory
-replication of a pattern we had already seen, not a blind test; WD-H1 and
-WD-H5 on the published plant passed in their families but not under the
-programme-wide Holm correction.
+WIDTH tested both predictions on the published, the coupled and the
+live-fitted plant (Section~\ref{sec:workloads}). On each plant, both searches
+ran on two lattices: the published one, and a wide one that lets a tenant
+change by up to eight replicas ($\Delta r\in\{-8,\dots,8\}$) and jump to any
+cache level, which raises the number of candidates per tenant from 60 to as
+many as 408. We had registered five predictions, and all of them held
+(Fig.~\ref{fig:width}, Table~\ref{tab:width}). Under the published limits, joint
+search gained 0.7--1.3\%, which is equivalent to zero on each of the plants
+(WD-H4), and the two searches disagreed about no more than 1.04\% of the best
+responses. The wide lattice multiplied the gain by 5.3 on the published plant,
+an increase of $0.0187$ $[0.0082,0.0287]$ (WD-H1), and by 4.4 on the coupled
+plant, an increase of $0.0315$ $[0.0161,0.0472]$ (WD-H2); the disagreement rose
+to 2.4\% and 3.9\%. On the live-fitted plant, whose replicas never carry AI
+work, there was no increase ($-0.0012$ $[-0.0032,+0.0009]$, EQ, WD-H3). The
+joint controller itself, however, did worse with the wide lattice everywhere:
+its $J$ went up by $0.0152$ on the published plant, by $0.0859$ on the coupled
+one and by $0.0301$ on the live-fitted one (WD-H5). The regime that rewards
+coordination is thus a regime this controller should stay out of. WIDTH uses
+only the 48 design points with AI traffic, and exploratory probes on other
+seeds had already shown us the pattern, so it confirms a pattern we
+expected and does not test it blind. Two of its passes on the published plant
+(WD-H1 and WD-H5) hold within their families only and do not survive the Holm
+correction over the whole programme.
 
 \subsection{What ran on a real cluster}
 \label{sec:live}

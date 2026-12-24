@@ -6,15 +6,15 @@
 \paragraph{Construct validity}
 The plant is our own model, and the planner plans with that same model:
 it is an oracle of the system it controls, which flatters \jcac{} against
-comparators that see only utilisation or request rates. On a plant
-re-fitted to the deployed gateway's measurements, a planner that kept the
-published model lost to the layered stack by $0.1052$ in $J$. The plant's
-replicas are gateway pods, not GPU model servers: batching, KV-cache
-memory, request backlog and tier-switch lag lie outside the study, and
-pod congestion multiplies the external model's latency instead of adding a
+comparators that see only utilisation or request rates. How much this matters
+shows when the plant is re-fitted to the deployed gateway's measurements and
+the planner keeps the published model: the layered stack then wins by $0.1052$
+in $J$. The plant's replicas are gateway pods, not GPU model servers. It has no
+batching, no KV-cache memory, no request backlog and no lag when a tier is
+switched, and pod congestion multiplies the external model's latency instead of adding a
 queueing delay. A replica-step costs about one small-tier cache miss while
 a tenant sends tens of misses per step, so the bill is mostly model spend,
-set by a synthetic price ladder of 1:10:100 per miss in ten of the eleven
+set by a synthetic price ladder of 1:10:100 per miss in eleven of the twelve
 campaigns; our own GPU bench measured 1:1.475:1.518. Under the measured
 ladder, with answer quality priced and no budget filter, coordination was
 worth nothing (QUALITY). With nothing but the ladder changed, an exploratory
@@ -39,10 +39,10 @@ bill), so more cache is always better up to the caps. $J$ uses the planner's own
 weights; it ignores budget overruns (3.1--10.4\% of the comparators'
 tenant-steps), prices a shed request only through a capped violation term,
 leaves network, storage and control-plane cost unpriced, and includes
-answer quality only in QUALITY. In an exploratory re-scoring, the registered
-violation weight of 2 was exactly the crossover against re-tuned HPA (at 4
-HPA was better, at 8 KEDA too) and the re-scoring did not re-optimise the
-arms at each weight. The cost per request served changes sign with its
+answer quality only in QUALITY. The weight on violation decides who wins: the registered value of 2 is exactly
+where \jcac{} and re-tuned HPA change places. When we re-scored the runs with
+other weights (exploratory), HPA was better at 4 and KEDA as well at 8, though
+no arm was optimised again for the new weights. The cost per request served changes sign with its
 aggregation (Section~\ref{sec:shed}), so we make no per-request cost claim.
 The budgets were set below the small tier's peak spend for several
 workloads, so part of the shedding is a property of the budgets we chose.
@@ -63,29 +63,30 @@ treatment variant was selected on the comparators' tuning slice under
 instant actuation, which is how a variant fragile under lag was chosen; the
 gate sheds whole steps, as \jcac{} does, rather than refusing only the
 requests beyond the budget; and the comparators were not re-tuned for lag,
-held-out demand or the trace. \jcac{} plans one held move
-per interval on a three-point trend forecast; a damped Holt forecaster cut
-one-step error on the BurstGPT trace by 6.9--26.9\%, but joint and
-decoupled search share the forecast, so RQ2 is unaffected. A multi-step
-planner might find sequenced coordination that a held move cannot; the
+held-out demand or the trace. \jcac{}'s forecast is crude, a trend through three points. On the BurstGPT
+trace, damped Holt smoothing had a one-step error 6.9--26.9\% lower. Both
+searches use the same forecast, however, so RQ2 is unaffected. The planner also
+scores every move as if it were held for the whole horizon, and coordination
+that takes a sequence of moves is out of its reach; the
 wide-lattice \jcac{} beat neither the default-behaviour nor the capped HPA
 (RV-W1, RV-W2). The solver is joint within a tenant and coordinate descent
-across tenants; on the earlier, non-convergent solver, six sweep orders moved
-mean Jain fairness by at most 0.0076 and cost by 0.91\%. Actuation is
+across tenants; with the earlier, non-convergent solver, a change of the sweep order (we tried
+six) moved cost by 0.91\% and mean Jain fairness by no more than 0.0076. Actuation is
 instantaneous outside ACTUATION, and even there tier switches never lag.
-Besides the comparator defects of Section~\ref{sec:chain}, our audits found
-two defects that hurt \jcac{} (the non-convergent solver, replaced in every
-campaign here, and the comparators' missing budget, which BM measures) and
-several in the live harness (Section~\ref{sec:live}).
+Not every defect that our audits found had helped \jcac{}, as those behind its
+initial advantage had (Section~\ref{sec:chain}). Three had hurt it: the non-convergent solver, which
+no campaign reported here uses; the comparators' missing budget, whose effect
+BM measures; and the layered stacks' missing caps, described above. Several
+more were in the live harness (Section~\ref{sec:live}).
 
 \paragraph{External validity}
 The main workloads are synthetic and periodic, every design point puts
 eight tenants of a single workload class together (so tenants interact
-only through the cluster caps), HELDOUT has one AI class, the coupled plant was chosen from a probe grid, and the live-fitted
-plant is a parameter scenario, not a live experiment: no measured run
-reached congestion and AI requests never loaded a replica, so the coupling
-that coordination needs was absent from the deployed system's
-measurements. The two non-periodic workloads and the BurstGPT windows,
+only through the cluster caps), HELDOUT has one AI class, and the coupled plant was chosen from a probe grid. The live-fitted plant takes
+its parameters from a deployment, but it is a scenario in the simulator and not
+a live experiment. No run behind those parameters reached congestion, and AI
+requests never loaded a replica in them, so what we measured on the deployed
+system does not contain the coupling that coordination needs. The two non-periodic workloads and the BurstGPT windows,
 where \jcac{} beat no tuned comparator, are the closest we come to
 deployment conditions. Nothing in Sections~\ref{sec:chain}--\ref{sec:width}
 ran on a cluster, and the live case study of Section~\ref{sec:live} is one
