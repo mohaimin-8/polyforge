@@ -150,11 +150,11 @@ planner:
 gateway:
   adminURL: ""         # e.g. http://polyforge-ai-gateway.polyforge.svc:80
 
-# The planner speaks plain unauthenticated HTTP (ADR 0014) and its
-# /v1/state endpoints export/overwrite per-tenant demand history, so its
-# only defense is the network layer. This NetworkPolicy restricts planner
+# The planner's /v1/plan and /v1/state steer every tenant's capacity and
+# export/overwrite per-tenant demand history. Its bearer token (planner.auth)
+# guards them; this NetworkPolicy is the second layer and restricts planner
 # ingress to the operator's pods. Inert on CNIs that do not enforce
-# NetworkPolicy (e.g. kind's default kindnet); on enforcing CNIs, anything
+# NetworkPolicy (e.g. kind's kindnet before v0.24.0); on enforcing CNIs, anything
 # else that must reach the planner (a debug shell, the eval harness)
 # needs this disabled or its own allow rule.
 networkPolicy:

@@ -11,11 +11,15 @@ From the OCI registry:
 
 ```bash
 helm install polyforge-operator oci://ghcr.io/mohaimin-8/polyforge/charts/polyforge-operator \
-  --version 1.0.0 \
+  --version 1.0.2 \
   --namespace polyforge-system --create-namespace
 kubectl apply -f deploy/operator/samples/tenant-acme.yaml
 kubectl get tenants.polyforge.io
 ```
+
+Never install 1.0.0: it is superseded (`CHANGELOG.md`). The 1.0.2 images carry
+seven advisories published after them; read `docs/SECURITY.md` before you expose
+them to clients you do not trust.
 
 From a local checkout:
 
@@ -42,7 +46,7 @@ Example:
 
 ```bash
 helm install polyforge-operator oci://ghcr.io/mohaimin-8/polyforge/charts/polyforge-operator \
-  --version 1.0.0 \
+  --version 1.0.2 \
   --set planner.enabled=true \
   --set features.url=http://polyforge-control-plane.polyforge.svc:80 \
   --set features.adminKeySecret.name=polyforge-admin \
@@ -59,10 +63,12 @@ helm install polyforge-operator oci://ghcr.io/mohaimin-8/polyforge/charts/polyfo
 | `planner.persistence.enabled` | `false` | `false`: forecast state on an emptyDir (survives container crashes, not rescheduling); `true`: a PVC (`size`, `storageClass`), so a rescheduled planner resumes demand history |
 | `features.url` | `""` | control-plane feature API (e.g. `http://polyforge-control-plane.polyforge.svc:80`); empty = operator enforces static Policy guardrails only |
 | `features.adminKeySecret.name` | `""` | Secret in the operator's namespace containing the platform admin key; key `admin-key` is read from it |
-| `networkPolicy.enabled` | `true` | restrict planner ingress to the operator's pods (the planner's HTTP API is unauthenticated by design, ADR 0014); inert on non-enforcing CNIs such as kind's kindnet |
+| `planner.auth.enabled` | `true` | the planner refuses every `/v1` call without a shared bearer token; the chart generates it once and gives it to the operator |
+| `planner.auth.existingSecret` | `""` | name your own Secret with the token (key `token`) instead |
+| `networkPolicy.enabled` | `true` | a second layer behind that token: restrict planner ingress to the operator's pods; inert on a CNI that does not enforce NetworkPolicy, such as kind's kindnet before v0.24.0 |
 | `operator.otlpEndpoint` | `""` | OTLP endpoint for reconcile spans; empty disables export |
 | `operator.leaderElect` | `true` | leader election for multi-replica safety |
-| `*.image.repository/tag` | ghcr.io/mohaimin-8/polyforge/…, `appVersion` | container images (the names release.yml publishes); tags follow appVersion v1.0.0 |
+| `*.image.repository/tag` | ghcr.io/mohaimin-8/polyforge/…, `appVersion` | container images (the names release.yml publishes); tags follow the chart's `appVersion` |
 
 **Admin key.** This chart ships no admin key: `features.adminKeySecret.name` is empty, so
 the loop stays off until you create the Secret. The control-plane chart

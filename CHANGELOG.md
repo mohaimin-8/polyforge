@@ -13,8 +13,8 @@ its own version, given in brackets.
 In the repository, not yet in the published images.
 
 - Go toolchain 1.26.12, `golang.org/x/net` 0.64.0 and OpenTelemetry 1.47.0, for
-  advisories GO-2026-7037, 7039, 7049, 7051, 7052 and 6974, all published after
-  v1.0.2. The v1.0.2 images still carry them.
+  advisories GO-2026-6859, 6974, 7037, 7039, 7049, 7051 and 7052, all published
+  after v1.0.2. The v1.0.2 images still carry them (`docs/SECURITY.md`).
 - The operator chart installs the corrected planner by default: moves anchored at
   the running configuration, sweeps repeated until no tenant changes, and demand
   counted from stored requests, so that several control-plane pods no longer make

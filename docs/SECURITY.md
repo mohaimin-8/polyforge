@@ -25,7 +25,7 @@ dependency or image. Out of scope: malicious cluster admin, hardware.
 | API5 | Broken Function Level Authorization | ✅ | Admin surface (tenant CRUD, isolation promotion, key rotation endpoints) requires the admin key; tenant keys cannot reach it (tested in `isolation_http_test.go`). Scope model separates read from full keys (`ScopeAllows`). |
 | API6 | Unrestricted Access to Sensitive Business Flows | ✅ | Tenant provisioning and isolation promotion are admin-only and audited to the outbox; idempotency keys (W13) stop replay-driven resource creation. |
 | API7 | Server Side Request Forgery | ✅ | LLM/embedding base URLs are operator config, not user input (`POLYFORGE_TIER_BACKENDS`, parsed at startup — a tenant cannot set a provider URL). The agent's web-search tool fetches a fixed search endpoint with the query URL-encoded — user text never becomes a URL. **Redirect-based egress is now closed (session 35):** every outbound client — both model providers and the search tool — refuses to follow any 3xx (`internal/ai/gateway/egress.go` `egressClient`), so a compromised or malicious upstream cannot 302 the process into fetching an internal address (cloud metadata at 169.254.169.254, a sibling service, localhost). Network-level containment (W24 NetworkPolicies) remains as a second layer. Residual: no positive host allowlist — containment is by fixed config + no-redirect, not an enumerated allowlist. |
-| API8 | Security Misconfiguration | ✅ | Default-deny NetworkPolicies (`deploy/k8s/networkpolicies.yaml`), mTLS everywhere via Linkerd (W22), distroless runtime image, secrets out of env into Vault chain (W23), gitleaks in CI over full history. Dev-mode manifests carry self-labeled `dev-only` placeholders. |
+| API8 | Security Misconfiguration | ✅ | Default-deny NetworkPolicies (`deploy/k8s/networkpolicies.yaml` and, on by default, the application chart), distroless runtime image, gitleaks in CI over full history. Available but never run on a cluster: mTLS through Linkerd (W22, manifests) and secrets out of env into the Vault chain (W23, unit-tested). Dev-mode manifests carry self-labeled `dev-only` placeholders. |
 | API9 | Improper Inventory Management | ✅ | Two OpenAPI documents (`api/openapi.yaml` for the control plane, `api/ai-gateway.openapi.yaml` for the AI gateway) linted in CI and kept in parity with their muxes; ADRs document every surface; SBOM per build (CI) and per image (release workflow). |
 | API10 | Unsafe Consumption of APIs | ✅ | Every upstream response (LLM providers, Vault, OIDC, search) is size-capped (`io.LimitReader`), schema-decoded, and status-checked; provider failures map to 502 without echoing upstream bodies to clients. |
 
@@ -37,7 +37,9 @@ control-plane→{postgres,redis}, ai-gateway→ollama, all→DNS. Postgres and
 Redis additionally pin their *inbound* peers to the control plane, so a
 compromised ai-gateway pod cannot open a database connection at all —
 the roadmap's compromised-pod simulation, with the verification command
-in the manifest header. Requires an enforcing CNI (Calico on kind).
+in the manifest header. Requires an enforcing CNI (Calico, or kind 0.24 and
+later, whose default CNI enforces it). The published live runs did not install
+these policies.
 
 ## Supply chain
 
@@ -66,8 +68,8 @@ break, not merely a nuisance.
 Until this was fixed the **only** control was the NetworkPolicy in
 `deploy/helm/polyforge-operator/templates/networkpolicy.yaml`, which is
 inert on CNIs that do not enforce NetworkPolicy (kind's default kindnet
-among them). That is a control that **fails open silently** — the manifest
-applies cleanly and enforces nothing.
+before v0.24.0 among them). That is a control that **fails open silently** —
+the manifest applies cleanly and enforces nothing.
 
 **Enforcement now:** a shared bearer token guards every `/v1/*` route and
 verb, compared in constant time (`hmac.compare_digest`); `/healthz` stays
@@ -270,6 +272,32 @@ published images and charts carry the fix.
 CI scan on every push is what caught this; releases need the same scan
 re-run, and a patch release when it turns red.
 
+## 2026-12-24: seven advisories published after v1.0.2 (fixed in the source, NOT in the published images)
+
+`govulncheck` v1.8.0 on the source of the `v1.0.2` tag, with its own toolchain
+(go1.26.10), reports seven reachable advisories:
+
+| advisory | published | where | fixed in |
+|---|---|---|---|
+| GO-2026-6859 | 2026-11-11 | `net/http`: a header race around `MaxBytesReader` can crash an HTTP/1 server | go1.26.11 |
+| GO-2026-6974 | 2026-11-23 | OpenTelemetry SDK: an attribute length limit can be bypassed | v1.47.0 |
+| GO-2026-7037 | 2026-12-08 | `net/http`, `mime/multipart`: excessive allocations in media type parsing | go1.26.12 |
+| GO-2026-7039 | 2026-12-08 | `mime/multipart`: small fields can pin large headers in memory | go1.26.12 |
+| GO-2026-7049 | 2026-12-08 | `net/http`: an HTTP/2 connection to an HTTPS proxy pooled under the wrong name | go1.26.12 |
+| GO-2026-7051 | 2026-12-08 | `net/http`: excessive CPU in domain name processing | go1.26.12 |
+| GO-2026-7052 | 2026-12-08 | `net/http/httputil`, `x/net`: excessive CPU when forwarding many trailers | go1.26.12, `x/net` v0.64.0 |
+
+**Fixed in the source** on 2026-11-17 (toolchain go1.26.11) and 2026-12-21
+(go1.26.12, `x/net` v0.64.0, OpenTelemetry v1.47.0); `govulncheck` finds nothing
+in it on 2026-12-24.
+
+**The published v1.0.2 images are affected**, and so is an image built today: the
+three Go Dockerfiles still pin `golang:1.26.10`, because the testbed of the frozen
+H8 experiment builds two of them. The order is H8, then the new pin, then v1.0.3.
+The first advisory matters most here, since both services cap request bodies with
+`MaxBytesReader`: until v1.0.3, do not expose the published images to clients you
+do not trust.
+
 ## Session-43 finding: unbounded metric cardinality, remotely triggerable (FIXED)
 
 **Severity: high. Found by accident, by an instrument check** — the L6 `/metrics`
@@ -403,14 +431,16 @@ control plane the table describes. Six gaps were closed:
 ### Genuinely out of scope or infrastructure-gated (cannot be closed in code here)
 
 - **NetworkPolicy on a non-enforcing CNI.** A NetworkPolicy is inert on a CNI
-  that does not enforce it (kind's default kindnet). This is a deployment
-  property, not a code defect — it cannot be forced from the application. The
+  that does not enforce it (kind's default kindnet before v0.24.0). This is a
+  deployment property, not a code defect — it cannot be forced from the
+  application. The
   load-bearing control is therefore application-layer defence in depth, which
   exists: the planner requires a constant-time bearer token
   (`services/planner`, `hmac.compare_digest`), Postgres/Redis are
   credential-protected and pin their inbound peers, and the admin surfaces
-  require the admin key. Deploy on an enforcing CNI (Calico) and run the
-  verification command in the manifest header to confirm the policy is live.
+  require the admin key. Deploy on an enforcing CNI (Calico, or kind 0.24 and
+  later) and run the verification command in the manifest header to confirm the
+  policy is live.
 - **ZAP baseline scan (`scripts/zap-baseline.sh`).** Infrastructure-gated when
   this list was written (no Docker on the development machine); it has run since
   Docker became available — see the ZAP section above (corrected 2026-10-14).
@@ -418,4 +448,4 @@ control plane the table describes. Six gaps were closed:
   keyless signing and syft SBOM generation **do run in CI/release on every
   push** (`.github/workflows/{ci,release}.yml`) — verified there, just not on
   this local machine. Linkerd mTLS and the Vault chain are deploy-time mesh /
-  secret-store properties confirmed at cluster bring-up, not in a unit test.
+  secret-store properties that only a cluster can confirm, and no cluster run has.

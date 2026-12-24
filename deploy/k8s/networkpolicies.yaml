@@ -1,6 +1,6 @@
 # W24: default-deny networking for the polyforge namespace, then explicit
 # allowlists for the legitimate flows. Requires a CNI that enforces
-# NetworkPolicy (Calico on kind; see docs/SECURITY.md §Network).
+# NetworkPolicy (Calico, or kind 0.24 and later; see docs/SECURITY.md §Network).
 #
 # Verification (the roadmap's compromised-pod simulation):
 #   kubectl run attacker -n polyforge --rm -it --image=busybox -- \
