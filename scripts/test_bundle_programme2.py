@@ -64,6 +64,7 @@ def test_the_deposit_holds_the_commit_the_audit_scripts_and_a_manifest_of_both(t
     assert (tmp_path / "out" / "MANIFEST.sha256").read_bytes() == manifest.encode("utf-8")
     assert meta["version"] == sha[:12] and sha in meta["description"]
     assert "audit_scripts/, audit (1 files)" in meta["description"] and "confirmatory" not in meta["description"]
+    assert "https://github.com/mohaimin-8/polyforge" in meta["description"] and "*" not in meta["description"]
     assert [c["name"] for c in meta["creators"]] == ["Doe, Jane"]
     assert [c["type"] for c in meta["contributors"]] == ["Supervisor"]
     assert not list((tmp_path / "out").glob("*.partial"))

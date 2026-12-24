@@ -92,6 +92,8 @@ REPO_INCLUDE = [
     # 2026-11-10 named the first map by hand and left the second one out.
     "docs/COMMIT_MAP.md",
     "docs/commit-map*.txt",
+    # Which campaigns ran after their protocol was committed, and the two that did not.
+    "docs/REGISTRATION_LEDGER.md",
     # RESULTS_SEPARATION_MT_V3.md reads its expensive rows from this artifact
     # (the 268,435,456-vector walk is ~2 h and cannot live in the gate). Ship it
     # or the deposit carries a record nobody can regenerate -- the same defect
@@ -160,15 +162,19 @@ DEPOSIT_METADATA = {
             "the level-playing-field campaigns), the live-campaign and trace-replay "
             "CSVs, the security study data, and the Terraform IaC for the "
             "experiment cluster. It also carries every frozen "
-            "pre-registration and every scored analysis record "
-            "(research/analysis/PREREG_*.md and RESULTS_*.md), so each "
-            "PASS/FAIL verdict can be audited against the hypothesis that was "
-            "committed before its campaign ran. Restoring the DuckDB files "
-            "into eval/results/ of the PolyForge repository enables the "
-            "archive tier of docs/REPRODUCE.md (included): scripts/reproduce.py "
-            "then re-derives every published record and diffs it against the "
-            "committed copy in this deposit, byte for byte. See eval/README.md "
-            "(included) for the schema and replay instructions, and "
+            "pre-registration and every scored analysis record (the PREREG_ "
+            "and RESULTS_ files in research/analysis/), so each PASS/FAIL "
+            "verdict can be audited against the hypothesis registered for its "
+            "campaign. docs/REGISTRATION_LEDGER.md (included) names the two "
+            "campaigns whose first run came before the commit of their "
+            "protocol, by 37 and 4 minutes. Restoring the DuckDB files into "
+            "eval/results/ of the PolyForge repository "
+            "(https://github.com/mohaimin-8/polyforge) enables the archive "
+            "tier of docs/REPRODUCE.md (included): scripts/reproduce.py then "
+            "re-derives every record it covers and compares it with the "
+            "committed copy in this deposit, byte for byte; the same guide "
+            "lists the documents it does not cover, with the reason. See "
+            "eval/README.md (included) for the schema and replay instructions, and "
             "docs/COMMIT_MAP.md (included) to resolve the commit hashes that "
             "the records cite. Programme 2 of the project has a deposit of "
             "its own."

@@ -119,6 +119,17 @@ def test_every_document_the_description_names_is_in_the_deposit():
         assert name in names, f"the description names {name}"
 
 
+def test_the_description_survives_the_zenodo_form():
+    """Zenodo's editor reads asterisks as markup: version 3's page shows
+    "PREREG_.md and RESULTS_.md". The page is also where a reader starts, so it
+    gives the repository's address, and it claims only what the gate does."""
+    description = az.DEPOSIT_METADATA["metadata"]["description"]
+    assert "*" not in description, description
+    assert "https://github.com/mohaimin-8/polyforge" in description
+    assert "every published record" not in description
+    assert "two campaigns" in description, "the two late protocols are part of what the page claims"
+
+
 def test_creators_come_from_the_tracked_file(tmp_path):
     """deposit.json lives in a gitignored directory and is rewritten on every
     build, so the names must come from somewhere the rebuild after B1 will
