@@ -95,7 +95,7 @@ search: a directional difference inside the registered equivalence margin,
 under three cache-hit curves. As a complete policy, the planner ties a
 capped, re-tuned autoscaler and does not beat a cheapest-tier stack; its
 lower cost comes from shedding, which leaves 10.1\% of AI requests unserved
-(43\% of real BurstGPT requests, pooled). On unseen demand it scores 23\%
+(43\% of BurstGPT requests, pooled). On unseen demand it scores 23\%
 worse than that stack, which exceeded the cluster's capacity caps, and 6.5\%
 worse with the stack held to them. Trimmed by the planner's budget filter,
 the autoscalers lose; the cheapest-tier stack still ties. Steps of up to
@@ -151,25 +151,23 @@ constrained. The controller's advantage does not survive: under
 rate-limited actuation, the per-tenant joint problem is locally separable,
 so a planner can choose each knob with the other two held fixed at little
 loss, and operators of such planners should tune and bound per-layer
-autoscalers before building a joint controller. Because most defects we found
-inflated the joint controller's advantage, any joint-control gain should pass
-the checks of Table~\ref{tab:checklist}. We contribute:
+autoscalers before building a joint controller. We contribute:
 \begin{itemize}
 \item \textbf{A mechanism confirmed under pre-registration}
   (Section~\ref{sec:width}, Fig.~\ref{fig:width}):
-  coordination grows with how far one interval may move a tenant, and only
-  where the layers share capacity.
+  coordination grows with the step one interval allows, and only where
+  layers share capacity.
 \item \textbf{A measurement of coordination and of what remains}
   (Section~\ref{sec:remains}, Tables~\ref{tab:arms}--\ref{tab:post}): joint
   search beats per-knob search by only 1.6\% of the objective, inside the
   equivalence margin; the remaining wins come from the largest cluster,
-  actuation lag and shedding AI traffic to no model.
+  actuation lag and shedding AI traffic.
 \item \textbf{An evaluation checklist and an open artifact}
   (Table~\ref{tab:checklist}): rules paired with the defects they catch,
   and code and data that regenerate every number.
 \item \textbf{An adjudication chain} (Section~\ref{sec:chain},
   Fig.~\ref{fig:chain}): the initial wins, traced to comparator defects
-  that registered re-scorings remove.
+  and removed by registered re-scorings.
 \end{itemize}
 
 % =====================================================================
@@ -384,18 +382,18 @@ latency and quality; the agent latencies, highest on the small tier, are an
 assumption.
 Congestion scales latency by $g(\rho)=1/(1-\rho)$, with
 $\rho$ the work left after cache hits over replica capacity (quadratic past
-$\rho=0.95$, capped at 50). CRUD p95 latency is $1.4\,\ell_0\,g(\rho)$; with
-$q_k$ the share and $h_k$ the hit rate of AI kind $k$, AI p95 latency (ms) is
+$\rho=0.95$, capped at 50). CRUD p95 latency is $1.4\,\ell_0\,g(\rho)$; for
+AI kinds $k$ with share $q_k$ and hit rate $h_k$, AI p95 (ms) is
 \begin{equation}
 \label{eq:lat}
 \ell^{\mathrm{AI}}=1.4\sum_k q_k\bigl[20\,h_k+(1-h_k)\,L_{\tau,k}\,g(\rho)\bigr],
 \end{equation}
 where $L_{\tau,k}$ is the tier's base latency. Targets of 150\,ms and
 2.5\,s, scaled by SLO class, give $\mathrm{exc}_i$ and $v_i$ in
-(\ref{eq:plan}). On a shed step, CRUD is served as usual and cache hits are
-still answered, but each AI cache miss gets no model call and enters
-(\ref{eq:lat}) at a flat 30\,s. We count these misses as \emph{shed
-requests}; they raise the step's AI violation, at most to its cap of 1.
+(\ref{eq:plan}). On a shed step, cache hits are still answered, but each AI
+cache miss gets no model call and enters (\ref{eq:lat}) at a flat 30\,s. We
+count these misses as \emph{shed requests}; they raise the step's AI violation,
+at most to its cap of 1, and still load the replicas as if served.
 
 The main matrix crosses five workload classes (steady and bursty CRUD,
 cacheable and uncacheable AI, and agentic) with four eight-tenant mixes and
@@ -404,8 +402,9 @@ also caps the tenants' combined replicas at 24, 48 or 96, below the sum of
 their own caps, and their combined cache at 2, 4 or 8\,GB, so tenants
 contend for one pool. Hourly budgets are \$2, \$5 or \$8 by SLO class (\$12
 for the one large tenant of the whale mix). This
-gives 60 \emph{design points}, each run for 120 ten-second steps (20
-simulated minutes). HELDOUT instead runs two Markov-modulated workloads that
+gives 60 \emph{design points}, each run for 120 ten-second steps, each
+scoring the plan made from the step before. HELDOUT instead runs two
+Markov-modulated workloads that
 appear in no tuning step or earlier campaign: demand switches between 0.4
 and 2.5 times its base rate, upward with probability 0.08 and downward with
 0.25 per step, under lognormal noise ($\sigma=0.15$), whereas every tuning
@@ -422,13 +421,13 @@ J=\bar C/c_0+2\,\bar v+0.5\,\bigl(1-\overline{\mathrm{Jain}}\bigr),\quad
 \end{equation}
 with $C_{\mathrm{run}}$ a run's total cost and $\bar v$, $\overline{\mathrm{Jain}}$
 its means over tenant-steps and steps. The registered scorers of the seven
-core campaigns and of RV divide by 119 steps, one fewer than the simulator
-scores, so $\bar C$ is 0.84\% above the cost per scored tenant-step; dividing
-by 120 changes one of their 79 verdicts (\rec{RV-W4}, from FAIL to PASS), on
-which no conclusion here rests (\rec{COST\_NORMALISATION}). TA, CS and BM
-divide by each run's own scored steps. $J$ prices violation, whereas (\ref{eq:plan}) plans on
-log-excess; planning on violation instead changed $J$ by $+0.0047$
-$[-0.0025,+0.0121]$.
+core campaigns and of RV divide by 119 steps, not the 120 scored, so $\bar C$ is
+0.84\% too high; dividing by 120, as TA, CS and BM do, changes one of their 79
+verdicts (\rec{RV-W4}, from FAIL to PASS), on which no conclusion here rests
+(\rec{COST\_NORMALISATION}). The planner's $\Phi$ differs from $J$ in two ways: it
+takes log-excess for violation, and it adds fairness once to sums over eight
+tenants. Planning on violation changed $J$ by $+0.0047$ $[-0.0025,+0.0121]$, and
+weighting fairness as $J$ does by $+0.0001$ $[-0.0006,+0.0008]$ (exploratory).
 
 \subsection{Comparators and Ablations}
 \label{sec:comparators}
@@ -456,7 +455,8 @@ Only two ablations isolate what joint search adds (RQ2): they share the
 objective, forecast, budget filter and lattice of \jcac{} and change only
 the knob search. The \emph{decoupled} arm best-responds each knob with the
 other two held at the incumbent and combines the winners; if the combined
-moves break a budget or cap, it keeps the best feasible subset of them. The
+moves break a budget or cap, it keeps the best feasible subset of them. Like
+\jcac{}, it moves only if that lowers the objective. The
 \emph{knob-wise} arm moves one knob at a time until none changes.
 
 \begin{table}[!t]
@@ -494,13 +494,12 @@ the artifact gives each protocol's commit, time and lead over its first
 run). The campaigns are confirmatory one by one but adaptive as a sequence,
 each designed after the exploratory re-analysis of its predecessor.
 Table~\ref{tab:campaigns} counts the 58 $p$-valued tests of the eleven
-campaigns reported here (26 passed); the program-wide ledger of all 65
-protocols, three of them run after submission, counts 181, of which 89 passed
-and 66 survived a program-wide Holm correction, plus 88 interval- or
+campaigns reported here (26 passed); the program-wide ledger of all 66
+protocols, four of them run after submission, counts 201, of which 109 passed
+and 83 survived a program-wide Holm correction, plus 88 interval- or
 rule-based readings without a $p$-value. Eleven of our 26 passes do not
 survive it, among them \rec{JN-C1}, \rec{JN-B3}, \rec{JN-B5}, \rec{WD-H1} and
-all three of ACTUATION. One script regenerates every
-table and data figure from the committed records.
+all three of ACTUATION.
 
 % =====================================================================
 \section{Results}
@@ -606,17 +605,20 @@ cost, peaks (exploratory). The decoupled and knob-wise arms shed as often, so
 the savings come from shedding, not coordination. Every HPA, KEDA, static and cheapest-tier arm held violation at
 0.043 to 0.053, against 0.068, at 14 to 24\% more cost, and the SLO guard of
 \jcac{} failed against most of them. $J$ favors shedding, pricing a shed
-request only through violation, capped at 1 per request family. Forbidden
+request only through violation, capped at 1 per request family; the plant
+disfavors it, as the request still loads the replicas. At a twentieth
+of that load \jcac{} would beat capped HPA by 5.0\% and the capped cheapest-tier
+stack by 3.8\%; were each shed request also billed as a small-tier call,
+neither. Coordination stays at 1.6 to 2.1\% (exploratory). Forbidden
 to shed, \jcac{} cost 19\% more, more than capped HPA in total and per
 request served; its $J$ rose by $0.0677$ $[0.0432,0.0945]$, and it lost to
-capped HPA and trailed the static share (0.4668 against 0.4226). Most of that
-rise comes from a fallback that cuts capacity yet serves over budget; one that
+capped HPA. Most of that rise comes from a fallback that cuts capacity yet serves over budget; one that
 holds the configuration raises $J$ by only $0.0138$, at 17\% more cost
 (exploratory). On unseen
 demand, with instant actuation, none of its wins survived
 (Table~\ref{tab:post}, last block): it shed on 11.3\% of tenant-steps and
-scored 23.3\% worse than the cheapest-tier stack, or 6.5\% with that stack
-held to the caps ($0.0202$ $[0.0043,0.0358]$, exploratory).
+scored 23.3\% worse than the cheapest-tier stack, or 6.5\% with it held to
+the caps ($0.0202$ $[0.0043,0.0358]$, exploratory).
 
 \textit{Trimmed by the budget filter of \jcac{}} (\rec{BM}), capped HPA and
 KEDA lost to it by $0.0316$ $[0.0154,0.0495]$ and $0.0416$ $[0.0242,0.0598]$
@@ -681,9 +683,12 @@ disjoint seeds: it is a confirmatory replication, not a blind test.
 \label{sec:lessons}
 % =====================================================================
 
-\textit{When to build a joint controller.} For planners of this kind, joint
-search earns its complexity only when one interval may move a tenant far
-relative to its size \emph{and} the layers share a resource. The rate-limited
+\textit{When to build a joint controller.} In these campaigns, joint
+search earned its complexity only when one interval could move a tenant far
+relative to its size \emph{and} the layers share a resource. (A later
+registered campaign found a second case, for a variant that lets idle
+replicas go: where shed requests leave replicas idle, separate loops keep
+shedding, and joint search gains 5.5--20.3\%.) The rate-limited
 lattice moves a tenant by at most one-eighth to one-third of its replica cap
 per interval, the wide one by half or more. Kubernetes' default HPA policy,
 which may double a deployment or add four pods every 15\,s~\cite{k8shpa},
@@ -738,7 +743,9 @@ measurements. There, a planner keeping the published model lost to the
 layered stack by $0.1052$ in $J$ (\rec{SM-H2}), and \jcac{} planning on that
 plant trailed the cheapest-tier stack by $0.0268$ (\rec{RV-L}). Our conclusions are
 therefore conditional on the simulated workloads and coupling, and we make
-no live claim: a registered live replication was not funded.
+no live claim: a registered live replication was not funded, and a later plant
+with measured constants missed a test bed's SLO attainment twice, by 65.4\% and
+then 29.8\% in the median (target 25\%).
 \textit{Construct.} The weights of
 $J$ are a choice: in an exploratory re-scoring, the registered violation
 weight of 2 was the crossover against re-tuned HPA (at 4, HPA was better;
@@ -748,34 +755,35 @@ unpriced. \textit{Internal.} \jcac{} plans one held move per interval on a
 three-point trend forecast; a multi-step planner might find sequenced
 coordination; wide-step \jcac{} beat neither default-behavior nor capped
 HPA (\rec{RV-W}).
-A damped Holt forecaster cut one-step error on the BurstGPT
-trace~\cite{burstgpt} by 6.9--26.9\%, but joint and decoupled search share
-the forecast. Besides the forecaster, our
-checks found three defects that hurt \jcac{}: the non-convergent solver,
+A damped Holt forecast had 6.9--26.9\% less one-step error on the BurstGPT
+trace~\cite{burstgpt}, but both searches share the forecast. Besides it, our
+checks found four defects that hurt \jcac{}: the non-convergent solver,
 replaced in every audited campaign, the comparators' missing budget, which BM
-measures, and the layered stacks' missing caps. \textit{External.} The main
+measures, the layered stacks' missing caps, and the replica work of shed
+requests. \textit{External.} The main
 workloads are synthetic, with eight tenants per mix, and the coupled plant
-comes from a probe grid. On 96 real BurstGPT windows, \jcac{} beat only the
+comes from a probe grid. The BurstGPT trace names no tenants, so we dealt its
+requests to eight at random, scaled up. On its 96 windows, \jcac{} beat only the
 static share among unbudgeted comparators (SLO excess 0.34 against 0.02),
 and coordination stayed inside the margin (\rec{TA}).
 \textit{Statistical conclusion.} The intervals resample design points, so
 they generalize only over the sampled workloads, mixes and sizes, and the
-margin is the design's detectable difference, not an operational threshold.
+margin is no operational threshold.
 
 % =====================================================================
 \section{Conclusion}
 \label{sec:conclusion}
 % =====================================================================
 
-We tested whether joint replica, cache and tier control beats per-layer
-control in a multi-tenant LLM gateway and, for our rate-limited planner,
-found when it does not. On RQ2, joint search adds 1.6\% of the objective over
+For a rate-limited planner in a multi-tenant LLM gateway, we found when joint
+control does not beat per-layer control. On RQ2, joint search adds 1.6\% of the objective over
 decoupled search, inside the equivalence margin, because bounded steps make
-the joint problem locally separable; the
-gain grows only with wide steps on layers that share capacity, a regime worse
+the joint problem locally separable; in these campaigns the
+gain grew only with wide steps on layers that share capacity, a regime worse
 for this planner. On RQ1, over 24{,}780 registered runs, the planner ties
-tuned HPA, does not beat a cheapest-tier stack, beats no baseline on unseen
-demand and only the static share on real BurstGPT demand; it beats the
+tuned HPA and does not beat a cheapest-tier stack (both depend on what a shed
+request costs), beats no baseline on unseen
+demand and only the static share on BurstGPT demand; it beats the
 autoscalers when its budget filter trims them, and its cost advantage rests
 on shedding. A joint-control gain should pass the checks of
 Table~\ref{tab:checklist}; future work is the registered live replication
@@ -804,24 +812,24 @@ Documentation. Accessed: Oct.~24, 2026. [Online]. Available:
 \bibitem{gptcache}
 F.~Bang, ``GPTCache: An open-source semantic cache for LLM applications
 enabling faster answers and cost savings,'' in \textit{Proc. 3rd Workshop
-Natural Lang. Process. Open Source Softw. (NLP-OSS)}, Singapore, 2023,
+NLP Open Source Softw. (NLP-OSS)}, 2023,
 pp.~212--218.
 
 \bibitem{frugalgpt}
 L.~Chen, M.~Zaharia, and J.~Zou, ``FrugalGPT: How to use large language
-models while reducing cost and improving performance,'' 2023,
-\textit{arXiv:2305.05176}.
+models while reducing cost and improving performance,'' \textit{Trans. Mach.
+Learn. Res.}, 2024.
 
 \bibitem{infaas}
 F.~Romero, Q.~Li, N.~J.~Yadwadkar, and C.~Kozyrakis, ``INFaaS: Automated
 model-less inference serving,'' in \textit{Proc. USENIX Annu. Tech. Conf.
-(ATC)}, Virtual Event, 2021, pp.~397--411.
+(ATC)}, 2021, pp.~397--411.
 
 \bibitem{zhu2023}
 B.~Zhu, Y.~Sheng, L.~Zheng, C.~Barrett, M.~I.~Jordan, and J.~Jiao,
 ``Towards optimal caching and model selection for large model inference,''
-in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, New Orleans,
-LA, USA, 2023, pp.~59062--59094.
+in \textit{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2023,
+pp.~59062--59094.
 
 \bibitem{chameleon}
 A.~Bauer, N.~Herbst, S.~Spinner, A.~Ali-Eldin, and S.~Kounev, ``Chameleon:
@@ -837,44 +845,44 @@ resource control,'' 2026, \textit{arXiv:2605.26418}.
 \bibitem{khilji2026}
 S.~I.~Khilji, A.~Furutanpey, and S.~Dustdar, ``Incentives and evidence in
 learned service orchestration,'' in \textit{Proc. IEEE Int. Conf.
-Service-Oriented Syst. Eng. (SOSE)}, Fukuoka, Japan, 2026, pp.~51--62.
+Service-Oriented Syst. Eng. (SOSE)}, 2026, pp.~51--62.
 
 \bibitem{vllm}
 W.~Kwon \textit{et al.}, ``Efficient memory management for large language
 model serving with PagedAttention,'' in \textit{Proc. 29th Symp. Operating
-Syst. Princ. (SOSP)}, Koblenz, Germany, 2023, pp.~611--626.
+Syst. Princ. (SOSP)}, 2023, pp.~611--626.
 
 \bibitem{splitwise}
 P.~Patel \textit{et al.}, ``Splitwise: Efficient generative LLM inference
 using phase splitting,'' in \textit{Proc. ACM/IEEE 51st Annu. Int. Symp.
-Comput. Archit. (ISCA)}, Buenos Aires, Argentina, 2024, pp.~118--132.
+Comput. Archit. (ISCA)}, 2024, pp.~118--132.
 
 \bibitem{routellm}
-I.~Ong \textit{et al.}, ``RouteLLM: Learning to route LLMs with preference
-data,'' 2024, \textit{arXiv:2406.18665}.
+I.~Ong \textit{et al.}, ``RouteLLM: Learning to route LLMs from preference
+data,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2025.
 
 \bibitem{nopowerstruggles}
 R.~Raghavendra, P.~Ranganathan, V.~Talwar, Z.~Wang, and X.~Zhu, ``No
 `power' struggles: Coordinated multi-level power management for the data
 center,'' in \textit{Proc. 13th Int. Conf. Architectural Support Program.
-Lang. Operating Syst. (ASPLOS)}, Seattle, WA, USA, 2008, pp.~48--59.
+Lang. Operating Syst. (ASPLOS)}, 2008, pp.~48--59.
 
 \bibitem{chamulteon}
 A.~Bauer, V.~Lesch, L.~Versluis, A.~Ilyushkin, N.~Herbst, and S.~Kounev,
 ``Chamulteon: Coordinated auto-scaling of micro-services,'' in
-\textit{Proc. IEEE 39th Int. Conf. Distrib. Comput. Syst. (ICDCS)}, Dallas,
-TX, USA, 2019, pp.~2015--2025.
+\textit{Proc. 39th Int. Conf. Distrib. Comput. Syst. (ICDCS)}, 2019,
+pp.~2015--2025.
 
 \bibitem{sinan}
 Y.~Zhang, W.~Hua, Z.~Zhou, G.~E.~Suh, and C.~Delimitrou, ``Sinan: ML-based
 and QoS-aware resource management for cloud microservices,'' in
 \textit{Proc. 26th ACM Int. Conf. Architectural Support Program. Lang.
-Operating Syst. (ASPLOS)}, Virtual Event, 2021, pp.~167--181.
+Operating Syst. (ASPLOS)}, 2021, pp.~167--181.
 
 \bibitem{roy2011}
 N.~Roy, A.~Dubey, and A.~Gokhale, ``Efficient autoscaling in the cloud
 using predictive models for workload forecasting,'' in \textit{Proc. IEEE
-4th Int. Conf. Cloud Comput. (CLOUD)}, Washington, DC, USA, 2011,
+4th Int. Conf. Cloud Comput. (CLOUD)}, 2011,
 pp.~500--507.
 
 \bibitem{bristol1966}
@@ -905,7 +913,8 @@ Qwen Team, ``Qwen2.5 technical report,'' 2024, \textit{arXiv:2412.15115}.
 
 \bibitem{burstgpt}
 Y.~Wang \textit{et al.}, ``BurstGPT: A real-world workload dataset to
-optimize LLM serving systems,'' 2024, \textit{arXiv:2401.17644}.
+optimize LLM serving systems,'' in \textit{Proc. 31st ACM SIGKDD Conf. Knowl.
+Discovery Data Mining (KDD)}, vol.~2, 2025, pp.~5831--5841.
 
 \end{thebibliography}
 

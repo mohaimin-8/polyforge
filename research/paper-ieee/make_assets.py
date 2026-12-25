@@ -325,7 +325,7 @@ def ledger_counts() -> dict[str, tuple[int, int]]:
 FOLLOWUPS = [
     ("REVIEWER", "RV", ["reviewer_wide", "reviewer_live"], "Wide steps, live plant",
      "RESULTS_REVIEWER_FOLLOWUP.md"),
-    ("TRACE\\_AUD.", "TA", ["trace_audited"], "Real BurstGPT demand", "RESULTS_TRACE_AUDITED.md"),
+    ("TRACE\\_AUD.", "TA", ["trace_audited"], "BurstGPT trace demand", "RESULTS_TRACE_AUDITED.md"),
     ("CACHE\\_SENS.", "CS", ["cache_measured", "cache_published", "cache_high"], "Three cache-hit curves",
      "RESULTS_CACHE_SENSITIVITY.md"),
     ("BUDGET\\_MAT.", "BM", ["budget_jointness", "budget_trace"], "Comparators on the budget",
