@@ -154,13 +154,13 @@ deposit's `repository/`, commit the shipped files once first: `git init -q &&
 git add -A && git -c user.name=deposit -c user.email=deposit@invalid commit -qm
 deposit`.
 
-On Linux, from a clone and from the deposit, 27 of them come out identical, 7
+On Linux, from a clone and from the deposit, 28 of them come out identical, 7
 agree except in the last digits of some numbers (within 1e-6; the script prints
 `numeric` and passes them), and 5 are skipped, because they need downloaded data
 sets or third-party code. On the Windows laptop that wrote the reports, a
-clean clone gives 34 identical steps and the same 5 skipped (2026-12-24, 16
-minutes). `--strict` asks for identical numbers too, and `--list` prints the
-steps.
+clean clone gives 35 identical steps and the same 5 skipped (2026-12-25, 30
+minutes, with the Linux run beside it). `--strict` asks for identical numbers
+too, and `--list` prints the steps.
 
 `research/PROGRAMME2.md` maps every work package to its files, its commands and
 its reports. `codecheck.yml` lists the files the reproduction rebuilds.

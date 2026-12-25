@@ -96,13 +96,13 @@
 % The department asks for 350 to 500 words without symbols or mathematics.
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-Multi-tenant platforms increasingly serve \emph{hybrid} workloads --- classic
-CRUD traffic and AI inference from the same tenants --- through three layers that are controlled separately:
-replica autoscaling, semantic response caching and model-tier routing. This
-thesis asks whether those per-layer local optima compose, builds a
-controller that plans \emph{replicas, semantic-cache budget and model tier
-together}, and measures it under pre-registered protocols, correcting its
-own comparisons when they proved unfair.
+Multi-tenant platforms increasingly serve \emph{hybrid} workloads --- CRUD
+and AI inference from the same tenants --- through three separately
+controlled layers: replica autoscaling, semantic caching and model-tier
+routing. This thesis asks whether per-layer optima compose, builds a
+controller that plans \emph{replicas, cache budget and model tier together},
+and tests it under pre-registered protocols, correcting its own comparisons
+when they proved unfair.
 
 \polyforge{} is a Kubernetes-native control plane with a workload
 classifier, a receding-horizon joint planner (\jcac{}) and an operator that
