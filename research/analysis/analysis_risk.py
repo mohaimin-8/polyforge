@@ -115,6 +115,17 @@ def md_table(frame: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+def _against_reactive(summary: pd.DataFrame) -> str:
+    """How far the risk arms sit from the reactive scalers, both ways. The caption used to say
+    "substantially cheaper at comparable violation" (audit 2026-12-25)."""
+    usd, viol = summary.total_cost_usd, summary.mean_violation
+    saved = [1.0 - usd[f] / usd[r] for f in FRONTIER for r in REACTIVE]
+    first, last = viol[FRONTIER[0]], viol[FRONTIER[-1]]
+    return (f"Every PolyForge arm is {min(saved) * 100:.0f}–{max(saved) * 100:.0f}% cheaper than the tuned "
+            f"reactive scalers (squares) as published, but its violation climbs with the quantile from {first:.3f} "
+            f"to {last:.3f}, which is {last / viol['hpa'] - 1.0:.0%} above HPA's {viol['hpa']:.3f}.")
+
+
 def frontier_figure(summary: pd.DataFrame) -> None:
     fig, ax = F.plt.subplots(figsize=(4.4, 3.0))
     xs = [summary.loc[s, "total_cost_usd"] for s in FRONTIER]
@@ -160,9 +171,7 @@ def frontier_figure(summary: pd.DataFrame) -> None:
             "projected tier spend, tripping the per-tenant budget guardrail into "
             "its shed fallback (tier=\"none\", a designed AI outage), which is "
             "both cheap and a total SLO miss. Published as measured; RQ-H1/H2 "
-            "FAIL. The tuned reactive scalers (squares) remain far to the right: "
-            "every PolyForge arm is substantially cheaper at comparable "
-            "violation. Down-and-left is better.")
+            f"FAIL. {_against_reactive(summary)} Down-and-left is better.")
     else:
         caption = (
             "Risk-aware MPC traces a cost/violation frontier (blue, mean ± 95% "

@@ -14,6 +14,15 @@ The guides quote how much the reproduction scripts rebuild. On 2026-12-24
 docs/REPRODUCE.md still said 73 records and 21 figures, when the gate had 92
 and 23, so those totals are held to the scripts' own lists here.
 
+The papers, the thesis and the guides also state how many protocols there are and
+how many tests the ledger counts. On 2026-12-25 one thesis chapter still counted 65
+protocols when there were 66, so those totals are held to the files here too.
+
+A sentence can also be wrong without a wrong digit. The same audit found readings that the
+records contradict, one of them with the wrong sign (self-calibration "earned" a d_z of
++0.46 on violation, which is a loss). RETIRED lists those readings for the texts that state
+results.
+
 Run: python -m pytest scripts/test_roadmap_claims.py -q
 """
 
@@ -29,6 +38,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ROADMAP = REPO_ROOT / "docs" / "FINAL_ROADMAP.md"
 ANALYSIS = REPO_ROOT / "research" / "analysis"
+MIRRORED_PROTOCOLS = 48  # the first ones, frozen on the Open Science Framework
 
 # (what it is, the exact string, the record that must contain it)
 CLAIMS = [
@@ -96,3 +106,79 @@ def test_the_reproduction_guide_names_every_record_the_gate_leaves_out():
     guide = (REPO_ROOT / "docs" / "REPRODUCE.md").read_text(encoding="utf-8")
     missing = [name for name in _script("reproduce").UNGATED if f"`{name}`" not in guide]
     assert not missing, missing
+
+
+@pytest.mark.parametrize("text", [
+    "README.md", "docs/DEFENSE_QA.md", "docs/RELATED_WORK.md", "research/paper-ieee/main.tex",
+    "research/paper-jss/sec-method.tex", "thesis/report/chapters/07-discussion.tex", "thesis/slides/slides.tex"])
+def test_a_text_counts_the_protocols_that_exist(text):
+    protocols = len(list(ANALYSIS.glob("PREREG_*.md")))
+    quoted = _quoted(text, r"protocols\b")
+    assert protocols in quoted, text
+    assert quoted <= {protocols, MIRRORED_PROTOCOLS}, text
+
+
+def test_the_chapter_the_answers_and_the_checklist_count_the_later_protocols():
+    protocols = len(list(ANALYSIS.glob("PREREG_*.md")))
+    chapter = "thesis/report/chapters/05-methodology.tex"
+    assert _quoted(chapter, r"\\evfile\{PREREG") == {protocols}
+    assert _quoted(chapter, r"written later") == {protocols - MIRRORED_PROTOCOLS}
+    assert _quoted("docs/DEFENSE_QA.md", r"later ones are in git only") == {protocols - MIRRORED_PROTOCOLS}
+    assert _quoted("docs/RELEASE_CHECKLIST.md", r"pre-registrations\b") == {protocols}
+
+
+@pytest.mark.parametrize("text,words", [
+    ("thesis/report/chapters/07-discussion.tex", r"it can judge"),
+    ("docs/DEMO.md", r"campaigns with run data"),
+    ("docs/RELEASE_CHECKLIST.md", r"campaigns with run data")])
+def test_a_text_counts_the_campaigns_the_timing_gate_judges(text, words):
+    ledger = (REPO_ROOT / "docs" / "REGISTRATION_LEDGER.md").read_text(encoding="utf-8")
+    [judged] = re.findall(r"judged \(run timestamps available\): (\d+)\.", ledger)
+    assert _quoted(text, words) == {int(judged)}, text
+
+
+def _ledger_total(row: str) -> int:
+    ledger = (ANALYSIS / "HYPOTHESIS_LEDGER.md").read_text(encoding="utf-8")
+    [total] = re.findall(rf"^\| {re.escape(row)}[^|]*\| (\d+) \|$", ledger, flags=re.MULTILINE)
+    return int(total)
+
+
+@pytest.mark.parametrize("text", [
+    "README.md", "docs/DEFENSE_QA.md", "docs/DEMO.md", "research/paper-ieee/main.tex",
+    "research/paper-jss/sec-method.tex", "thesis/report/chapters/05-methodology.tex",
+    "thesis/report/chapters/appendix-traceability.tex"])
+def test_a_text_quotes_the_ledgers_totals(text):
+    content = (REPO_ROOT / text).read_text(encoding="utf-8")
+    for row in ("scored tests with a p-value", "registered PASS among them", "PASS surviving programme-wide Holm"):
+        assert re.search(rf"\b{_ledger_total(row)}\b", content), f"{text}: {row}"
+
+
+#: Readings the records contradict (audit of 2026-12-25), as patterns over text with single spaces.
+RETIRED = (
+    r"earns? (its|their) (term|keep)",
+    r"winner tracks",
+    r"declines? to spend memory",
+    r"worst choice on real",
+    r"safe to ship on by default",
+    r"demand-shaped",
+    r"dominat\w+ (the frontier|padding)",
+    r"dominant defen[cs]e",
+    r"reproduces? the v1 ranking",
+)
+#: Texts that state results in the present tense. Ledgers may quote a retired reading beside its correction.
+STATING_TEXTS = (
+    *sorted(REPO_ROOT.glob("thesis/report/chapters/*.tex")),
+    REPO_ROOT / "thesis/slides/slides.tex",
+    *(path for paper in ("paper-ieee", "paper-jss", "paper-p2")
+      for path in sorted((REPO_ROOT / "research" / paper).glob("*.tex"))),
+    REPO_ROOT / "README.md",
+    REPO_ROOT / "docs/RELATED_WORK.md",
+    REPO_ROOT / "eval/results/figures/FIGURES.md",
+)
+
+
+@pytest.mark.parametrize("text", STATING_TEXTS, ids=lambda path: path.relative_to(REPO_ROOT).as_posix())
+def test_a_text_does_not_state_a_retired_reading(text):
+    flat = " ".join(text.read_text(encoding="utf-8").split())
+    found = [match.group(0) for pattern in RETIRED for match in re.finditer(pattern, flat, re.IGNORECASE)]
+    assert not found, f"{text.name} states a reading its record contradicts: {found}"

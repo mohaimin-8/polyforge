@@ -38,7 +38,7 @@ version of itself~\cite{routebalance}, although that version differs in more
 than the split (Section~\ref{sec:related}). A clean separation keeps the
 objective, the forecaster, the actuation limits, the budgets and the cost
 model as they are and changes only how the knobs are searched, together or
-one by one. The question matters to anyone who builds or operates such a
+separately. The question matters to anyone who builds or operates such a
 gateway, because a joint controller is costlier to build, to verify and to
 debug than three loops that each have a mature implementation.
 
@@ -57,7 +57,7 @@ comparators are built and constrained, and we report how it moved as we
 corrected them.
 
 The joint controller's advantage did not survive. On RQ2, searching the knobs
-together scored 1.6\% better on the objective than searching them one by one.
+together scored 1.6\% better on the objective than searching them separately.
 The difference has a direction, but it lies inside the registered
 equivalence margin, and in ten other registered settings the difference
 stayed between a 1.4\% loss and a 1.4\% gain. A registered experiment on the
@@ -101,7 +101,8 @@ work, as if a model had answered it. We re-ran every arm that refuses, with a
 twentieth of that work and nothing else changed (exploratory). The best variant
 then passes eight of the nineteen tests, still none of them against the capped
 stack that always uses the cheapest model. For the twelfth campaign's controller joint
-search was then worth several times as much as before. The cause is a trap between two loops. When a tenant's replicas
+search was then worth 5.0--18.9\% on synthetic demand instead of 2.0--4.5\%, and no more
+than before on the BurstGPT windows. The cause is a trap between two loops. When a tenant's replicas
 are too few for its load, the tier loop refuses its requests, while the replica loop
 adds replicas because it still sees them served; one interval later each wants
 the opposite, and the tenant stays refused. We registered this finding and tested it

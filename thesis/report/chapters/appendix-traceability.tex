@@ -49,8 +49,9 @@ Weight-free dominance: \jcac{} non-dominated in 48/60 cells &
 \evfile{RESULTS\_DOMINANCE.md} &
 \evfile{analysis\_dominance.py} (descriptive) \\
 \addlinespace
-Holt $-16.3\%$ violation in-loop; realism ablation; self-calibration
-$\dz{=}{+}0.46$; side channel AUC 0.88 $\to$ 0.50 &
+Holt $-16.3\%$ and persistence $-18.6\%$ violation in-loop; realism ablation, in
+which self-calibration raises violation ($\dz{=}{+}0.46$); side channel AUC 0.88
+$\to$ 0.50 &
 \evfile{ADVANCED.md}, figs.\ 13--17 &
 \evfile{advanced.py} \\
 \addlinespace
@@ -199,8 +200,8 @@ non-transfer &
 \evfile{forecast\_trace\_real.py}; ETL
 \evfile{research/\allowbreak traces/\allowbreak fetch\_burstgpt.py} \\
 \addlinespace
-Azure LLM 2024: mechanism boundary reproduces; pooling destroys
-forecastability &
+Azure LLM 2024: seasonal beats trend only on the stream with a daily cycle; on
+the pooled series it is the worst method &
 \evfile{FORECAST\_AZURE.md} &
 protocol commit 7063081 $+$ declared amendment 3037dfa;
 \evfile{forecast\_azure.py} \\

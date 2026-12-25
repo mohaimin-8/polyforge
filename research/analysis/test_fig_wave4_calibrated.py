@@ -65,8 +65,9 @@ def test_fig20_draws_every_arm_and_cell_and_writes_the_sheet(tmp_path, monkeypat
     for arm in aw.ARMS:
         if arm != aw.TREATMENT:
             assert f"| {arm} |" in sheet.split("## Panel B")[1]
-    # the calibrated arm is the cheapest in the synthetic data: all four won
-    assert "Won against PolyForge (published), replica-only, cache-only, tier-only." in sheet
+    # the calibrated arm is the cheapest in the synthetic data: all three valid arms are beaten, and
+    # the arm the erratum voided is named as void, not as a win
+    assert "Won against PolyForge (published), cache-only, tier-only. The replica-only row is void" in sheet
 
 
 def test_fig20_survives_a_void_comparison(tmp_path, monkeypatch):

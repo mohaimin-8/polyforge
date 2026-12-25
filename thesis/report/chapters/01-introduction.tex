@@ -21,8 +21,8 @@ serving costs and how it feels:
         priced model classes answers each request~\citep{infaas2019}.
 \end{enumerate}
 
-Each layer has a mature literature and, in every surveyed system, an
-independent controller: an autoscaler that has never heard of the cache, a
+Each layer has a mature literature and, in the stacks that are deployed today, a
+controller of its own: an autoscaler that has never heard of the cache, a
 cache that does not know what a replica costs, a router that optimizes one
 request at a time. Each controller can be locally optimal. This thesis starts
 from the observation that the three layers share one budget, one latency
@@ -164,8 +164,8 @@ statement end to end (Chapter~\ref{ch:design}):
         cache is prior art~\citep{earlybird2025}, and so is partitioning a
         cache by user to close such a channel~\citep{pang2024partition};
         measured here at AUC 0.88, it is closed by per-tenant partitioning
-        for 24\% of the cache's latency benefit, which
-        dominates padding and TTL jitter; the wire execution ran over
+        for 24\% of the cache's latency benefit, while every cheaper defence
+        tried leaves an AUC of 0.84 or more; the wire execution ran over
         loopback on one host (Section~\ref{sec:eval-security}).
   \item \textbf{Construction-level theory.} Block-coordinate optimality of
         the planner's convergent solver, a correction of an earlier statement

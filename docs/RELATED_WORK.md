@@ -73,7 +73,7 @@ MeanCache reports a precision of 0.72 against GPTCache's 0.52 on labelled duplic
 queries, and vCache (ICLR 2026) keeps the error rate under a bound the user sets. In-matrix: +83% hit vs fixed sizing (0.106 vs
 0.058). Plus the side-channel result that shared semantic caches leak membership at
 AUC 0.88 and per-tenant partitioning restores chance for 24% of the cache's latency
-benefit, dominating padding/TTL-jitter defenses. The attack is prior art (Early Bird, arXiv 2409.20002), and
+benefit, while every cheaper defense tried leaves 0.84 or more. The attack is prior art (Early Bird, arXiv 2409.20002), and
 so is partitioning by user, proposed for the key-value cache by Pang et al. (ICFTIC 2024,
 doi 10.1109/ICFTIC64248.2024.10913329); the measured comparison of three defences on a
 semantic cache is the contribution.

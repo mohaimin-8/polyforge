@@ -244,7 +244,9 @@ burst climb exceeding the shared ±2-replicas-per-interval actuation clamp
 (`eval/tests/test_harness.py::TestV3OverloadCells`, PREREG_V3 §3). Three
 protections: (a) the prereg named the sole treatment and hypotheses before
 any run; (b) `ramp_gentle` is a same-envelope control where the alleged
-advantage should and does *not* appear; (c) the confirmatory H1′ still
+advantage should not appear, and it does not: a tie was predicted, and the
+controller is clearly worse there (violation 0.181 against HPA's 0.027,
+p = 1.7e-8), so say that too; (c) the confirmatory H1′ still
 FAILED — the cells did not manufacture a win; they isolated a mechanism
 (H2′ PASS: seasonal < trend on violation; its runs cost 4.3% more, p = 0.012,
 d_z = 0.16, under the registered limit of a large effect). A designed
@@ -386,7 +388,7 @@ descoped as non-LLM demand (RELATED_WORK.md gap table). The second LLM
 demand trace is now measured: the Azure LLM inference 2024 release
 (44.1M requests, two production workloads) through the identical frozen
 decomposition (`FORECAST_AZURE.md`). The mechanism boundary reproduced —
-seasonal forecasting wins only on the stream with a genuine daily cycle
+seasonal forecasting beats trend only on the stream with a genuine daily cycle
 (code, −15.6% RMSE at autocorr 0.57), loses on the weakly-periodic conv
 stream, and pooling streams destroys forecastability — which is direct
 external support for per-tenant forecasting and for scoping seasonal
@@ -566,20 +568,22 @@ mirrored to OSF after the runs.
 ## 18. "Your per-tenant forecasting claim rests on aggregate streams."
 
 Yes — BurstGPT and the Azure workloads are aggregate demand streams, not
-per-tenant SaaS series. "The winner tracks each stream's measured
-periodicity" supports per-tenant forecasting by extrapolation across one
+per-tenant SaaS series. The rule "seasonal beats trend where a stream is
+periodic" was carried from them to tenants by extrapolation across one
 aggregation level, and the thesis says so. That extrapolation is now
 measured one level down (`PREREG_PSEUDO_TENANT.md` pushed at d34a9ce,
 `PSEUDO_TENANT.md`): the same traces split by Model × Log Type into 19
 qualifying sub-streams, driven through the identical frozen forecast
 protocol. The boundary reproduces with **zero counterexamples** — no weakly
 periodic sub-stream (detrended autocorrelation < 0.5) shows a material
-seasonal win (PT-H1 PASS), every one of the six periodic sub-streams does
-(PT-H2), and **three different forecasters win across sub-streams**
-(persistence / Holt / seasonal), which is precisely what a per-tenant
-pluggable forecasting layer exists to exploit (PT-H3). The claim is no
-longer an extrapolation across one aggregation level; it is measured across
-two. True per-tenant SaaS series remain unavailable and that limit stands.
+seasonal win over trend (PT-H1 PASS), every one of the six periodic
+sub-streams does (PT-H2), and **three different forecasters win across
+sub-streams** (PT-H3), which is what a per-tenant pluggable forecasting layer
+is for. Do not say that the *best* method follows periodicity: persistence is
+best on 14 of the 19 and on five of the six periodic ones, Holt on four,
+seasonal on one, so the gain from choosing per tenant is small. The rule about
+seasonal is no longer an extrapolation across one aggregation level; it is
+measured across two. True per-tenant SaaS series remain unavailable and that limit stands.
 
 ## 19. "Where is the chaos testing? And was the security attack real?"
 

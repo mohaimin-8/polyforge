@@ -142,15 +142,15 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
   \centering
   \includegraphics[height=0.68\textheight]{fig09_adaptation_trace.pdf}
 
-  \small First minute of an agentic burst: replicas \emph{and} cache move
-  together; HPA has one knob.
+  \small One agentic run: PolyForge takes every replica within 40\,s and all of its
+  cache within 90\,s, then mostly moves the model tier; HPA has one knob.
 \end{frame}
 
 \begin{frame}{Real demand: BurstGPT replays}
   \begin{itemize}
     \item Real trace: 10.63M requests / 335 days, deterministic ETL.
-    \item First sample $n{=}16$: \alert{HT FAIL} (underpowered) --- point
-          estimates reproduce the v1 ranking. Published as measured.
+    \item First sample $n{=}16$: \alert{HT FAIL} (underpowered) --- every point
+          estimate has the controller ahead. Published as measured.
     \item Powered replay $n{=}96$ (new prereg): \textbf{HT2 PASS} ---
           $J$ beats HPA/KEDA/FIRM ($p \le 5.5{\times}10^{-5}$,
           $\dz$ $-0.43\ldots{-0.47}$); cost $-70\%$ \emph{against the
@@ -192,9 +192,10 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
   \includegraphics[height=0.5\textheight]{fig13_forecast_ablation.pdf}
 
   \small Synthetic stand-in predicted seasonal $-44.8\%$ RMSE ---
-  \alert{did not transfer} to real BurstGPT (Holt $-26.9\%$ wins).
-  Azure LLM 2024 reproduces the boundary: the winner tracks measured
-  periodicity $\Rightarrow$ per-tenant, pluggable forecasting.
+  \alert{did not transfer} to real BurstGPT (Holt $-26.9\%$ on one segment,
+  persistence $-16.6\%$ on the other).
+  On Azure LLM 2024 seasonal beats trend only where there is a daily cycle;
+  persistence, the simplest rule, is best on 14 of 19 real sub-streams.
 \end{frame}
 
 \begin{frame}{Semantic cache on real LMSYS-Chat-1M}
@@ -230,7 +231,8 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
         \item Shared cache leaks membership: AUC \textbf{0.88} from timing
               alone.
         \item Per-tenant partitioning $\to$ chance (0.50) for 24\% of the
-              cache's latency benefit --- dominates padding \& TTL jitter.
+              cache's latency benefit; every cheaper defence leaves
+              $\ge 0.84$.
               \alert{Confirmed} on the real gateway over loopback (AUC 0.502).
       \end{itemize}
     \end{column}
@@ -249,7 +251,8 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
           non-separable.)
     \item \textbf{Prop.\ 2}: self-calibration scale is confined to
           $[0.5,1]$, only ever conservative, and returns to full trust in
-          $\le 25$ agreeing steps --- safety independent of tuning.
+          $\le 25$ agreeing steps. \alert{Bounded, not useful}: under
+          reconfiguration realism it raised violation.
     \item Measured scale: planner growth exponent \textbf{1.45}; 3\,s
           timeout crossed at 128 tenants; past it, designed fallback.
   \end{itemize}
@@ -298,7 +301,7 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
     \item Real-data cache results \emph{with a quality denominator}.
     \item Fairness above two baselines as published, not above corrected
           stacks; own term nulled.
-    \item Dominant defense frontier for a (prior-art) cache side channel,
+    \item A measured defence frontier for a (prior-art) cache side channel,
           confirmed over loopback.
     \item Two construction-level solver results (one corrected); a single-tenant cost
           separation from the plant constants; its multi-tenant extension

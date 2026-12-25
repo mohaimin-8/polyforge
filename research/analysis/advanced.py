@@ -19,6 +19,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+import figure_captions as captions  # noqa: E402  (computed from the data drawn)
 import figures as F  # noqa: E402  (palette, rc, save())
 import stats  # noqa: E402
 
@@ -80,7 +81,7 @@ def forecast_caption(df: pd.DataFrame) -> str:
     """fig13's caption, computed (audit 2026-09-26: it read "~16% on SLO
     violation at equal cost" although cost was never tested)."""
     parts = []
-    for system in ("jcac_holt", "jcac_seasonal"):
+    for system in ("jcac_persistence", "jcac_holt", "jcac_seasonal"):
         viol, cost, (_, lo, hi) = _vs_trend(df, system)
         tested = ("the paired 95% CI includes zero" if lo <= 0.0 <= hi
                   else "the paired 95% CI excludes zero")
@@ -88,7 +89,8 @@ def forecast_caption(df: pd.DataFrame) -> str:
                      f"mean cost by {cost:+.1%} ({tested}: [{lo:+.4f}, {hi:+.4f}] USD per run)")
     return ("The forecast ablation, the same controller with four forecasters, paired by matrix "
             "cell against the W30 linear-trend base the headline evaluation used: "
-            + "; ".join(parts) + ".")
+            + "; ".join(parts) + ". Persistence does not extrapolate at all, so looking ahead is not what brings "
+            "the gain.")
 
 
 def fig_realism():
@@ -112,16 +114,12 @@ def fig_realism():
     ax.set_xlabel("cost per run (USD, log)")
     ax.set_ylabel("mean SLO violation")
     F._style(ax)
-    F.save(fig, "fig14_realism_pareto",
-           "Under reconfiguration realism (replica startup lag + cache warm-up, "
-           "billed immediately): reactive scalers pay for capacity that misses the "
-           "burst it was bought for, so their violations rise; PolyForge's hysteresis "
-           "and the self-calibrating variant hold the frontier.")
+    F.save(fig, "fig14_realism_pareto", captions.realism(df, stats.load_runs(stats.FULL_DB)))
     return df
 
 
 def fig_realism_adaptive_gain(df_realism):
-    """Paired: does self-calibration help specifically under realism?"""
+    """Paired: what does self-calibration change under realism? d_z > 0 is more violation."""
     paired = stats.paired_summary(
         df_realism, ["jcac_adaptive"], "jcac", "mean_violation"
     )
@@ -139,10 +137,7 @@ def fig_realism_adaptive_gain(df_realism):
     ax.set_ylabel("mean SLO violation")
     ax.legend()
     F._style(ax)
-    F.save(fig, "fig15_adaptive_under_realism",
-           "Self-calibration under realism: learning effective capacity from "
-           "realized-vs-projected feedback lowers violations most on the bursty "
-           "classes, where startup lag hurts a model that trusts nominal capacity.")
+    F.save(fig, "fig15_adaptive_under_realism", captions.self_calibration(df_realism))
     dz = paired.loc["jcac_adaptive", "cohens_dz"]
     p = paired.loc["jcac_adaptive", "p"]
     return dz, p
@@ -196,11 +191,16 @@ def fig_side_channel():
     return data["summary"]
 
 
+def _cheaper_floor(rows: pd.DataFrame, part: pd.Series) -> float:
+    """The lowest worst-case AUC any defence cheaper than `part` reaches."""
+    return float(rows[rows.latency_benefit_cost < part.latency_benefit_cost].auc_worst.min())
+
+
 def fig_defense_frontier():
-    """v2 Phase 5: leakage vs cost for every known mitigation, on the same
-    attack. Lower-left dominates (low leakage, low cost). Per-tenant
-    partitioning sits alone in the corner: chance-level AUC at a lower
-    latency cost than either mitigation reaches at any comparable leakage."""
+    """v2 Phase 5: leakage vs cost for the two standard mitigations and for
+    partitioning, on the same attack. Lower-left is better (low leakage, low
+    cost). Partitioning leaks least; a cheaper defence exists, but leaks
+    nearly as much as none."""
     data = json.loads(SECURITY_JSON.read_text(encoding="utf-8"))
     rows = pd.DataFrame(data["defense_frontier"])
     fig, ax = plt.subplots(figsize=(4.4, 3.2))
@@ -219,7 +219,7 @@ def fig_defense_frontier():
     ax.plot(none.latency_benefit_cost, none.auc_worst, "P", color="#8a8a86", ms=9,
             markeredgecolor="white", markeredgewidth=0.8, label="no defense", zorder=5)
     ax.annotate("no defense", (none.latency_benefit_cost, none.auc_worst),
-                textcoords="offset points", xytext=(8, 2), fontsize=7.5, color=F.INK2)
+                textcoords="offset points", xytext=(4, 7), fontsize=7.5, color=F.INK2)
 
     part = rows[rows.defense == "partition_polyforge"].iloc[0]
     ax.plot(part.latency_benefit_cost, part.auc_worst, "D", color="#2a78d6", ms=9,
@@ -230,24 +230,23 @@ def fig_defense_frontier():
                 color="#2a78d6", fontweight="bold")
 
     ax.axhline(0.5, color=F.MUTED, lw=1, ls="--")
-    ax.annotate("attacker at chance", (0.62, 0.515), fontsize=7.5, color=F.MUTED)
+    ax.annotate("attacker at chance", (0.47, 0.508), fontsize=7.5, color=F.MUTED)
     ax.set_xlabel("share of cache latency benefit given up")
     ax.set_ylabel("worst-case membership-inference AUC")
     ax.set_ylim(0.45, 0.92)
     ax.set_xlim(-0.03, 0.95)
     ax.legend(loc="upper right", fontsize=7.2)
     F._style(ax)
-    fig.suptitle("Defense frontier: partitioning dominates the known mitigations",
+    fig.suptitle("Defense frontier: partitioning leaks least, cheaper defenses barely help",
                  fontsize=9.5, y=0.99)
     F.save(fig, "fig17_defense_frontier",
            "Leakage (worst-case membership-inference AUC) versus the share of the "
            "cache's latency benefit each defense gives up, same attack for all. "
            "Response-time padding and TTL jitter trace cost/leakage curves that only "
            "approach chance at extreme cost (the longest pad tried, 800 ms, still "
-           "leaves AUC 0.73; TTL needs to discard ~90% of hits); per-tenant "
-           "partitioning reaches chance-level AUC at a fraction of that cost while "
-           "retaining most hits — it dominates the frontier rather than merely "
-           "joining it.")
+           "leaves AUC 0.73; TTL needs to discard ~90% of hits). Per-tenant "
+           f"partitioning is at chance for {part.latency_benefit_cost:.0%} of the benefit, and every "
+           f"defense tried that costs less leaves an AUC of {_cheaper_floor(rows, part):.2f} or more.")
     return rows
 
 
@@ -279,9 +278,14 @@ def main() -> None:
       "as well. Online-seasonal detection helps only where a genuine period exists "
       "(neutral here). **Holt is the recommended default going forward.** We report "
       "this rather than silently swapping it in, because the committed 1,800-run "
-      "headline used trend — so this gain *stacks on top of* the reported results "
-      "rather than being folded into them. Lookahead still matters (all methods beat a "
-      "reactive scaler); the lesson is that the lookahead must be noise-robust.")
+      "headline used trend.")
+    w("")
+    w("**Correction (2026-12-25).** This paragraph used to end with two more claims: that the "
+      "gain \"stacks on top of\" the reported results, and that \"lookahead still matters (all "
+      "methods beat a reactive scaler)\". Neither follows. The v2 matrix ran Holt together with "
+      "self-calibration and violated slightly more than the published controller (+0.003, "
+      "`RESULTS_V2.md`). No reactive scaler ran in this ablation. And persistence plans on the "
+      "last observed demand and does as well as Holt, so looking ahead is not what brings the gain.")
     w("")
 
     df_re = fig_realism()
@@ -291,20 +295,27 @@ def main() -> None:
     w("## Reconfiguration realism (fig. 14-15)")
     w("")
     w("Replica scale-ups take one interval to serve and grown caches start half-warm, "
-      "billed at the nominal configuration immediately. No controller is told. This is "
-      "where hysteresis and self-calibration earn their keep.")
+      "billed at the nominal configuration immediately. No controller is told.")
     w("")
     w(f"- Self-calibration vs the base controller under realism: d_z = {dz_ad:+.2f}, "
-      f"p = {p_ad:.2g} on SLO violation (paired) — {'a real, ' if p_ad < 0.05 else 'a '}"
-      "measurable gain from learning effective capacity online.")
+      f"p = {p_ad:.2g} on SLO violation (paired by cell). {captions.self_calibration(df_re)}")
     w("- The reactive baselines' violations rise more than PolyForge's under realism, "
       "because their new capacity keeps arriving one step after the burst it was "
       "bought for (fig. 14).")
     w("")
+    w("**Correction (2026-12-25).** Until this date the section called the first line \"a real, "
+      "measurable gain from learning effective capacity online\" and said that hysteresis and "
+      "self-calibration \"earn their keep\" here. The numbers were right and the reading was not: "
+      "a positive d_z on violation is a loss, and no run isolates hysteresis. The likely route, "
+      "read from the one replication whose time series were kept (`realism.duckdb`, Zenodo): a "
+      "humbler capacity estimate projects more load and so more spend, and the tenant's budget "
+      "filter then falls back to no AI service more often, on 24% of agentic tenant-steps against "
+      "10%. The risk knob failed the same way (`RESULTS_RISK.md`).")
+    w("")
 
     sec = fig_side_channel()
     atk, cost = sec["attack"], sec["isolation_cost"]
-    w("## Cache timing side channel — security contribution (fig. 16)")
+    w("## Cache timing side channel — security measurement (fig. 16)")
     w("")
     w(sec["headline"])
     w("")
@@ -329,10 +340,11 @@ def main() -> None:
       f"level; capped there and re-split, it recovers {capped['penalty_recovered']:.0%}, so the "
       "figure is not flattered by the infeasible allocation (audit 2026-09-26).")
     w("")
-    w("This is a novel framing: prior semantic-cache work optimizes hit rate; treating "
-      "the shared cache as a **cross-tenant covert channel** and quantifying the "
-      "isolation/efficiency trade-off is, to our knowledge, new — and PolyForge's W28 "
-      "per-tenant design already implements the defense.")
+    w("**Correction (2026-12-25; in the master ledger since 2026-10-14).** This section called the "
+      "framing new. It is not. Early Bird (arXiv 2409.20002) measured the timing channel of a "
+      "shared semantic cache, and Pang et al. (ICFTIC 2024, doi 10.1109/ICFTIC64248.2024.10913329) "
+      "proposed partitioning by user for the key-value cache. What is measured here is the price of "
+      "three defenses against one attack; PolyForge's W28 per-tenant design is one of them.")
     w("")
 
     fr = fig_defense_frontier()
@@ -356,15 +368,16 @@ def main() -> None:
       f"{part['latency_benefit_cost']:.0%} | {part['hits_retained']:.0%} |")
     w("")
     ttl_cost = f"{ttl_chance.iloc[0]['latency_benefit_cost']:.0%}" if len(ttl_chance) else ">90%"
-    w(f"**The claim upgrades from 'we have a defense' to 'partitioning dominates the "
-      f"known frontier.'** Response-time padding never drives leakage below AUC "
-      f"{pad_best['auc_worst']:.2f} (it equalizes hit/miss latency only by padding "
+    w("**Partitioning leaks least of the defenses tried.** Response-time padding never drives leakage below "
+      f"AUC {pad_best['auc_worst']:.2f} (it equalizes hit/miss latency only by padding "
       f"*everything* to the miss time, discarding the benefit entirely); TTL jitter "
       f"only reaches chance by discarding ~{ttl_cost} of hits (both latency and "
       f"inference dollars). Per-tenant partitioning reaches chance-level AUC "
       f"({part['auc_worst']:.2f}) at {part['latency_benefit_cost']:.0%} latency cost "
-      f"while retaining {part['hits_retained']:.0%} of hits — strictly lower-left of "
-      "either mitigation curve. No point on either curve dominates it.")
+      f"while retaining {part['hits_retained']:.0%} of hits. Every defense tried that costs "
+      f"less leaves an AUC of {_cheaper_floor(fr, part):.2f} or more, against "
+      f"{fr[fr.defense == 'none'].auc_worst.iloc[0]:.2f} with none. (Until 2026-12-25 this read "
+      "\"dominates the known frontier\"; the cheap ends of both curves do cost less.)")
 
     out = stats.record_path("ADVANCED.md")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")

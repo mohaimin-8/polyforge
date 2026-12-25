@@ -143,8 +143,10 @@ Demand enters through a pluggable forecaster. The code default is a linear
 trend; damped Holt smoothing~\citep{holt2004} is the documented recommended
 default after the in-loop ablation (Section~\ref{sec:eval-forecast}), and an
 online-seasonal variant exists for demand with a detected period. The
-evaluation shows the right reading is \emph{per-stream}: no fixed method
-dominates across three real traces; the winner tracks measured periodicity.
+evaluation shows the right reading is \emph{per-stream}: no fixed method is always
+best. A seasonal forecast beats the trend default only on streams with a daily
+cycle, and persistence, the simplest rule, is best on most sub-streams of the real
+traces.
 
 The solver is not a MIP: it sweeps the tenants in turn, each block update
 exactly minimizing $J$ over the $\le 60$ candidates of one tenant with the
@@ -213,12 +215,13 @@ realization, $g_i \uparrow 1$ in at most $\lceil 0.5/0.02\rceil = 25$ steps
 and stays there.
 \end{proposition}
 
-\emph{Reading.} The mechanism is safe to ship on by default: it can only
-make the planner more conservative, it is confined to a bounded corrective
-band by explicit $\max/\min$ projections (safety does not depend on tuning),
-and it provably relaxes back to trusting the nominal model rather than
-ratcheting pessimism forever. Its empirical value is measured under
-reconfiguration realism ($\dz{=}{+}0.46$, Section~\ref{sec:eval-advanced}).
+\emph{Reading.} The mechanism is bounded; that does not make it useful. It can
+only lower the planner's estimate of capacity, it is confined to a corrective band
+by explicit $\max/\min$ projections (the bound does not depend on tuning), and it
+provably relaxes back to trusting the nominal model rather than ratcheting
+pessimism forever. What it does to the service is an empirical question. Under
+reconfiguration realism, the setting it was built for, it raised violation
+($\dz{=}{+}0.46$, Section~\ref{sec:eval-advanced}).
 
 \section{Fairness and security in the design}
 

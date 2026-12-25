@@ -364,8 +364,8 @@ dominated the joint controller on cost, violation and fairness at once.
 \subsection{Budgets and actuation lag}
 \label{sec:budget}
 
-Only \jcac{} filters its candidates by the tenant's budget, which can only
-hurt it on $J$ (which ignores budgets), so BM re-ran the comparators under
+No comparator filters its choices by the tenant's budget, and the filter can only
+hurt \jcac{} on $J$ (which ignores budgets), so BM re-ran the comparators under
 the same filter. On the main matrix \jcac{} then led capped HPA by $0.0316$
 $[0.0154,0.0495]$ (BM-H1) and capped KEDA by $0.0416$ $[0.0242,0.0598]$
 (BM-H2), and on the BurstGPT windows it led both by about 0.17; the
