@@ -1,0 +1,70 @@
+% Source: research/theory/INDEX_THEORY.md (Theorems 1-2, T3, T5, T4's counterexample, T6's second one).
+\section{Proofs and counterexamples}\label{p2:app:proofs}
+
+The notation is that of Section~\ref{p2:sec:index}. Wherever $R$ is defined,
+\begin{equation}\label{p2:eq:split}
+\phiobj(x) = \phiobj(x^0) + \sum_k f_k(x_k) + R(x) .
+\end{equation}
+
+\emph{Theorem 1.} The first inequality holds because $\xJ$ minimises
+$\phiobj$ over $B$ and $\xD \in B$. For the second, $R(\xJ)$ is defined, so
+every axis point $(x^0_{-k}, \xJ_k)$ is feasible and $\xJ_k$ is among the
+values from which the per-knob search chose $\xD_k$. Hence $f_k(\xD_k) \le
+f_k(\xJ_k)$ for every $k$ and, by (\ref{p2:eq:split}) at both points,
+\begin{equation*}
+\phiobj(\xD) - \phiobj(\xJ) = \sum_k \bigl[f_k(\xD_k) - f_k(\xJ_k)\bigr]
+  + R(\xD) - R(\xJ) \le R(\xD) - R(\xJ) .
+\end{equation*}
+Both remainders are values of $R$ on $B$, so their difference is at most
+$\idx$. \hfill$\square$
+
+\emph{Theorem 2.} Anchored at $\xC$, every main effect $f^{\mathrm{C}}_k(v) =
+\phiobj(\xC_{-k}, v) - \phiobj(\xC)$ is at least 0 where it is feasible,
+because no change of a single knob lowers $\phiobj$. By (\ref{p2:eq:split})
+with this anchor, $\phiobj(\xJ) = \phiobj(\xC) + \sum_k f^{\mathrm{C}}_k(\xJ_k) +
+R^{\mathrm{C}}(\xJ) \ge \phiobj(\xC) + R^{\mathrm{C}}(\xJ)$, which rearranges
+to the second inequality; the first holds because $\xJ$ is a minimiser.
+Since $R^{\mathrm{C}}(\xC) = 0$, the maximum of $R^{\mathrm{C}}$ is at least
+0, which gives the third. \hfill$\square$
+
+\emph{Proposition 3.} Take two knobs with values $\{0, 1\}$, $x^0 = (0, 0)$,
+$\phiobj(0,0) = 0$, $\phiobj(1,0) = \phiobj(0,1) = -\eta$ and $\phiobj(1,1) =
+\rho - 2\eta$. Each knob alone prefers 1, so $\xD = (1,1)$. Because $\rho >
+\eta$, the minimum of $\phiobj$ is $-\eta$, and the loss is $\rho - \eta$.
+The remainder is $\rho$ at $(1,1)$ and 0 elsewhere, so $\idx = \rho$. With
+$\eta = 0$ and ties broken towards 1 the loss is $\rho$ itself. Theorem~2 is
+attained too: with $\phiobj(0,0) = \phiobj(1,0) = \phiobj(0,1) = 0$ and
+$\phiobj(1,1) = -\rho$, the point $(0,0)$ is a coordinate-wise minimum whose
+loss and index are both $\rho$. \hfill$\square$
+
+\emph{Proposition 4.} Let $q$ be the $j$-th largest of the $n$ values of $R$,
+$j = \lceil 0.05\,n \rceil$. At least $0.05\,n$ points have $R \ge q$, so one
+uniform draw misses them all with probability at most 0.95, and $m$ draws
+with probability at most $0.95^m$. The same holds for the $j$-th smallest
+value. Unless one of these two events happens, the range of the sample is at
+least the quantile index, and the union bound gives $1 - 2(0.95)^m$. Every
+draw is a value of $R$, so the range never exceeds $\idx$. \hfill$\square$
+
+\emph{The hypothesis on $R(\xJ)$ is needed.} Take two knobs with values
+$\{0, 1\}$, anchor $(0,0)$, $\phiobj(0,0) = 0$, $\phiobj(1,0) = -1$,
+$\phiobj(0,1)$ infeasible and $\phiobj(1,1) = -5$. Then $\xD = (1,0)$, $\xJ =
+(1,1)$ and the loss is 4, while $R$ is defined at $(0,0)$ and $(1,0)$ only
+and $\idx = 0$.
+
+\emph{Misaligned controllers at index zero.} On $\{0,1\}^2$ let $\phiobj(x) =
+-(x_1 + x_2)$, which is additive, so $\idx = 0$ at every anchor. Two
+controllers that each save their own resource, minimising $x_1$ and $x_2$,
+settle at $(0,0)$ and lose 2.
+
+\emph{The natural run-level bound is false.} Let both knobs take the values
+$0, \dots, T+2$ and move by at most one per step, with $T \ge 2$. At step $t =
+0, \dots, T-1$ the minimiser is $m_t = (T-t, T-t)$; write $z = x - m_t$. Let
+$\phiobj_0 = |z_1| + |z_2| + 1.01\,|z_1 - z_2|$ and $\phiobj_t = |z_1| + |z_2|$
+afterwards. Both runs start at $m_0 + (1,1)$, where $\phiobj_0 = 2$. A move of
+either knob alone raises $\phiobj_0$, by 0.01 at least, so the per-knob run
+stays, while the joint run reaches $m_0$ and pays 0. The index of step 0 is
+2.02, attained at $z = (0,0)$. From then on the objective is additive, every
+index is 0, and the minimiser moves one diagonal step per step, away from the
+per-knob run. That run follows at the same speed and pays 2 at every step,
+whereas the joint run pays 0. Hence $E_T = 2T$ while $\sum_t I_t = 2.02$, and
+no constant times $\sum_t I_t$ bounds $E_T$.

@@ -43,18 +43,28 @@ loses on that decision. The index costs nothing to compute in a planner that
 scores the whole box, and a sampled estimate costs a stated number of
 evaluations in one that does not.
 
-The idea works where it was designed to: the bound held on every one of
-1,386,936 logged decisions where it applies, in four campaigns, one of them
-on a published third-party design. The gain of joint control rose with step width
+The idea works where it was designed to: the bound applied to 96.5\% of
+1,436,736 logged decisions, in four campaigns, one of them on a published
+third-party design, and held on each. The gain of joint control rose with step width
 and shared capacity in a 25-regime dose--response experiment and stayed within
-$\pm 0.004$ of zero at one- and two-replica steps; tuned per-knob control tied
-joint control in five of six campaigns on 120 held-out workloads each; and on a
+$\pm 0.004$ of zero at one- and two-replica steps, unless a refused request
+left the replicas nearly idle (Section~\ref{p2:sec:threats}). Tuned per-knob control tied
+joint control in five of six campaigns on 120 held-out workloads each, in four
+when every workload class had its own tuning, and never lost by more than
+0.8\%. But one replica served nearly every tenant there, and no planner had much to do.
+At 16 times the load, in a campaign registered before its 300 workloads existed, per-knob control
+lost 14.2\% [12.7, 15.7] (Section~\ref{p2:sec:h9}). Each of its loops answers the state before the
+interval, and together they keep refusing tenants that a joint decision would serve. Knobs
+decided in turn, the replicas first, lost 0.3\%. On a
 real Kubernetes cluster, where replicas and CPU per pod multiply into the
 bill, the averages of a live pilot favoured joint over per-knob control in all
-three regimes, though six pairs per regime were too few to exclude zero. The idea also fails visibly: on fresh regimes the index predicts the
+three regimes, though six pairs per regime were too few to exclude zero.
+
+The idea also fails visibly. On fresh regimes the index predicts the
 gain only modestly (blind Spearman $+0.39$ for a rule that also uses the
-one-step loss), an adversarial search found a small-index regime with a large
-gain made on decisions outside the bound, our simulator did not validate
+one-step loss). An adversarial search found a small-index regime with a large
+gain made on decisions outside the bound. The loss under load builds up over a run, and
+no single decision's index shows it. Our simulator did not validate
 against our testbed, and the index does not explain where the published
 fused router's gains came from.
 
@@ -63,29 +73,35 @@ combination under one evidence discipline: a theorem with its limits stated,
 a plant whose constants are all measured or swept, reference bounds that
 every controller is scored against, robustness analyses that show how much
 the verdict depends on evaluation choices, a live system, an external check,
-and two campaigns registered with seeds drawn from a public beacon after
-their protocols were frozen, whose results are \pending{results of both registered campaigns}.
+and three campaigns registered with seeds drawn from a public beacon after
+their protocols were frozen. One of them is scored. The results of the other two are
+\pending{results of both registered campaigns}.
 
 The contributions, each with where it is shown:
 \begin{itemize}
 \item an interaction index that bounds the one-step loss of per-knob search
   and of iterated one-knob search, tight, estimable by sampling, with its
   limits stated, including a counterexample to the natural run-level bound
-  (Section~\ref{p2:sec:index});
-\item evidence on 1.39 million logged decisions that the bound holds wherever
-  its hypotheses do, and counts of the decisions where they do not
+  (Section~\ref{p2:sec:index}; proofs in \proofsref);
+\item a count, over 1.44 million logged decisions of real planners, of how
+  often the bound's hypotheses hold, and of the reasons where they do not
   (Section~\ref{p2:sec:bound});
 \item a dose--response map of when joint control pays, as a function of
   step width and shared capacity (Section~\ref{p2:sec:dose}), and six tuned
   comparator campaigns with a specification curve and global sensitivity
-  analysis showing how robust the tie at narrow steps is
+  analysis showing how robust the tie is at a load that one replica can serve
   (Section~\ref{p2:sec:wp9});
+\item a registered comparison under load, in which per-knob search loses because its
+  loops answer the same old state and keep refusing tenants, and two remedies that leave
+  the loops separate: deciding in turn with the replicas first, and a price on refusing
+  (Sections~\ref{p2:sec:load} and~\ref{p2:sec:h9});
 \item an account of how well the index predicts the gain, including a blind
   test, an adversarial search and a published third-party design, where it
   falls short (Sections~\ref{p2:sec:predict}--\ref{p2:sec:rb:results});
 \item a live pilot on a second system, Kubernetes horizontal with vertical
   autoscaling (Section~\ref{p2:sec:live});
-\item two registered campaigns with verifiable seeds (Section~\ref{p2:sec:registered});
+\item three registered campaigns with verifiable seeds, two of them still to run
+  (Section~\ref{p2:sec:registered});
 \item a measured plant, a workload population, reference bounds, a
   command-line index probe and a one-command reproduction, released for
   reuse (Section~\ref{p2:sec:artifacts}).

@@ -16,9 +16,11 @@ last digit.
 controller, given as a Python class, on plant~2 and the evaluation half of the
 population, by $J$ and by regret against the clairvoyant reference lines,
 with the shares of steps that left the caps, the move limits or the budget.
+Its option \texttt{-{}-load} multiplies the work of a request, because at plant~2's
+constants one replica serves almost every tenant (Section~\ref{p2:sec:wp9}).
 
 \emph{Reproduction.} One command
-(\evfile{scripts/reproduce\_programme2.py}, 39 steps) rebuilds every report
+(\evfile{scripts/reproduce\_programme2.py}, 40 steps) rebuilds every report
 built from committed data and compares it with the committed text: the
 comparator campaigns, the pilots, the controls, the sensitivity analyses, the
 validation scores and the live pilot's report. On Linux, from a fresh clone
@@ -28,12 +30,12 @@ because their inputs are downloaded data or third-party code the repository
 does not ship (RouterBench's responses, the ARC questions and answers, the
 LMSYS-Chat-1M embeddings, RouteBalance's repository). The deposit is one archive of the repository at a commit,
 with the audit scripts and a manifest of hashes, at \pending{Zenodo DOI};
-\evfile{codecheck.yml} lists the 51 files the reproduction rebuilds for an
+\evfile{codecheck.yml} lists the 52 files the reproduction rebuilds for an
 independent check \cite{nust2021codecheck}, \pending{CODECHECK certificate}.
 
 \emph{GPU serving curves.} Throughput and latency against concurrency for the
-Qwen2.5 tiers under vLLM 0.11.0 \cite{kwon2023vllm} on the free pool's two T4
-GPUs are reported beside the CPU results and never pooled with them; plant~2
+Qwen2.5 tiers under vLLM 0.11.0 \cite{kwon2023vllm} on the two T4 GPUs of a free
+notebook service are reported beside the CPU results and never pooled with them; plant~2
 is not refitted from them, because the registered campaign's frozen design pins its constants
 (\evfile{research/gpu/SERVING\_CURVES.md}). Single-request latency was 31\% to
 55\% below the transformers measurements behind plant~2's mode~B, and
