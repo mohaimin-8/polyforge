@@ -35,7 +35,7 @@ answer the question, and the protocol and the scoring script of each were commit
 before its first run.
 
 The answer is mostly negative. Searching the three resources jointly improved our
-objective by 1.6% over searching them one at a time, which lies inside the registered
+objective by 1.6% over searching them separately, which lies inside the registered
 equivalence margin, and a registered experiment on step length explains why. There is
 one exception. If a gateway may refuse requests, and refused requests leave the replicas
 idle, two separate loops can keep each other refusing, and joint search gains 5.5 to

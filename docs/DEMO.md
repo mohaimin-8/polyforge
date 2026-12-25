@@ -272,8 +272,8 @@ baseline. An audit I ran on my own work found the baselines had been
 handicapped. Against fair baselines the win over standard autoscaling
 disappears. The large win over the layered stack is withdrawn too: it measured
 one bad rule in that stack. What is left is small, and I report it: when each
-step moves only a little, layers tuned one by one are already close to the
-joint optimum."
+step moves only a little, layers controlled separately are already close to
+the joint optimum."
 
 ### B5. Optional: what the audit changed
 

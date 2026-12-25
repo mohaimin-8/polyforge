@@ -21,8 +21,8 @@ serving costs and how it feels:
         priced model classes answers each request~\citep{infaas2019}.
 \end{enumerate}
 
-Each layer has a mature literature and, in every surveyed system, an
-independent controller: an autoscaler that has never heard of the cache, a
+Each layer has a mature literature and, in the stacks that are deployed today, a
+controller of its own: an autoscaler that has never heard of the cache, a
 cache that does not know what a replica costs, a router that optimizes one
 request at a time. Each controller can be locally optimal. This thesis starts
 from the observation that the three layers share one budget, one latency
