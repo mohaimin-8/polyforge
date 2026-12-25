@@ -56,6 +56,23 @@ def test_a_run_before_its_protocol_fails_unless_disclosed():
     assert ct.verdict(None, "matrix_x", {}) == "no run data"
 
 
+def test_a_campaign_with_a_public_draw_cannot_be_older_than_its_round(tmp_path):
+    # Its runs carry no clock, but their seeds are made from a random round that did not exist
+    # before it was due, which is stronger evidence of order than any clock of ours.
+    (tmp_path / "X_DRAW.json").write_text(json.dumps({"round_due_utc": "2026-12-25T08:05:39Z"}), encoding="utf-8")
+
+    assert ct.draw_due("PREREG_X", tmp_path).isoformat() == "2026-12-25T08:05:39+00:00"
+    assert ct.draw_due("PREREG_Y", tmp_path) is None
+
+
+def test_the_refusal_campaign_is_judged_by_its_round():
+    rows = [r for r in ct.audit() if r["prereg"] == "PREREG_REFUSAL"]
+
+    assert [r["name"] for r in rows] == ["matrix_refusal", "matrix_refusal_heldout", "matrix_refusal_lag",
+                                         "matrix_refusal_mono"]
+    assert all(r["verdict"] == "ok" and r["gap_s"] > 1800 and "random round" in r["basis"] for r in rows)
+
+
 def test_a_disclosure_that_no_longer_applies_is_reported():
     rows = [{"name": "matrix_x", "verdict": "ok"},
             {"name": "matrix_y", "verdict": "no run data"}]

@@ -144,6 +144,9 @@ def render() -> str:
     L += table(header, arm_rows(PAPER_ARMS))
     L += ["", "Level-field arms (`PREREG_LEVEL`, `PREREG_LEVEL_LAG`, `PREREG_LEVEL2`):", ""]
     L += table(header, arm_rows(LEVEL_ARMS))
+    L += ["", "`PREREG_REFUSAL` runs the first four of them, and `jcac_level` also deciding its knobs in one round, "
+          "replicas first or tier first (`research/analysis/exploratory_refusals.py`), on two plants: a refused "
+          "request (`none`) leaves all of its work on the replicas, as above, or a twentieth of it.", ""]
     L += ["", "Tuned baseline parameters (`eval/baselines/tuned.yaml`, `eval/baselines/tuned_arms.yaml`):", "",
           "```yaml", yaml.safe_dump(systems.tuned_params(), sort_keys=True).rstrip(),
           "---", yaml.safe_dump(systems.tuned_arms(), sort_keys=True).rstrip(), "```", ""]

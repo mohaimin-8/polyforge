@@ -167,6 +167,10 @@ CAMPAIGN_RECORDS = [
     # PREREG_LEVEL2 (2026-11-10): the best joint controller found, re-tested against
     # every level comparator, from metrics_matrix_level2*.csv.gz.
     ("analysis_level2.py", [], "RESULTS_LEVEL2.md"),
+    # PREREG_REFUSAL (2026-12-25): joint against separate search where refusals leave the
+    # replicas idle, on seeds from a public random round (REFUSAL_DRAW.json), from
+    # metrics_matrix_refusal{,_mono,_lag,_heldout}.csv.gz.
+    ("analysis_refusal.py", [], "RESULTS_REFUSAL.md"),
     # fig22 / fig23 (2026-10-22): the adjudication chain and the width mechanism,
     # each drawn through the frozen scorers from the committed exports.
     ("fig_adjudication_chain.py", [], "FIGURE_ADJUDICATION_CHAIN.md"),

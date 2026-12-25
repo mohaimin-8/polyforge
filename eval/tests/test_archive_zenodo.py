@@ -96,6 +96,26 @@ def test_every_pre_registration_is_in_the_deposit():
         assert f"research/analysis/{p.name}" in names, p.name
 
 
+def test_every_public_draw_is_in_the_deposit():
+    """The seeds of a campaign with a draw come from its round: without that file the deposit
+    could neither rebuild the record nor show that the demand was not known beforehand."""
+    draws = sorted((REPO_DIR / "research" / "analysis").glob("*_DRAW.json"))
+    assert [p.name for p in draws] == ["REFUSAL_DRAW.json"]
+    assert {f"research/analysis/{p.name}" for p in draws} <= _resolved()
+
+
+def test_the_description_says_which_campaign_has_no_database():
+    """REFUSAL's runner writes one CSV per experiment and no DuckDB file; the page may not promise one."""
+    results = EVAL_DIR / "results"
+    assert not list(results.glob("*refusal*.duckdb"))
+    tables = {f"results/{p.name}" for p in results.glob("metrics_matrix_refusal*.csv.gz")}
+    assert len(tables) == 4 and tables <= _resolved()
+    description = az.DEPOSIT_METADATA["metadata"]["description"]
+    databases, tables_part = description.split("the level-playing-field campaigns)", 1)
+    assert "refused request" not in databases
+    assert "four CSV files with one row per run" in tables_part
+
+
 def test_every_commit_map_the_guide_names_is_in_the_deposit():
     """The records cite commits by hash, and the history was rewritten three
     times. docs/COMMIT_MAP.md tells the reader which map resolves which hash;

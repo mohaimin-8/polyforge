@@ -186,7 +186,8 @@ budget-aware gateway is the comparator for keeping a budget.
   LEVEL2.
 
 *Status (2026-12-23): what the thesis claims now.* With rate-limited steps, per-layer
-optima very nearly compose; the opposite claim is withdrawn. Programme 2
+optima very nearly compose, with one registered exception (2026-12-25, below); the
+opposite claim is withdrawn. Programme 2
 (`research/PROGRAMME2.md`) asks when joint control can matter; its records are outside
 this directory.
 
@@ -221,6 +222,27 @@ refused request a twentieth of its work, on the registered seeds:
 - **The two halves of the registered rule can disagree.** L2-G2 and L2-R1 passed their rank
   tests but not their intervals; by the rank test alone, one stack without a budget gate
   (L2-G2) would have lost.
+
+*Result (2026-12-25): the exception passed its registered test.* `PREREG_REFUSAL.md` repeated
+the comparison of section 19 once, on demand drawn from a public random round that was due
+half an hour after the protocol was public (`RESULTS_REFUSAL.md`, 4,800 runs, every run
+valid). All twenty tests passed, as predicted:
+- **Joint search against separate search, LEVEL's controller, light refusals**: 8.0% of J_L
+  on the main matrix's design points with AI traffic, 5.5% with late replicas, 8.9% on the
+  held-out workload and 20.3% with the monotone agent row (claim 1 on each set).
+- **Both halves of the cause hold.** Where a refused request leaves all of its work the same
+  difference is 2.1–5.4%, and for LEVEL2's variant, which keeps its replicas, 0.7–2.0%; each
+  is smaller on every set (claims 2 and 3).
+- **An order gives most of it back.** One round with the replicas first recovers 71, 79, 64
+  and 92% of the gain on the same four sets, one with the tier first 10, 9, 15 and 4%
+  (claims 4 and 5).
+- **Programme-wide** (`HYPOTHESIS_LEDGER.md`) 17 of the twenty survive Holm; RO-L2 and RO-O2
+  survive Benjamini–Yekutieli only, RO-O4 its registered family only. Quote them so.
+- **Scope.** Not a blind test: the controller, the sets and the contrasts were chosen after
+  the exploratory runs, and the design points had been used before; only the demand is new.
+  How much work a refused request leaves on a real gateway is still not measured. No earlier
+  verdict changes: 1.3–4.5% stays the worth of joint search on the plant as registered, over
+  all design points of each set.
 
 ---
 

@@ -763,6 +763,9 @@ Level-field arms (`PREREG_LEVEL`, `PREREG_LEVEL_LAG`, `PREREG_LEVEL2`):
 | layered_small_gpu_gated | layered_small_gated_capped |  |  | LEVEL's gated cheapest-tier stack re-tuned under J_L at the GPU price ladder |
 | hpa_gpu_capped | hpa_capped |  | 512 | capped HPA re-tuned under J_L at the GPU price ladder |
 
+`PREREG_REFUSAL` runs the first four of them, and `jcac_level` also deciding its knobs in one round, replicas first or tier first (`research/analysis/exploratory_refusals.py`), on two plants: a refused request (`none`) leaves all of its work on the replicas, as above, or a twentieth of it.
+
+
 Tuned baseline parameters (`eval/baselines/tuned.yaml`, `eval/baselines/tuned_arms.yaml`):
 
 ```yaml

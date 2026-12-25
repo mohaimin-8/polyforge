@@ -13,7 +13,9 @@ For every experiment config that names a PREREG_*.md, this compares:
   the true anchor lives on GitHub and cannot be recovered from a clone), with
 * the campaign's first `runs.recorded_at` -- from its DuckDB when present (the
   archive tier; restore it from Zenodo), else from a committed run export
-  that carries the column.
+  that carries the column, or
+* where the protocol takes its seeds from a public random round (a committed
+  `*_DRAW.json`), the time that round was due: no run can be older than its seeds.
 
 **Reading `recorded_at`.** Harness >= 1.1.0 stores UTC. Rows written by 1.0.0
 hold the recording host's LOCAL time, unmarked. A campaign whose evidence
@@ -175,18 +177,30 @@ def first_run(name: str, db: Path, exports: dict) -> tuple[datetime, str] | None
     return None
 
 
+def draw_due(stem: str, analysis: Path = ANALYSIS) -> datetime | None:
+    """When the public random round behind a campaign's seeds was due, if its protocol has a draw.
+
+    That every run's seed follows from the draw is for the campaign's own scorer to check."""
+    draw = analysis / f"{stem.removeprefix('PREREG_')}_DRAW.json"
+    if not draw.exists():
+        return None
+    return datetime.fromisoformat(json.loads(draw.read_text(encoding="utf-8"))["round_due_utc"].replace("Z", "+00:00"))
+
+
 def audit() -> list[dict]:
     exports = _committed_exports()
     rows = []
     for name, stem, db in campaigns():
         committed = prereg_first_commit(stem)
-        run = first_run(name, db, exports)
+        run, due = first_run(name, db, exports), draw_due(stem)
         gap = basis = None
         if run is not None and committed is not None:
             stored, version = run
             hours, basis = host_offset_hours(version, RESULTS / f"{name}_evidence")
             run_utc = (stored - timedelta(hours=hours)).replace(tzinfo=timezone.utc)
             gap = run_utc.timestamp() - committed
+        elif due is not None and committed is not None:
+            gap, basis = due.timestamp() - committed, "at least: when the random round behind the seeds was due"
         rows.append({"name": name, "prereg": stem, "gap_s": gap, "basis": basis,
                      "verdict": verdict(gap, name, DISCLOSED)})
     return rows
