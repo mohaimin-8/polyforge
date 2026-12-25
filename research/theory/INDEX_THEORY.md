@@ -116,8 +116,8 @@ evaluation per value of each knob for the axes.
 no second person has read. "Checked" means checked numerically by the
 files named; it does not mean proved.
 
-**Property checks.** `property_check.py` ran Theorems 1 and 2 on 62,500
-random boxes (the plan asked for 100,000; five chunks were run) (2-4 knobs, 2-17 values each; additive objectives with
+**Property checks.** `property_check.py` ran Theorems 1 and 2 on 100,000
+random boxes (2-4 knobs, 2-17 values each; additive objectives with
 interaction of controlled size, adversarial, tight and infeasible cases in
 14 families), T3 on 100,000 random (ρ, η) and T5 exactly on every box. No
 statement failed, and the library agreed with an independent numpy oracle
@@ -133,7 +133,7 @@ on every case. Record: `PROPERTY_CHECKS.md`. Two facts the checks add:
   anchor (0, 0), φ(0, 0) = 0, φ(1, 0) = −1, φ(0, 1) infeasible,
   φ(1, 1) = −5: x^D = (1, 0) and x^J = (1, 1) are feasible, R(x^J) is
   undefined, the loss is 4 and the index 0. In the random boxes the loss
-  exceeded the index in 2,670 of the 4,025 cases that failed only this hypothesis.
+  exceeded the index in 4,288 of the 6,453 cases that failed only this hypothesis.
 
 *Notation in T5.* In T5 and its proof, m is the number of draws. The rank
 in the definition of the quantile index is a different number,

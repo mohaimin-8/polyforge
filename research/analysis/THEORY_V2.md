@@ -10,6 +10,17 @@
 > strictly lower J, the configurations are finitely many, and the last sweep changes no
 > tenant, so each is a best response to the final others. Every campaign from FAIR_J on uses
 > it. The original text stays below as written; Proposition 2 is unaffected.
+>
+> **Correction to the objective** (noted 2026-12-25). The formula of J below sums the
+> fairness term over the tenants. The code (`_candidate_score`) adds it once, as
+> gamma (0.5 + w_i) (1 - Jain) when it plans tenant i, while it sums cost and overshoot. The
+> weight w_i is 0.5 for every tenant in every campaign, so all tenants lower the same
+> objective, the one with gamma (1 - Jain) added once, and the corrected proposition holds for
+> that. With unequal weights the tenants would lower different objectives: the sweeps still
+> end, because every accepted update lowers sum_i g_i / (0.5 + w_i) + gamma (1 - Jain), g_i
+> being tenant i's own terms, but they end at a coordinate-wise minimum of that sum. What the
+> difference from the score's fairness weight does to J is measured in
+> `EXPLORATORY_RERUNS.md`, section 13: nothing that matters.
 
 Both statements hold *by construction of the current solver*
 (`research/jcac_sim/controller.py`); neither is an asymptotic or

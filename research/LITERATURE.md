@@ -50,6 +50,8 @@ papers' own numbers on their own systems.
 | Jaiswal et al., *SageServe*, POMACS 2025 | routing, instance scaling | Against the reactive scaler in use and against Chiron | Up to 25% fewer GPU-hours | T |
 | Patke et al., *Chiron*, arXiv 2501.08090 | batch size per instance, number of instances | Ablates its local and its global autoscaler; baseline Llumnix | Up to 90% higher SLO attainment | T |
 | Nie et al., *Aladdin*, arXiv 2405.06856 | placement, scaling | Against vLLM by default and with its best worker configuration | Up to 71% fewer GPUs | T |
+| Li et al., *ContinuumBench*, arXiv 2609.08946 | placement of an application's stages, replicas | **One workload, calibration and metric for nine controllers** (placement only, scaling only, both), simulated on the cloud–edge continuum. The joint ones follow scaling rules of their own, so the joint decision is not isolated | Elastic capacity, not elaborate placement, decides how much work completes | T |
+| Huangfu et al., *CoordRoute*, arXiv 2611.34161 | the model of each request, under one compute budget for all | Coordinates requests with one another, not one knob with another; against routers that decide each request alone | 18.72% more total satisfaction than the strongest router it is compared with | A |
 | Chen et al., *Workload–router–pool*, arXiv 2603.21354 | workload, router, pool | Vision paper: the three problems "are not independent"; it cites one co-design that is 3.1–6.4% cheaper than a retrofit | none of its own | T |
 | *From inference engine to inference control plane*, arXiv 2609.23130 | routing, autoscaling | Survey: lists their co-design as an open question and warns that independent loops can oscillate | none | T |
 
@@ -102,7 +104,7 @@ about controllers whose objectives differ, which that paper studies as well.
 |---|---|---|---|
 | Liu, Hu, *Decomposing predictive Kubernetes autoscaling*, CloudCom 2026, 10.1109/CloudCom71355.2026.00024 | Four parts of a predictive autoscaler, one at a time | SLO violations from 53% to 0.5%; looking ahead by the start-up delay is the largest single part | T |
 | Hu et al., *RouteAudit*, arXiv 2610.02808v4 | Adaptive routing among verifiers against the best fixed subset | Certificates for the value of adapting; on GSM8K the best adaptive policy only matches the fixed one | T |
-| Zhang et al., *When does deep RL beat calibrated baselines?*, arXiv 2605.26418 | Six learned scalers against one calibrated rule | The rule is cheapest on all six workloads; the best learned scaler has fewer violations under bursts, at higher cost | T |
+| Zhang et al., *When does deep RL beat calibrated baselines?*, arXiv 2605.26418 | Six learned scalers against one calibrated rule | On all six workloads the rule is cheapest among the scalers that keep violations low; a learned one that stays at a single replica costs less and violates more. The best learned scaler has fewer violations under bursts, at higher cost | T |
 | Khilji et al., *Incentives and evidence*, SOSE 2026, 10.1109/SOSE71128.2026.00015 | Learned orchestrators, re-evaluated under nine pre-registered predictions | Seven of the nine fail; one advantage shrinks about 42 times against a fair horizontal scaler | T |
 | Cassee, Feldt, *Garden of forking paths*, TOSEM 2026, 10.1145/3799711 | Nine analysis decisions, 3,072 pipelines | Six pipelines reproduce the published result | T |
 | Straesser et al., *Autoscaler evaluation and configuration*, ICPE 2023, 10.1145/3578244.3583721 | Guideline for evaluating and configuring autoscalers | Custom methods and metrics are common; proposes a procedure | A |
@@ -132,6 +134,8 @@ about controllers whose objectives differ, which that paper studies as well.
 | OpenAlex, keyword | (autoscaling OR autoscaler OR "auto-scaling") AND ("horizontal and vertical" OR "vertical and horizontal" OR "multidimensional pod" OR "hybrid scaling") AND (Kubernetes OR container OR containers OR microservices) | rows of section 3 |
 | OpenAlex, semantic | "bound on the performance loss when a multi-resource controller for cloud or datacenter services optimises each knob separately instead of jointly, using a measure of interaction between knobs" | none in the first 25; led to section 4 |
 | Lacuna, papers since June 2025 | "when does joint optimization of serving decisions beat decoupled optimization, bound on the loss of separate optimization" | none |
+| alphaXiv, newest first | "When does jointly controlling autoscaling, caching and model routing for LLM serving beat independent per-layer controllers, and how much is coordination worth?" | none; ContinuumBench and CoordRoute (section 1) |
+| alphaXiv | "Studies that measure how much is lost when several resource-control knobs (replicas, CPU, cache, model tier) are optimised separately instead of jointly, with everything else held equal" | none new |
 | Web search | relative gain array or interaction measure, decentralised against centralised control, cloud autoscaling, loss bound | none; led to Farokhi et al. and HoloScale |
 | Web search | when joint autoscaling and routing beats separate controllers for LLM serving, bound, 2026 | none; led to RouterWise, HeteroScale, NexusSched and the control-plane survey |
 

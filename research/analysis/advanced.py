@@ -243,10 +243,11 @@ def fig_defense_frontier():
            "Leakage (worst-case membership-inference AUC) versus the share of the "
            "cache's latency benefit each defense gives up, same attack for all. "
            "Response-time padding and TTL jitter trace cost/leakage curves that only "
-           "approach chance at extreme cost (padding never below AUC 0.73; TTL needs "
-           "to discard ~90% of hits); per-tenant partitioning reaches chance-level "
-           "AUC at a fraction of that cost while retaining most hits — it dominates "
-           "the frontier rather than merely joining it.")
+           "approach chance at extreme cost (the longest pad tried, 800 ms, still "
+           "leaves AUC 0.73; TTL needs to discard ~90% of hits); per-tenant "
+           "partitioning reaches chance-level AUC at a fraction of that cost while "
+           "retaining most hits — it dominates the frontier rather than merely "
+           "joining it.")
     return rows
 
 
