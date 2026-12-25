@@ -151,9 +151,10 @@ CAMPAIGN_RECORDS = [
     ("analysis_shed_accounting.py", [], "RESULTS_SHED_ACCOUNTING.md"),
     # EXPLORATORY (2026-11-09): the same counts pooled over requests.
     ("analysis_shed_pooled.py", [], "SHED_POOLED.md"),
-    # EXPLORATORY (2026-12-24): the re-runs the journal manuscript quotes, from
-    # metrics_exploratory_reruns.csv.gz (exploratory_reruns.py) and the
-    # registered exports.
+    # EXPLORATORY (2026-12-24, sections 13-19 added 2026-12-25): the re-runs the
+    # journal manuscript quotes, from metrics_exploratory_*.csv.gz
+    # (exploratory_{reruns,level,width,dose,refusals}.py), the registered exports,
+    # programme 2's dose-response pilot and the committed BurstGPT windows.
     ("analysis_exploratory_reruns.py", [], "EXPLORATORY_RERUNS.md"),
     # PREREG_LEVEL (2026-11-09): the joint controller against comparators with
     # every audited leak removed, five experiments, from

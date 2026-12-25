@@ -39,6 +39,7 @@ MODEL_FORM_KEYS = {
     "p95_tail_f0", "p95_tail_b",  # p95/mean = f0*(1-min(rho,sat))^(-b), paired
     "mixture_p95",               # 1: ai_p95 is the true hit/miss mixture percentile
     "wu_tier_mid", "wu_tier_large",  # per-AI-request capacity multiplier vs small
+    "wu_tier_none",              # the same for a refused AI request (published: 1, as if served)
     # Live-plant overrides (session 48, PREREG_WAVE4_SIM_TRANSFER): the
     # replica's capacity, AI work on the replicas (0 = the live gateway
     # path), CRUD base-latency scale, and a per-cell cache ceiling

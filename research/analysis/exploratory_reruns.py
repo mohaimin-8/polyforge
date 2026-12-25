@@ -22,12 +22,22 @@ thing:
               candidate is affordable (registered: it cuts replicas and cache).
     penalty   the switching penalty at half a replica-step, 0.0067 (registered:
               0.05).
+    fairness  the planner's fairness weight at the value the score implies. The
+              planner sums cost and overshoot over the eight tenants and adds
+              its fairness term once; the score averages all three. The
+              registered 0.5 is thus an eighth of the score's weight (4.0).
+    score     the planner's per-step terms made the score's own: that weight,
+              and the capped violation for the logarithm of the excess.
+    refused   an AI request refused on a shed step takes a twentieth of its
+              replica work, which for a chat request is the work of a CRUD read
+              (registered: all of it, as if it were served).
 
 EXPLORATORY: no protocol, no test, no verdict. The record, EXPLORATORY_RERUNS.md,
 is built from the committed CSV by analysis_exploratory_reruns.py.
 
     python exploratory_reruns.py                   # every part, on 6 processes
     python exploratory_reruns.py --processes 4
+    python exploratory_reruns.py --parts refused   # one part; the others' rows are kept
 """
 
 from __future__ import annotations
@@ -51,19 +61,23 @@ sys.path.insert(0, str(EVAL))
 import harness  # noqa: E402,F401  (puts the simulator on the path)
 import model  # noqa: E402
 import simulate  # noqa: E402
-from controller import SWITCH_PENALTY_HALF_REPLICA, JCACController  # noqa: E402
+from controller import SWITCH_PENALTY_HALF_REPLICA, JCACController, Weights  # noqa: E402
 from harness import config as hconfig  # noqa: E402
 from harness import sim_backend, workloads  # noqa: E402
 from harness.systems import SYSTEMS, SystemSpec  # noqa: E402
 
 CSV = EVAL / "results" / "metrics_exploratory_reruns.csv.gz"
 JOINTNESS, HELDOUT = "matrix_jointness.yaml", "matrix_heldout.yaml"
-PARTS = ("usage", "caps", "latency", "price", "both", "fallback", "penalty")
+PARTS = ("usage", "caps", "latency", "price", "both", "fallback", "penalty", "fairness", "score", "refused")
 MAIN_ARMS = ("jcac_converged", "hpa_fair_capped", "keda_fair_capped", "layered_small_tuned", "static_share")
 CAPPED, HOLDING, HALF_PENALTY = ("layered_small_tuned_capped", "jcac_tier_floor_hold", "jcac_half_penalty")
 MONOTONE_AGENT_ROW = (("agent_latency_large", 3500.0), ("agent_latency_mid", 2500.0),
                       ("agent_latency_small", 937.5))
 GPU_LADDER = (("tier_cost_large", 1.518e-4), ("tier_cost_mid", 1.475e-4), ("tier_cost_small", 1.0e-4))
+REFUSED_WORK = (("wu_tier_none", model.WORK_UNITS["crud_read"] / model.WORK_UNITS["chat"]),)
+SEARCHES = ("jcac_converged", "jcac_decoupled")
+TENANTS = 8                                # in every cell of JOINTNESS and HELDOUT
+SCORE_GAMMA = TENANTS * Weights().gamma
 # The registered metrics a `usage` run must reproduce exactly.
 METRICS = ("total_cost_usd", "mean_violation", "mean_jain", "mean_excess", "tier_none_step_share")
 TIERS = ("none", "small", "mid", "large")
@@ -87,7 +101,14 @@ class Job:
 def extra_arms() -> dict[str, tuple[SystemSpec, type]]:
     """Arms no campaign registered: name -> (spec, controller class)."""
     joint, floor = SYSTEMS["jcac_converged"], SYSTEMS["jcac_tier_floor"]
+    exact = {"objective_term": "violation"}
     return {
+        **{f"{arm}_score_gamma": (SystemSpec("jcac", params=dict(SYSTEMS[arm].params), gamma=SCORE_GAMMA,
+                                             description=f"{arm} at the score's fairness weight"), JCACController)
+           for arm in SEARCHES},
+        **{f"{arm}_score_terms": (SystemSpec("jcac", params={**SYSTEMS[arm].params, **exact}, gamma=SCORE_GAMMA,
+                                             description=f"{arm} planning on the score's own terms"), JCACController)
+           for arm in SEARCHES},
         CAPPED: (SystemSpec("layered_small_capped", tuned_from="hpa", tuned_arm="layered_small_tuned",
                             description="layered_small_tuned inside the cluster caps"), JCACController),
         HOLDING: (floor, HoldFallback),
@@ -109,10 +130,13 @@ def jobs(parts: tuple[str, ...]) -> list[Job]:
     ai_cells = [r for r in main if not r.workload.startswith("crud")]
     compared = (*MAIN_ARMS, CAPPED, "layered_costaware_tuned", "jcac_decoupled")
     arms_of = {"usage": MAIN_ARMS, "latency": compared, "price": compared, "both": compared,
-               "caps": (CAPPED,), "fallback": (HOLDING,), "penalty": (HALF_PENALTY,)}
+               "caps": (CAPPED,), "fallback": (HOLDING,), "penalty": (HALF_PENALTY,), "refused": SEARCHES,
+               "fairness": tuple(f"{arm}_score_gamma" for arm in SEARCHES),
+               "score": tuple(f"{arm}_score_terms" for arm in SEARCHES)}
     cells_of = {"caps": main + unseen, "fallback": ai_cells}
     latency, price = {"model_form": MONOTONE_AGENT_ROW}, {"economy": GPU_LADDER}
-    change = {"latency": latency, "price": price, "both": {**latency, **price}}
+    change = {"latency": latency, "price": price, "both": {**latency, **price},
+              "refused": {"model_form": REFUSED_WORK}}
     return [Job(part, arm, replace(cell, system=arm, store_timeseries=True, **change.get(part, {})))
             for part in parts for arm in arms_of[part] for cell in cells_of.get(part, main)]
 
@@ -227,18 +251,28 @@ def write_csv(frame: pd.DataFrame, path: Path = CSV) -> None:
         out.write(text.getvalue().encode("utf-8"))
 
 
+def with_kept_parts(fresh: pd.DataFrame, parts: tuple[str, ...], path: Path = CSV) -> pd.DataFrame:
+    """The fresh runs of `parts` beside the committed runs of every other part."""
+    if set(parts) == set(PARTS):
+        return fresh
+    kept = pd.read_csv(path, float_precision="round_trip")
+    return pd.concat([kept[~kept.part.isin(parts)], fresh], ignore_index=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--processes", type=int, default=6)
+    ap.add_argument("--parts", nargs="+", choices=PARTS, default=list(PARTS))
     args = ap.parse_args()
-    started, todo = time.time(), jobs(PARTS)
+    parts = tuple(args.parts)
+    started, todo = time.time(), jobs(parts)
     # The joint controller's runs take a hundred times a baseline's: first, so
     # no process is left with one at the end.
     slow_first = sorted(todo, key=lambda job: not job.arm.startswith("jcac"))
     with ProcessPoolExecutor(args.processes) as pool:
         rows = list(pool.map(measure, slow_first, chunksize=2))
     order = ["part", "system", "workload", "tenant_mix", "cluster_size", "rep"]
-    write_csv(pd.DataFrame(rows).sort_values(order, ignore_index=True))
+    write_csv(with_kept_parts(pd.DataFrame(rows), parts).sort_values(order, ignore_index=True))
     print(f"{len(rows):,} runs in {(time.time() - started) / 60:.1f} min -> {CSV}")
     return 0
 

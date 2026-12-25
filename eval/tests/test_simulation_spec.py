@@ -30,6 +30,32 @@ def test_the_committed_spec_matches_the_code(generator):
     assert generator.render() == committed, "stale: run python scripts/simulation_spec.py"
 
 
+def test_the_spec_shows_what_the_audit_of_december_found_nowhere_in_words(generator):
+    """How each search decides, when it stays put, and what a refused request costs the replicas."""
+    generator.model.set_model_form()
+    spec = generator.render()
+    for search in ("_best_for_tenant", "_best_for_tenant_decoupled", "_best_for_tenant_knobwise"):
+        assert f"def {search}(" in spec, search
+    assert "only where the move scores strictly better than staying" in spec
+    assert "| share of an AI request's work units by tier (`none`: refused) | {'none': 1.0," in spec
+
+
+def test_the_plant_keeps_no_backlog_and_the_spec_says_so(generator):
+    """An overloaded interval leaves nothing behind: the next one scores as if it had been quiet."""
+    model, simulate = generator.model, importlib.import_module("simulate")
+    model.set_model_form()
+    quiet, flood = ({"t": model.Demand(rps={"crud_read": 20.0, "chat": chats})} for chats in (1.0, 500.0))
+    scored = {name: simulate.run("static", ["t"], [quiet, first, quiet]).rows
+              for name, first in (("quiet", quiet), ("flood", flood))}
+    during, after = ({name: rows[i] for name, rows in scored.items()} for i in (0, 1))
+    assert during["flood"]["violation"] > during["quiet"]["violation"]
+    assert after["flood"] == after["quiet"]
+    spec = generator.render()
+    assert "| a plan is made from | the demand of the interval that has just ended |" in spec
+    assert "| ... and scored on | the interval that follows, whose demand it did not see |" in spec
+    assert "| carried from one interval to the next | the configuration only: no backlog of unserved requests |" in spec
+
+
 def test_check_mode_writes_nothing_and_reports_staleness(generator, tmp_path, monkeypatch):
     generator.model.set_model_form()
     stale = tmp_path / "SIMULATION_SPEC.md"
