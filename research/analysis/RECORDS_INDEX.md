@@ -10,8 +10,8 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 
 | | |
 |---|---:|
-| records | 105 |
-| regenerated and compared | 90 |
+| records | 106 |
+| regenerated and compared | 91 |
 | outside the gate, reason stated | 15 |
 | outside the gate, no entry | 0 |
 
@@ -31,7 +31,7 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | `EQUIVALENCE_FAIR.md` | FJ-H1, FJ-H2, FJ-H3, RT-H1, RT-H2, RT-H3 | yes |
 | `ERRATUM_WAVE4_REPLICA_ONLY.md` | WL-H1, WL-H2 | yes |
 | `ERRATUM_ZERO_DEMAND_PLANNER.md` | LC-H1 | yes |
-| `EXPLORATORY_RERUNS.md` | - | yes |
+| `EXPLORATORY_RERUNS.md` | LL-H1, LL-H2, LL-H3, LL-H4, LL-H5, WD-H1, WD-H2, WD-H3, WD-H4, WD-H5 | yes |
 | `FAIRNESS_V2.md` | - | yes |
 | `FIGURE_ADJUDICATION_CHAIN.md` | AC-H3, FJ-H1, FJ-H3, RT-H1, RT-H3, WD-H5 | yes |
 | `FIGURE_WIDTH.md` | WD-H5 | yes |
@@ -84,6 +84,7 @@ Verdicts are deliberately absent. A PASS or a FAIL misattributed by a regular ex
 | `RESULTS_MULTINODE.md` | MN-H1, MN-H2 | yes |
 | `RESULTS_ORDER_PERMUTATION.md` | OP-H1, OP-H2, OP-H3 | yes |
 | `RESULTS_QUALITY.md` | - | yes |
+| `RESULTS_REFUSAL.md` | - | yes |
 | `RESULTS_RETUNED.md` | RT-H1, RT-H2, RT-H3 | yes |
 | `RESULTS_REVIEWER_FOLLOWUP.md` | - | yes |
 | `RESULTS_RISK.md` | RQ-H1, RQ-H2 | yes |

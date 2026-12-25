@@ -10,11 +10,17 @@ several adaptation concerns may run one loop per concern. Weyns
 et~al.\ catalogue patterns for organising such loops, from fully
 decentralised to hierarchical control~\cite{weyns2013}. That uncoordinated
 loops can interfere is well established: independent data-centre power
-managers fight one another~\cite{nopowerstruggles}, scaling each service of an
-application by itself causes oscillations that a coordinated autoscaler
-avoids~\cite{chamulteon}, and Kephart et~al.\ coordinated a performance
-manager and a power manager through one shared signal~\cite{kephart2007}.
-Interference is not inevitable. A network provider that picks routes and a
+managers fight one another~\cite{nopowerstruggles}, and scaling each service of
+an application by itself causes oscillations that a coordinated autoscaler
+avoids~\cite{chamulteon}. Kephart et~al.\ brought an existing performance
+manager and an existing power manager to pursue one utility function without
+a central controller, which took trial and error~\cite{kephart2007}. Load
+shedding and autoscaling are a pair that operators are warned about: a service
+that rejects requests at about the CPU level at which its autoscaler acts keeps
+the CPU low, and the autoscaler gets its signal late or
+never~\cite{yanacek2019}. Admission and capacity have also been optimised
+together~\cite{almeida2010}. Section~\ref{sec:trap} meets the same
+pair. Interference is not inevitable. A network provider that picks routes and a
 content provider that picks servers, taking turns, reach the joint optimum
 when they share one objective and the network carries no other traffic, and
 in general fall short of it~\cite{jiang2009}. In process control, Bristol's relative gain array measures when
@@ -50,14 +56,20 @@ Cheng and Nguyen jointly choose models, GPU provisioning, parallelism and
 routing under latency, accuracy and budget constraints, and compare the
 result with a heuristic that picks machines first and routes
 second~\cite{chengnguyen}, and Zhu et~al.\ design a cache jointly with a
-model selector~\cite{zhu2023}. Each reports a gain over separately
+model selector~\cite{zhu2023}. Most report a gain over separately
 configured or fixed alternatives. RouteBalance tests coordination most
 directly. Its split version uses the same estimates to choose the model
 first and then sends the request where the fewest are outstanding, and the
 fused design was faster in 43 and cheaper in 42 of 48
 settings~\cite{routebalance}. The split version also ignores the load when it
 chooses the model and normalises its scores differently, so the comparison
-measures more than the joint search. None of these systems, to our
+measures more than the joint search. ContinuumBench, a simulation study of
+the cloud--edge continuum, holds workload, calibration and metric fixed while nine
+controllers place the stages of an application, scale them, or do both. It
+finds that elastic capacity rather than elaborate placement decides how much
+work completes~\cite{continuumbench}; its joint controllers follow scaling
+rules of their own, so the worth of the joint decision is not isolated there
+either. None of these systems, to our
 knowledge, keeps the objective, forecaster, budgets and move limits while
 searching the knobs separately, and none controls the
 replica, semantic-cache and tier triple of a multi-tenant gateway. Our
@@ -67,21 +79,24 @@ were made of.
 
 \paragraph{Fair comparisons of controllers}
 The demand for a level playing field among autoscalers is not
-new~\cite{chameleon}, and recent studies repeat it close to our setting. Six
-methods based on deep reinforcement learning cost more than one rule-based
-scaler once that scaler was calibrated~\cite{zhang2026drl}. Learned
+new~\cite{chameleon}, and recent studies repeat it close to our setting. Set
+against six scalers trained by deep reinforcement learning, one calibrated
+rule was cheaper than all that kept violations low, although the best of them
+violated less under bursts~\cite{zhang2026drl}. Learned
 orchestrators looked robust until a pre-registered study evaluated them again
-and traced the impression to collapsed comparators and to choices in the
-evaluation~\cite{khilji2026}. A predictive autoscaler for LLM serving, taken
-apart one factor at a time, owed most of its gain to looking ahead by the
-start-up delay~\cite{liu2026}. In machine learning, re-evaluations
-under equal tuning budgets erased claimed gains in language
-modelling~\cite{melis2018}, generative adversarial networks~\cite{lucic2018}
-and deep reinforcement learning~\cite{henderson2018}, and Hoefler and Belli
+and traced much of the impression to collapsed comparators and to choices in
+the evaluation~\cite{khilji2026}. A predictive autoscaler for LLM serving was
+taken apart one factor at a time, and looking ahead by the start-up delay
+proved the largest single factor~\cite{liu2026}. In machine learning,
+re-evaluations under equal tuning budgets erased claimed gains in language
+modelling~\cite{melis2018} and generative adversarial
+networks~\cite{lucic2018}; in deep reinforcement learning, the random seed or
+an implementation detail alone could change which method came out
+ahead~\cite{henderson2018}. Hoefler and Belli
 set out reporting rules for performance measurements~\cite{hoefler2015}.
 Pre-registration, committing hypotheses, design and analysis before data
 exist, separates confirmatory from exploratory claims~\cite{nosek2018}.
-We apply these practices to our own controller: every campaign reported
-here has a protocol committed before its first run, and every correction
-of a comparator is a new protocol beside the old record, never an edit of
-it.
+We apply these practices to our own controller: each of the campaigns
+reported here has a protocol committed before its first
+run, and every correction of a comparator is a new protocol beside the old record,
+never an edit of it.

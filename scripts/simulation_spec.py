@@ -16,6 +16,7 @@ import argparse
 import dataclasses
 import inspect
 import sys
+import textwrap
 from pathlib import Path
 
 import yaml
@@ -36,6 +37,7 @@ LEVEL_ARMS = ["jcac_level", "jcac_level_decoupled", "jcac_level_ratchet", "jcac_
               "layered_small_level_capped", "layered_small_level_gated", "hpa_level_capped", "keda_level_capped",
               "layered_costaware_gpu_gated", "layered_costaware_gpu_capped", "layered_small_gpu_gated",
               "hpa_gpu_capped"]
+SEARCHES = ("_best_for_tenant", "_best_for_tenant_decoupled", "_best_for_tenant_knobwise")
 
 
 def table(header, rows):
@@ -45,7 +47,7 @@ def table(header, rows):
 
 
 def code(fn) -> list[str]:
-    return ["```python", inspect.getsource(fn).rstrip(), "```"]
+    return ["```python", textwrap.dedent(inspect.getsource(fn)).rstrip(), "```"]
 
 
 def arm_rows(arms: list[str]) -> list[tuple]:
@@ -64,6 +66,9 @@ def render() -> str:
     L += ["## Control loop and planner", ""]
     L += table(["parameter", "value"], [
         ("control interval", f"{model.CONTROL_INTERVAL_S} s"),
+        ("a plan is made from", "the demand of the interval that has just ended"),
+        ("... and scored on", "the interval that follows, whose demand it did not see"),
+        ("carried from one interval to the next", "the configuration only: no backlog of unserved requests"),
         ("replica moves per interval (published lattice)", controller.DELTA_REPLICAS),
         ("replica moves per interval (wide lattice, WIDTH)", f"{controller.WIDE_DELTA_REPLICAS[0]}..{controller.WIDE_DELTA_REPLICAS[-1]}"),
         ("cache levels (MB)", model.CACHE_LEVELS_MB),
@@ -73,11 +78,17 @@ def render() -> str:
         ("cost scale c0 (per tenant-step)", f"${controller.COST_SCALE_USD}"),
     ])
     L += ["", "Forecaster (`controller.Forecast`, default `trend`):", ""] + code(controller.Forecast)
+    L += ["", "The three searches over one tenant's knobs: joint, decoupled and knob-wise. With `converge_sweeps` on, "
+          "as in every arm of the audited campaigns, each moves a tenant only where the move scores strictly better "
+          "than staying:", ""]
+    for search in SEARCHES:
+        L += [*code(getattr(controller.JCACController, search)), ""]
 
-    L += ["", "## Plant", ""]
+    L += ["## Plant", ""]
     L += table(["parameter", "value"], [
         ("replica capacity", f"{model.REPLICA_CAPACITY_WU} work units/s"),
         ("work units per request kind", model.WORK_UNITS),
+        ("share of an AI request's work units by tier (`none`: refused)", model.WU_TIER_FACTOR),
         ("cacheable fraction per AI kind", model.CACHEABLE_FRACTION),
         ("cache hit curve", f"h(c) = {model.CACHE_HIT_MAX} c / (c + {model.CACHE_HALF_MB}) of the cacheable share"),
         ("cache-hit latency", f"{model.CACHE_HIT_LATENCY_MS} ms"),
@@ -133,6 +144,9 @@ def render() -> str:
     L += table(header, arm_rows(PAPER_ARMS))
     L += ["", "Level-field arms (`PREREG_LEVEL`, `PREREG_LEVEL_LAG`, `PREREG_LEVEL2`):", ""]
     L += table(header, arm_rows(LEVEL_ARMS))
+    L += ["", "`PREREG_REFUSAL` runs the first four of them, and `jcac_level` also deciding its knobs in one round, "
+          "replicas first or tier first (`research/analysis/exploratory_refusals.py`), on two plants: a refused "
+          "request (`none`) leaves all of its work on the replicas, as above, or a twentieth of it.", ""]
     L += ["", "Tuned baseline parameters (`eval/baselines/tuned.yaml`, `eval/baselines/tuned_arms.yaml`):", "",
           "```yaml", yaml.safe_dump(systems.tuned_params(), sort_keys=True).rstrip(),
           "---", yaml.safe_dump(systems.tuned_arms(), sort_keys=True).rstrip(), "```", ""]

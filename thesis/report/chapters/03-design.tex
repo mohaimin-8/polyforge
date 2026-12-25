@@ -110,17 +110,34 @@ objective is
 \begin{split}
 J(x)={}&\alpha\frac{1}{S}\sum_{i}\mathrm{cost}_i(x_i)
       +\beta\sum_{i}\mathrm{obj}_i(x_i)
-      +\gamma\sum_{i}w_i\bigl(1-\mathrm{Jain}(s(x))\bigr)\\
+      +\gamma\bigl(1-\mathrm{Jain}(s(x))\bigr)\\
       &+\gamma\sum_i \nu_i\,\rho_i(x_i)
       +\lambda\sum_i \mathrm{sw}_i(x_i),
 \end{split}
 \end{equation}
-where $s(x)_i = 1-\mathrm{viol}_i(x_i)$ is the per-tenant SLO-satisfaction
-vector entering Jain's index~\citep{jain1984}, $\nu_i$ is an exogenous
-interference score from the noisy-neighbor detector, and $\mathrm{sw}_i$
+where $S=\$0.01$ per tenant-step scales the cost,
+$\mathrm{obj}_i=\log(1+\mathrm{exc}_i)$ compresses the relative amount
+$\mathrm{exc}_i$ by which the tenant's p95 latencies overshoot their targets,
+$s(x)_i = 1-\mathrm{viol}_i(x_i)$ is the per-tenant SLO-satisfaction
+vector entering Jain's index~\citep{jain1984}, with $\mathrm{viol}_i$ the same
+overshoot capped at 1 per request family, $\nu_i$ is an exogenous
+interference score from the noisy-neighbor detector and $\rho_i$ the tenant's
+replicas and cache as shares of what it may hold, and $\mathrm{sw}_i$
 counts switches (hysteresis). Feasibility intersects per-tenant budget caps
 with two cluster-level caps, $\sum_i c_i\le C$ and $\sum_i r_i\le R$, both
 separable in a scan.
+
+The planner's objective is not quite the score $J$ by which
+Section~\ref{sec:method-metrics} judges it, in two ways. The planner takes the
+logarithm of the overshoot where the score takes the capped violation. And here
+cost and overshoot are summed over the tenants while fairness is added once,
+whereas the score averages all three, so that with eight tenants the planner
+gives fairness an eighth of the weight the score gives it. Neither difference
+carries a result: planning with the score's own fairness weight changed $J$ by
+$+0.0001$ $[-0.0006, +0.0008]$ on the main matrix, planning with its violation
+term as well by $+0.0034$ $[-0.0036, +0.0105]$, and joint search stayed 1.5 to
+1.7\% better than separate search either way (exploratory,
+\evfile{EXPLORATORY\_RERUNS.md}, section 13).
 
 Demand enters through a pluggable forecaster. The code default is a linear
 trend; damped Holt smoothing~\citep{holt2004} is the documented recommended
@@ -173,7 +190,13 @@ tenants, small enough for an exhaustive joint optimum, the anchored two-sweep
 solver matched it in all 120 (\evfile{COORD\_GAP\_ANCHORED.md}); what the error
 cost was the guarantee, not a measured loss there.
 
-\textbf{Scope.} A block-coordinate minimum is \emph{not} guaranteed to be
+\textbf{Scope.} The proposition assumes one objective for all tenants. The
+code multiplies the fairness term by 0.5 plus a fairness weight that may be
+set per tenant; the weight was 0.5 in every campaign, so the factor was 1.
+With unequal factors $a_i$ the sweeps still end, because every update then
+lowers $\sum_i g_i(x_i)/a_i+\gamma(1-\mathrm{Jain})$, with $g_i$ the tenant's
+own terms; but they end at a coordinate-wise minimum of that sum, not of $J$.
+A block-coordinate minimum is also \emph{not} guaranteed to be
 the global minimizer: the Jain coupling is non-separable, and a simultaneous
 multi-tenant move could in principle beat a coordinate-wise optimum. The
 proposition claims exactly what the solver delivers --- unilateral-move

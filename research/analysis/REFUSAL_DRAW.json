@@ -1,0 +1,19 @@
+{
+  "protocol": "PREREG_REFUSAL.md",
+  "protocol_sha256": "e120c6614a375cbea31ae0d8a1562bd089bb36517699040c77e9508996cf1233",
+  "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+  "round": 35127525,
+  "round_due_utc": "2026-12-25T08:05:39Z",
+  "randomness": "5fe45cd1204b8c18b2a0a05415c04e68be6e1e27352b693565db7d058eea01f5",
+  "signature": "a941072067ba2128876d96a1cc22d15668b676313aedbca13392fd60afdf7e7303b648ce6db578a553bf9bc18e28ee9e",
+  "relays": [
+    "https://api.drand.sh",
+    "https://api3.drand.sh"
+  ],
+  "master_seed": "2505437fba6b2ffbcdff8be77d61d118db054d4b2a8c9bc4f14c67ca0592c340",
+  "fetched_utc": "2026-12-25T08:05:45.758213Z",
+  "genesis_time": 1692803367,
+  "period": 3,
+  "t0": "2026-12-25T07:35:39Z",
+  "commit": "552446fe38543e93ef5030c4564307df307ecdd7"
+}

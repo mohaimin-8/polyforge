@@ -35,7 +35,8 @@ v1 gate frozen in roadmap; \evfile{run\_analysis.py} \\
 \addlinespace
 Ablations: $-$joint $+2884\%$ cost (published comparator; see the
 layered-fix row for the surviving margin); $-$eviction $+35.7\%$;
-$-$classifier $-45\%$ relative hits &
+$-$classifier $+2.1\%$ cost, $-3.4\%$ relative hits; $-$fairness term: no
+significant change &
 \evfile{RESULTS.md} (ablation tables) &
 \evfile{run\_analysis.py} \\
 \addlinespace
@@ -80,7 +81,8 @@ EP-H1a FAIL), $-14.1\%$ vs.\ \texttt{keda\_fair}; unbounded severity
 \evfile{PREREG\_EVICTION\_PARITY.md}; \evfile{analysis\_eviction\_parity.py} \\
 \addlinespace
 Trace parity: Azure $-7.1\%$ (TP-H1a/b PASS); BurstGPT $-52.2\%$ mean but
-TP-H1a FAIL; severity reverses on BurstGPT ($58\times$, TP-H3a/b FAIL) &
+TP-H1a FAIL; severity worse on both (Azure 0.067 against 0, TP-H3a/b PASS by
+rank; BurstGPT $58\times$, TP-H3a/b FAIL) &
 \evfile{RESULTS\_TRACE\_PARITY.md} &
 \evfile{PREREG\_TRACE\_PARITY.md}; \evfile{analysis\_trace\_parity.py} \\
 \addlinespace
@@ -95,7 +97,8 @@ Cost win and SLO penalty are the same windows (characterisation only) &
 \evfile{RESULTS\_WINDOW\_CHARACTER.md} &
 \evfile{analysis\_window\_character.py} (post hoc, not citable as a result) \\
 \addlinespace
-Sweep-order confound immaterial: max Jain excursion 0.0001 (OP-H1 FAIL as
+Sweep-order confound immaterial: at most 0.0076 in Jain between six orders,
+0.0001 outside the other five's range for the published one (OP-H1 FAIL as
 a strict bound, OP-H3 PASS on cost) &
 \evfile{RESULTS\_ORDER\_PERMUTATION.md} &
 \evfile{PREREG\_ORDER\_PERMUTATION.md}; \evfile{analysis\_order\_permutation.py} \\
@@ -286,37 +289,62 @@ lag (LEVEL\_LAG, 4 of 5); best variant 3 of 19 (LEVEL2) &
 \evfile{PREREG\_LEVEL2.md}; \evfile{analysis\_level.py},
 \evfile{analysis\_level\_lag.py}, \evfile{analysis\_level2.py} \\
 \addlinespace
-181 scored tests over all campaigns, 89 PASS; 66 survive Holm and 83
+What a refused request costs, and the trap between two loops it opens
+(exploratory) &
+\evfile{EXPLORATORY\_RERUNS.md} (sections 14 to 19) &
+\evfile{exploratory\_reruns.py}, \evfile{exploratory\_level.py},
+\evfile{exploratory\_width.py}, \evfile{exploratory\_dose.py},
+\evfile{exploratory\_refusals.py} \\
+\addlinespace
+The trap, registered: with light refusals joint search gains 5.5--20.3\%, and one round
+with the replicas first gives back 64--92\% of it (REFUSAL, 20 of 20) &
+\evfile{RESULTS\_REFUSAL.md} &
+\evfile{PREREG\_REFUSAL.md}, \evfile{REFUSAL\_DRAW.json};
+\evfile{refusal\_campaign.py}, \evfile{analysis\_refusal.py} \\
+\addlinespace
+201 scored tests over all campaigns, 109 PASS; 83 survive Holm and 102
 Benjamini--Yekutieli across all of them (exploratory) &
 \evfile{HYPOTHESIS\_LEDGER.md} &
 \evfile{hypothesis\_ledger.py} \\
 \addlinespace
 \multicolumn{3}{@{}l}{\textit{Chapter~\ref{ch:programme2}: the interaction index (map: \evfile{research/PROGRAMME2.md})}} \\
 \addlinespace
-The index bounds the one-step loss of per-knob search; 0 violations on
-1{,}386{,}936 decisions where it applies &
+The index bounds the one-step loss of per-knob search; it applied to
+1{,}386{,}936 of 1{,}436{,}736 logged decisions (96.5\%), with 0 violations &
 \evfile{research/theory/INDEX\_THEORY.md}, \evfile{PROPERTY\_CHECKS.md},
 \evfile{INDEX\_PILOT.md}, \evfile{DOSE\_RESPONSE\_PILOT.md},
 \evfile{research/controls/ADVERSARIAL\_SEARCH.md},
 \evfile{research/external/routebalance/RESULTS.md} &
-\evfile{scripts/reproduce\_programme2.py} (39 steps) \\
+\evfile{scripts/reproduce\_programme2.py} (40 steps) \\
 \addlinespace
 Gain of joint search against step width and coupling &
 \evfile{research/theory/DOSE\_RESPONSE\_PILOT.md} &
 \evfile{dose\_response\_pilot.py}; figure:
 \evfile{research/paper-p2/figures/make\_figures.py} \\
 \addlinespace
-Tuned per-knob control ties joint control in 5 of 6 campaigns &
+Tuned per-knob control ties joint control in 5 of 6 campaigns (4 of 6 when
+tuned per workload class) and never loses by more than 0.8\% &
 \evfile{research/comparators/full/*/report.md} &
 \evfile{tune.py}; \evfile{rerender.py} \\
+\addlinespace
+One replica served nearly every tenant in those campaigns; what separate search loses as
+the load grows (exploratory) &
+\evfile{EXPLORATORY\_RERUNS.md} (section 20) &
+\evfile{exploratory\_knobs.py}, \evfile{analysis\_exploratory\_knobs.py} \\
+\addlinespace
+H9, registered: at 16 times the load per-knob search loses 14.2\% of $J$, one knob at a time 0.3\%;
+7 of 7 claims supported &
+\evfile{research/registration/load/SCORE.md} &
+\evfile{PROTOCOL\_LOAD.md}, \evfile{LOAD\_DRAW.json}; \evfile{load\_campaign.py}, \evfile{load\_score.py} \\
 \addlinespace
 Kubernetes pilot: joint 20--60\% below per-knob &
 \evfile{research/hvpa/PILOT\_LIVE.md};
 \evfile{research/registration/PROTOCOL\_H8.md} (section 2) &
 \evfile{testbed/hvpa/pilot.py}; \evfile{main\_runs.py sizes} \\
 \addlinespace
-The simulator did not validate against the testbed (29.8\% vs.\ 25\%) &
-\evfile{testbed/validation/VALIDATION\_V2.md} &
+The simulator did not validate against the testbed (65.4\%, then 29.8\%,
+vs.\ 25\%) &
+\evfile{testbed/validation/VALIDATION.md}, \evfile{VALIDATION\_V2.md} &
 \evfile{testbed/validation/score.py} \\
 \addlinespace
 Registered campaigns WP14 (H1--H4) and H8, registered late &

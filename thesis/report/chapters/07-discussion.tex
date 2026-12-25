@@ -22,7 +22,8 @@ comparators were corrected (Chapter~\ref{ch:level}). Third, \emph{live
 checks}, and they did not validate the simulator: the replica-only ordinal
 check tested wiring only, and when predictions for 20 testbed cells were
 committed before the cells ran, the simulator missed SLO attainment by a
-median of 29.8\% against a 25\% target, although it ranked the cells well
+median of 65.4\%, and in a second round, revised and on new cells, by 29.8\%,
+against a 25\% target; the revised one ranked the cells well
 ($\rho = 0.89$; Section~\ref{p2:sec:testbed}). What is not claimed: that a
 simulated result would hold on a live system, or that absolute dollars or
 latencies transfer to any production fleet.
@@ -158,8 +159,14 @@ what one thing this thesis shows. The load-bearing claim is narrow and
 falsifiable: \emph{under a stated, partially calibrated system model, with
 replicas, cache and model tier moving in rate-limited steps, searching the
 three knobs together rather than separately improves the objective by at most
-4.5\% in every registered setting, and the loss of separate search is bounded,
-decision by decision, by the interaction index.} The claim this paragraph
+4.5\% in every campaign on the plant as first registered, and the loss of separate search
+is bounded, decision by decision, by the interaction index.} It is a claim about that plant:
+where refusals leave the replicas idle, joint search is worth 5.5--20.3\% to a controller
+that lets its replicas go quickly, which a registered campaign on fresh demand confirmed
+(Section~\ref{sec:level-trap}). On the second study's plant separate search lost 14.2\%
+at a load that one replica cannot serve (H9, Section~\ref{p2:sec:h9}). In both cases loops that decide in
+turn, the replicas first, get most of it back. The
+claim this paragraph
 carried until December 2026, that joint control beats any single-knob baseline
 tuned on the same objective, is withdrawn (Chapter~\ref{ch:level}). Everything else (the
 real-trace replays, the forecasting decomposition, the cache and isolation
@@ -170,8 +177,8 @@ are read against that one claim.
 \begin{itemize}
   \item \textbf{Substrate.} Headline numbers are simulator decision quality,
         and the simulator is not validated against a live system: it missed
-        the testbed's SLO attainment by 29.8\% against a 25\% target
-        (Section~\ref{p2:sec:testbed}). The thesis claims stand on the
+        the testbed's SLO attainment by 65.4\%, and after a revision by
+        29.8\%, against a 25\% target (Section~\ref{p2:sec:testbed}). The thesis claims stand on the
         simulator and real-data-replay substrates alone.
   \item \textbf{All three knobs have run live on one host only.} On the kind
         cluster the data plane burns fixed CPU per request kind, so cache and
@@ -183,20 +190,38 @@ are read against that one claim.
         replication was not funded and has not run. Behind several
         control-plane pods its planner read only a fraction of the web
         demand, a defect found later whose effect on the verdicts is not
-        measured (Section~\ref{sec:eval-live-plane}).
+        measured (Section~\ref{sec:eval-live-plane}). And no live run ever
+        refused a request: the gateway answers a tenant whose tier the planner
+        sets to ``none'' from its default tier. At most 61 of the 19{,}239 AI
+        requests that reached a model under the published controller in B1$'$ can
+        have come from such plans, and none of the calibrated controller's. The
+        shedding on which Section~\ref{sec:level-policy} turns is therefore
+        untested outside the simulator.
   \item \textbf{Latency is p95, request-level.} The simulator's tail beyond
         p95 is not credible and is not reported; token-level dynamics (TTFT,
         decode-length tails, head-of-line blocking under continuous
-        batching) are outside the model. The live path measures real
+        batching) are outside the model, and so is memory: an overloaded interval
+        leaves no backlog for the next, and a change of tier takes no time. The live path measures real
         percentiles, and one sitting recorded bursty CRUD at p95 2.98\,ms and
         p99 8.01\,ms (\evfile{RESULTS\_LIVE\_CHAOS\_P99.md}); no simulated
         table is restated with it.
   \item \textbf{Trace scope.} Demand claims rest on BurstGPT plus the Azure
-        LLM 2024 release; prompt claims on LMSYS-Chat-1M. One
+        LLM 2024 release; prompt claims on LMSYS-Chat-1M. Both demand traces were
+        divided among tenants by us, so on a replay all tenants of a stream
+        burst at once; tenants that burst at different times would leave each
+        other more room under the cluster caps. One
         generalization failure is already published (the seasonal
         non-transfer), which is the strongest available evidence that the
         remaining claims are scoped honestly. FaaS/VM traces were
         deliberately descoped as non-LLM demand.
+  \item \textbf{What a refused request costs is assumed.} The simulated replicas
+        do a refused request's full work, and $J$ sends no bill for the missing
+        answer. No measurement supports either choice, and which load is right
+        depends on where a gateway refuses, at its door or after most of the work is
+        done. No registered verdict changes, but the standing of the complete policy
+        against several per-layer arms does, and so does the worth of coordination
+        for one controller (Sections~\ref{sec:level-policy}
+        and~\ref{sec:level-trap}).
   \item \textbf{Tenant count.} Eight tenants per cluster is the studied
         composition factor; the planner's measured scaling (exponent 1.45,
         timeout crossover at 128 tenants) bounds, but does not remove, the
@@ -322,10 +347,10 @@ are read against that one claim.
         operator who weighs lateness more should prefer the tuned reactive
         scaler; one who weighs it less may prefer \jcac{}'s cheaper, later
         service.
-  \item \textbf{Many tests were run.} The campaigns scored 181 tests with a
-        p-value, each corrected only within its own campaign. Of the 89 that
-        passed, 23 do not survive a strict correction across all of them, and
-        the directional test of coordination (JN-C1) is one of the 23
+  \item \textbf{Many tests were run.} The campaigns scored 201 tests with a
+        p-value, each corrected only within its own campaign. Of the 109 that
+        passed, 26 do not survive a strict correction across all of them, and
+        the directional test of coordination (JN-C1) is one of the 26
         (Section~\ref{sec:method-stats}). The load-bearing claim does not need
         that test: it rests on the measured size of the effect and on a bound.
   \item \textbf{The evidence chain is self-contained.} Simulator, baselines,
@@ -337,7 +362,7 @@ are read against that one claim.
         DOI \href{https://doi.org/10.5281/zenodo.22801195}{10.5281/zenodo.22801195}~\citep{polyforge2026zenodo},
         with every raw database, pre-registration and record and a SHA-256
         manifest --- together with the OSF registration of the first 48 of
-        the 65 protocols, frozen and public (DOI
+        the 66 protocols, frozen and public (DOI
         \href{https://doi.org/10.17605/OSF.IO/DYZKV}{10.17605/OSF.IO/DYZKV}), a post-run witness
         stated as such; until a third party re-runs the
         campaigns, the published nulls and the immutable commit history are the

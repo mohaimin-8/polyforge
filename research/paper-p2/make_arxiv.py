@@ -27,8 +27,8 @@ OUT = REPO / "research" / "out" / "arxiv"
 PENDING = re.compile(r"\\pending\{")
 SECTIONS = ["macros.tex", "sec-intro.tex", "sec-setting.tex", "sec-index.tex", "sec-substrates.tex",
             "sec-results.tex", "sec-registered.tex", "sec-related.tex", "sec-threats.tex",
-            "sec-artifacts.tex", "sec-conclusion.tex"]
-FIGURES = ["figures/dose_response.pdf", "figures/index_gain.pdf"]
+            "sec-artifacts.tex", "sec-conclusion.tex", "sec-proofs.tex"]
+FIGURES = ["figures/dose_response.pdf", "figures/load_sweep.pdf", "figures/index_gain.pdf"]
 
 
 def run(cmd: list[str], cwd: Path) -> None:

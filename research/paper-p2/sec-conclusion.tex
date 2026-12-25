@@ -2,31 +2,46 @@
 
 How much a per-knob search loses against a joint one is, decision by
 decision, bounded by a number the planner already has: the range of what is
-left of its objective after each knob's own effect is removed. On 1.39
-million logged decisions in four campaigns the bound never failed where it
-applies. At the one- and two-replica steps that rate-limited autoscalers
-take, the loss was near zero and so was the gain of joint control: tuned
-per-knob control tied joint control on 120 held-out workloads in five of six
-campaigns, and every controller, joint or not, lost more to the hindsight
-static plan than coordination could recover. The gain appeared where steps
-were wide and capacity shared, rising to a few hundredths of $J$, and, in the
-averages of a pilot too small to exclude zero, on a real cluster where two
-knobs multiply into the bill. The index ranks designed
-regimes by their gain but predicts fresh ones only modestly, less well than
-the realised one-step loss, and it cannot see gains made on decisions that
-start infeasible or explain where a published fused router's gains came from.
+left of its objective after each knob's own effect is removed. In four
+campaigns the bound applied to 96.5\% of 1.44 million logged decisions. At
+one- and two-replica steps the loss of a decision was near zero wherever we measured it.
 
-For practitioners this suggests a test before building a joint controller:
-log the candidate boxes the existing planner scores, compute the index and
-the one-step loss with \texttt{index-probe}, and coordinate only where both
-are large. For researchers it suggests reporting, beside any joint-versus-
-decoupled comparison, the step widths, the shared capacity and the share of
+What a whole run loses depends on whether the replicas have work. Where one replica served
+nearly every tenant, tuned per-knob control tied joint control on 120 held-out
+workloads in five of six campaigns, in four when tuned per workload class,
+and never lost by more than 0.8\%. There was nothing to coordinate, and in five of the six both ended further
+behind the best fixed plan chosen with hindsight than behind each other. At 16 times the load
+per-knob control lost 14.2\% [12.7, 15.7] on 300 new workloads, in a campaign registered before they
+existed. Its knobs each answer the state before the interval, and together they keep refusing
+tenants that a joint decision would serve. A missed chance lasts, so a loss too small to
+see in any one decision becomes a large one over the run. Knobs decided in turn, the replicas first, lost 0.3\%.
+The gain also appeared where steps
+were wide and capacity shared, rising to a few hundredths of $J$; in exploratory
+re-runs of that experiment, at short steps too, once refusing a request freed the replicas it would have
+used, which a registered campaign has confirmed on our first study's plant
+(\evfile{RESULTS\_REFUSAL.md}); and, in the averages of a pilot too small to exclude zero, on a real cluster where
+two knobs multiply into the bill. The index ranks designed
+regimes by their gain but predicts fresh ones only modestly, less well than
+the realised one-step loss. It cannot see gains made on decisions that
+start infeasible, or a loss that builds up over a run, and it does not explain where a
+published fused router's gains came from.
+
+For practitioners this suggests three questions before building a joint controller. Do the
+replicas have work? Where one replica serves a tenant's peak, there is nothing to gain. May any
+loop refuse requests? Then let it decide after the loop that sets the replicas, on what that loop has just
+ordered, or put a price on a refusal: both leave the loops separate, and each took away more than half of
+the loss, though the two together did no better than the price alone. How strongly do the knobs interact?
+Log the candidate boxes the existing planner scores, compute the index and
+the one-step loss with \texttt{index-probe}, and coordinate where both
+are large, but count the refusals too, because the probe reads one decision at a time. For researchers it suggests reporting, beside any joint-versus-decoupled
+comparison, the step widths, the shared capacity, how busy the replicas were, how long
+tenants were refused, and the share of
 decisions outside the bound, because those set the answer.
 
-The registered tests decide what this paper may claim beyond its pilots:
+The registered tests that have not run decide what this paper may claim beyond that:
 whether the index predicts the gain on regimes drawn after registration
-(H2: \pending{H2 verdict}), whether joint and per-knob search are equivalent
-in an API-backed gateway (H3: \pending{H3 verdict}) and differ in self-hosted
+(H2: \pending{H2 verdict}), whether joint and per-knob search, at a load that one replica can
+serve, are equivalent in an API-backed gateway (H3: \pending{H3 verdict}) and differ in self-hosted
 pools (H4: \pending{H4 verdict}), and whether the account carries to a live
 Kubernetes system (H8: \pending{H8 verdict}). Whatever they show, the bound,
 the tool and the benchmark stand; what remains open is a run-level bound

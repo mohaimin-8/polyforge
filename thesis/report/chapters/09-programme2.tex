@@ -9,7 +9,7 @@ Chapter~\ref{ch:level} ends with a heuristic: decoupled search recovers the
 joint move unless a cross term between knobs reverses a per-knob choice, and
 cross terms grow with the square of the step. This chapter reports the
 second study of the thesis, which made that heuristic exact for one decision,
-measured it on five systems, and registered two confirmatory campaigns. Its
+measured it on five systems, and registered three confirmatory campaigns, one of which has run. Its
 text is that of the study's manuscript; its records live under
 \evfile{research/}, \evfile{testbed/} and \evfile{tools/} (map:
 \evfile{research/PROGRAMME2.md}). Everything in it is exploratory unless a
@@ -24,17 +24,21 @@ written are marked \pending{like this}.
 \input{../../research/paper-p2/sec-related}
 \input{../../research/paper-p2/sec-threats}
 \input{../../research/paper-p2/sec-artifacts}
+\input{../../research/paper-p2/sec-proofs}
 
 \section{Summary}
 \label{p2:sec:thesis-summary}\label{p2:sec:conclusion}
 
 The loss of searching the knobs separately is bounded, decision by decision,
-by the interaction index, and the bound held wherever its hypotheses did. At
-the narrow steps rate-limited autoscalers take, the loss and the gain of
-joint control were both near zero, which accounts for the null of
-Chapter~\ref{ch:level}; the gain appeared where steps were wide and capacity
-shared, and in the averages of a pilot, too small to exclude zero, on a real
+by the interaction index, and the bound applied to 96.5\% of the decisions
+that four campaigns logged. At one- and two-replica steps the loss of a decision was near
+zero, and where one replica could serve a tenant so was the gain of joint control, which accounts for the null of
+Chapter~\ref{ch:level}. The gain appeared where steps were wide and capacity
+shared. It appeared at two-replica steps too once the replicas had work: per-knob control lost 14.2\% [12.7, 15.7] in the registered
+campaign H9, because its loops kept refusing tenants, and knobs decided in turn lost
+0.3\%. That is the refusal trap of Section~\ref{sec:level-trap} again, on another plant. It also
+appeared in the averages of a pilot, too small to exclude zero, on a real
 cluster where two knobs multiply into the bill. The
 index ranks designed regimes by their gain but predicts fresh ones only
-modestly and misses gains made outside its hypotheses; the registered
-campaigns decide how far the account carries.
+modestly, and misses gains made outside its hypotheses or built up over a run. The two registered
+campaigns still to run decide how far the account carries.

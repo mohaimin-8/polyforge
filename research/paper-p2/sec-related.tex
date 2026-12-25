@@ -22,7 +22,11 @@ at a time \cite{tokenscale2026}, Cascadia replaces its deployment choices by
 uniform ones \cite{cascadia2026}, cross-model autoscaling changes the scaling
 signal and the coordination together \cite{crossmodel2026}, and a unified
 gateway is studied on an analytical model, without an optimised joint policy
-\cite{unifiedgateway2026}. A vision paper from the vLLM semantic-router
+\cite{unifiedgateway2026}. ContinuumBench simulates nine controllers of the
+cloud--edge continuum, of scaling, of placement or of both, on one workload,
+calibration and metric, and finds elastic capacity deciding how much work
+completes; its joint controllers scale by rules of their own
+\cite{continuumbench2026}. A vision paper from the vLLM semantic-router
 project states that workload, routing and pool decisions are not independent
 \cite{wrp2026}. These comparisons say what a joint design gained on one
 system. We ask the prior question, how much a decoupled search can lose and
@@ -65,8 +69,11 @@ of distributed with centralised predictive control \cite{scattolini2009dmpc}.
 In data centres, uncoordinated power managers can interfere
 \cite{raghavendra2008power}, and the interaction balance principle has been
 used to coordinate the local controllers of a web service
-\cite{mehrotra2013distributed}. Those are ways to coordinate; the index asks
-whether coordination is needed.
+\cite{mehrotra2013distributed}. Practitioners warn that load shedding can hide
+from an autoscaler the very load it should react to \cite{yanacek2019}; under load
+our per-knob planner falls into a relative of that trap, although both of its knobs
+see the demand (Section~\ref{p2:sec:load}). Those are ways to coordinate, or reasons
+to; the index asks whether a decision needs it.
 The process-control measures are defined for continuous plants near an operating point; the
 index here is defined on the finite box a discrete planner already scores,
 and bounds the loss of one decision exactly rather than asymptotically.

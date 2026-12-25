@@ -1,4 +1,4 @@
-% Sources: research/plant2/{FITS,CONSTANTS}.md; research/cachereplay/out/full/REPLAY.md;
+% Sources: research/plant2/{FITS,CONSTANTS}.md; research/cachereplay/out/full/{FIT,REPLAY}.md;
 % research/tierquality/{TIERS,SELFHOSTED}.md; research/population/{FEATURES,POPULATION}.md;
 % testbed/README.md; testbed/validation/{VALIDATION,VALIDATION_V2,COUPLING}.md;
 % research/hvpa/{VPA_MODEL,TWIN_PILOT}.md, research/registration/PROTOCOL_H8.md;
@@ -11,21 +11,30 @@ Plant~2 replaces every constant of our earlier simulator that was assumed
 with one that is measured, fitted with an interval, derived by a stated
 rule, a dated public price, or swept because nothing could be measured;
 \evfile{research/plant2/CONSTANTS.md} gives each constant's status, source
-and the range the sensitivity analysis varies it over.
+and the range the sensitivity analysis varies it over. (The work of an
+embedding or an agent request relative to a chat request is still assumed; no
+workload run on plant~2 contains either.)
 \begin{itemize}
 \item \emph{Congestion.} Latency against load on the testbed's model server,
   re-measured in November: a power form with fitted unloaded latency has
   exponent $0.796$ and the lowest held-out error (11.6\%) of the forms tried
-  (\evfile{FITS.md}). A July run gave $0.86$; the two disagree beyond their
-  intervals, so the sensitivity range spans both. The tail ratio is flat
+  (\evfile{FITS.md}). Fitted with the unloaded latency as measured, the exponent
+  is $0.66$ [0.62, 0.72], and it was $0.86$ [0.74, 0.95] in a July run: the two
+  runs disagree beyond their intervals, so the sensitivity range, 0.617 to 1,
+  spans both runs, both fits and our earlier simulator's 1. The tail ratio is flat
   (p95/mean $1.83$; the rising tail of the July run did not replicate).
 \item \emph{Cache.} One million real first turns of LMSYS-Chat-1M
   \cite{lmsyschat1m2024}, embedded and replayed through the gateway's own
-  cache logic (checked against its Go implementation): with cost-aware
-  eviction at cosine threshold 0.85 the hit rate saturates at 0.211, half of
-  it reached at 1.19\,MiB of heap, about 300 entries
-  (\evfile{research/cachereplay/out/full/REPLAY.md}). At the simulator's
-  cache sizes the cache knob is therefore close to on or off.
+  cache logic (checked against its Go implementation). With cost-aware
+  eviction at cosine threshold 0.85, the saturating curve fitted to the replay,
+  which the simulator uses, has its ceiling at 0.211 and reaches half of it at
+  1.19\,MiB of heap, about 300 entries
+  (\evfile{research/cachereplay/out/full/FIT.md}). The curve flattens too
+  early. The replayed rate was 0.236 at 8,192 entries, 0.289 at 16,384, about what
+  the simulator's smallest cache (64\,MiB) holds, and 0.312 without a limit
+  (\evfile{REPLAY.md}). The cache knob is thus close to on or off, as the curve
+  says, but a cache that is on hits about 30\% less often than in the replay
+  (Section~\ref{p2:sec:threats}).
 \item \emph{Tiers.} Mode A takes price and answer quality per tier from
   RouterBench's recorded responses \cite{routerbench2024}. Mode B's quality
   was measured on 500 ARC questions \cite{clark2018arc}: Qwen2.5 at 0.5B,
@@ -35,21 +44,34 @@ and the range the sensitivity analysis varies it over.
 
 \subsection{Workloads as a population}\label{p2:sec:population}
 
-A workload is eight tenants, each a real 600\,s window of the BurstGPT trace
-\cite{burstgpt2024} or the Azure LLM inference traces \cite{azurellmtrace2024},
-with its rate, tokens and burstiness, refitted as a two-state Markov-modulated
-Poisson process. The population process drew 240 workloads, split into a
-tuning half and an evaluation half of 120 each, stratified by class
-(\texttt{api\_or\_code} or \texttt{conversation}, the stream family carrying
-the larger share of demand); the halves match on log rate, log budget and
-stream mix (\evfile{research/population/POPULATION.md}). Every comparator
-was tuned on the first half and is evaluated on the second, and the
-registered campaign draws 120 new workloads from the same process.
+A workload is eight tenants. Each draws one of six request streams (the
+API and the conversation traffic of ChatGPT and of GPT-4 in the BurstGPT trace
+\cite{burstgpt2024}, code and conversation in the Azure LLM inference traces
+\cite{azurellmtrace2024}) and a real 600\,s window of it. The window gives the burstiness, refitted as a
+two-state Markov-modulated Poisson process. Its mean prompt and response lengths
+are kept with the tenant but not simulated: in mode~B every request counts as the
+48 tokens its capacity was measured with. The rate does not come from the window, because
+the traces' rates belong to whole services: it is drawn log-uniformly from
+0.5 to 20 requests per second and the process rescaled to it. SLO class and
+budget (one to three times the plant's cost of serving the tenant's mean
+demand) are drawn as well. The traces name no tenants, so putting eight windows
+together is our construction. Rescaling a busy stream costs it most of its
+autocorrelation (Azure conversation, medians: 0.56 at 10\,s in the real windows, 0.08 in
+the tenants; \evfile{research/population/POPULATION.md}). The \texttt{native}
+campaigns replay real arrivals instead, which keeps the burstiness of thin
+streams, but not of busy ones thinned to a tenant's rate.
+
+The process drew 240 workloads, split at random into a tuning half and an
+evaluation half of 120 each. A workload's class, \texttt{api\_or\_code} or
+\texttt{conversation}, is the stream family that carries the larger share of its
+demand. Every comparator was tuned on the first half and is evaluated on the
+second, and the registered campaign draws 120 new workloads from the same
+process.
 
 \subsection{A testbed, and a simulator that did not validate}\label{p2:sec:testbed}
 
-The testbed is a kind cluster on one 8-core laptop: llama.cpp model servers
-for the small and mid tiers, the gateway with its semantic cache, k6 load and
+The testbed is a kind cluster on one laptop with four cores (eight hardware
+threads): llama.cpp model servers for the small and mid tiers, the gateway with its semantic cache, k6 load and
 Prometheus (\evfile{testbed/README.md}). Before any live comparison, the
 simulator's predictions for 20 cells were committed and the cells run
 (\evfile{testbed/validation/VALIDATION.md}). The targets were a median

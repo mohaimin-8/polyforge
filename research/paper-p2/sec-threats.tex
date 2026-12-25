@@ -5,8 +5,22 @@
 twice the violation, half the unfairness) are our earlier study's, and a different
 weighting could move small differences across zero; the specification curve
 varies the plant and the budget modes and shows that the verdict's sign
-depends on such choices, so no sign is claimed from one specification. The
-index bounds the loss of one decision, not of a run. The run-level
+depends on such choices, so no sign is claimed from one specification. When a
+planner sets the tier to none, our simulators still charge the replicas the
+full work of the requests it refuses, and what a refusal leaves on a real gateway's
+replicas we have not measured. On plant~2 the choice cannot matter: a tenant's
+replicas serve its AI requests and nothing else, so while those are refused nobody
+feels the load. On our earlier study's plant it does. We ran its planners again with
+a twentieth of that work (exploratory; \evfile{EXPLORATORY\_RERUNS.md}, sections 14,
+15 and 18). The bound held on every decision it applied to, and the mean index
+ranked the gains of the 25 dose--response regimes better than before ($\rho=0.83$
+against 0.74). The gains themselves moved. At one- and two-replica steps they
+reached 0.0115 [0.0035, 0.0204], 2.0\% of the per-knob arm's $J$. For a later planner
+of that study, which lets replicas go as soon as the load falls, a registered campaign
+on fresh seeds then found joint search 5.5 to 20.3\% ahead, and deciding the replicas
+before the tier gave back 64 to 92\% of it (\evfile{RESULTS\_REFUSAL.md}): the trap of
+Section~\ref{p2:sec:load}, on another plant. The index
+bounds the loss of one decision, not of a run. The run-level
 conjecture is false (Section~\ref{p2:sec:index:limits}), and the registered
 predictor is a mean over decisions, so H2 tests an empirical association
 that the theorem motivates but does not imply.
@@ -22,11 +36,21 @@ budgets and caps make such decisions possible in every campaign, and each
 count reports them.
 
 \emph{External.} The simulator did not validate against the testbed (median
-attainment error 29.8\% against a 25\% target), so the simulated results are
-statements about the plant. The testbed is one 8-core host whose two tiers
+attainment error 65.4\%, then 29.8\%, against a 25\% target), so the simulated results are
+statements about the plant. That plant has no memory: an interval that overloads its
+replicas leaves no backlog for the next. Its cache curve gives a hit rate near 0.21 at
+the sizes the planners choose from, where the replay measured 0.29 to 0.31. The
+sensitivity range of the ceiling, 0.118 to 0.329, holds those rates; on plant~B the gain of joint
+search falls by 0.0017 across that range, against a mean gain of 0.0033
+(\evfile{MORRIS\_r20\_crn.md}). The testbed is one four-core host whose two tiers
 slow each other; its model servers run on CPUs; no result here comes from a
 GPU cluster. The population is built from two public trace families and
-carries their biases. RouteBalance was modelled from its code and data, not
+carries their biases; its tenants are less autocorrelated than the services
+they are cut from, and all their requests are LLM requests. Their load on the
+replicas is light by our construction, which is why the comparator campaigns could
+only tie (Section~\ref{p2:sec:wp9}); and mode~B counts every answer as 48 tokens,
+where the windows' answers have 159 on average, with which 11\% of the tenants would
+need a second replica. RouteBalance was modelled from its code and data, not
 run, with three fitted parameters and the simplifications its report lists.
 The Kubernetes pair is one CPU-bound service on the same host.
 
@@ -36,6 +60,7 @@ corrected (Holm). The Kubernetes pilot has six pairs per regime, and every one
 of its intervals includes zero. The blind test is one rule on 40 regimes. The adversarial
 search's refutation corner held 51 regimes during the search, of which 35
 had runs of their own, all from one hill-climb; one was confirmed on fresh
-seeds. The theorems are property-tested, not peer-checked. The registrations
-are late (Section~\ref{p2:sec:seeds}); the seeds were nonetheless fixed by a
-public commit a day before the randomness existed.
+seeds. The proofs (\proofsref) are short and were checked numerically, but no
+second person has read them yet. The registrations of H1 to H4 and of H8
+are late (Section~\ref{p2:sec:seeds}), and H9 has no registry entry. Their seeds were nonetheless
+fixed by a public commit before the randomness existed: a day before it, and for H9 half an hour.

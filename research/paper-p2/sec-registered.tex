@@ -5,9 +5,10 @@
 \section{Registered tests}\label{p2:sec:registered}
 
 The exploratory evidence chose the regimes, sized the samples and wrote the
-hypotheses; none of it is reused as confirmatory evidence. Two campaigns
+hypotheses; none of it is reused as confirmatory evidence. Three campaigns
 test the account on data that did not exist when their protocols were
-frozen.
+frozen. The last one registered, H9, has run and is scored
+(Section~\ref{p2:sec:h9}). H1 to H4 and H8 have not run yet.
 
 \subsection{A protocol whose seeds nobody could know}\label{p2:sec:seeds}
 
@@ -20,7 +21,7 @@ at least two relays that must agree, with the randomness checked against the
 signature. The master seed is $M = \mathrm{SHA\text{-}256}(D \,\|\,
 \text{randomness})$, and a run's seed is the first eight bytes of
 $\mathrm{SHA\text{-}256}(M \,\|\, \text{the run's identity})$. There is no
-alternate round and no re-roll. The campaign runs once, on GitHub Actions,
+alternate round and no re-roll. The campaign of H1 to H4 runs once, on GitHub Actions,
 started by pushing a tag that names the round at $C$; every step refuses a
 modified checkout and any round other than the one $T_0$ names, and the
 outputs are sealed by a published list of their hashes
@@ -29,7 +30,7 @@ not offered as a contribution; it makes the order of protocol and data
 checkable by anyone with the repository, because the seed is fixed by the
 protocol's own bytes and by a public clock the author does not control.
 
-\emph{The registrations were late.} Both protocols state that they are
+\emph{Two registrations were late.} The protocols of H1 to H4 and of H8 state that they are
 registered on OSF before their round is due. Neither was: the rounds fell due
 on 2026-11-22, and the author decided on 2026-12-20 to register both late with
 the same $C$, $D$, $T_0$ and round, because the protocols forbid choosing
@@ -99,6 +100,14 @@ budgets enforced as the registered campaign enforces them. A null on H2 or
 H4 is a result, and Section~\ref{p2:sec:conclusion} is written to stand
 either way.
 
+\emph{What H3 and H4 can show.} Their workloads come from the population process,
+and their plants and configurations are the comparator campaigns', where the
+planners turned out to have almost nothing to do (Section~\ref{p2:sec:wp9}). We
+found that after the freeze and before the campaign ran, and wrote it down then
+(\evfile{research/registration/DEVIATIONS.md}, 2026-12-25). Equivalence on H3, or
+no difference on H4, will say that separate control costs nothing where capacity
+is idle. Neither can say how it does under load. Both stay as registered.
+
 \subsection{H8: the second system, live}
 
 Frozen in $C_8 = \texttt{925337b}$ (tag \texttt{wp17-c}),
@@ -128,3 +137,89 @@ per-knob contrast & reported beside H8b & \pending{A4 vs A3 per regime} \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\subsection{H9: the comparison again, where the replicas have work}\label{p2:sec:h9}
+
+H9 repeats the comparison of Section~\ref{p2:sec:load} on workloads that did not exist
+when we made its claims. It is frozen in $C_9 = \texttt{695725d}$,
+$D_9 = \texttt{91d2dd6b\ldots c60d}$, $T_0$ = 2026-12-25T09:02:24Z, drand round 35129260, due at 09:32:24Z
+(\evfile{research/registration/PROTOCOL\_LOAD.md}, \evfile{LOAD\_DRAW.json}). The recipe is that of
+Section~\ref{p2:sec:seeds} with three differences. The round is due half an hour after
+$T_0$, not a day. The public push is the registration; there was no registry entry. And the
+campaign ran on our own computer, but the draw fixes every workload and every seed, so
+anyone can repeat it.
+
+It is not a blind test. We had seen the exploratory runs, took the two settings and the arms'
+configurations from them, and predicted that all seven claims would be supported. New are
+300 workloads from the population process and their demand. Every workload ran on plant~B
+at 16 times the work per request, with and without a price of 1.0 on each unit of lost answer
+quality, under the five arms of Section~\ref{p2:sec:wp9}: 3,000 runs, none of which failed. The unit is
+the workload. A claim is one weighted sum of the arms' values per workload, tested with a
+one-sided $t$ test and Holm's correction over the seven; the margin of 2\% is H3's.
+
+\begin{table}[t]
+\centering\small
+\caption[The load campaign's registered claims]{All seven claims of the load campaign are supported.
+Mean over 300 new workloads of the sum tested, with its 95\% interval, in units of $J$ (H9d: share of
+tenant-steps); supported when Holm's adjusted $p$ is below 0.05. H9c has two sides, and the one nearer its limit is shown.
+H9f is about the setting with a price on lost
+quality, H9e about both settings, the others about the load alone. Record:
+\evfile{research/registration/load/SCORE.md}.}
+\label{p2:tab:h9}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.8cm}lll@{}}
+\toprule
+& claim & mean [95\% interval] & Holm $p$ & supported \\
+\midrule
+H9a & per-knob search is more than 2\% worse than joint search & +0.0880 [+0.0770, +0.0991] & $<$0.001 & yes \\
+H9b & one knob at a time gives back more than half of what per-knob search loses & +0.0978 [+0.0854, +0.1101] & $<$0.001 & yes \\
+H9c & one knob at a time is within 2\% of joint search & +0.0121 [+0.0079, +0.0164] & $<$0.001 & yes \\
+H9d & per-knob search refuses tenants for longer than joint search & +0.0946 [+0.0837, +0.1054] & $<$0.001 & yes \\
+H9e & a price on lost answer quality takes away more than half of what per-knob search loses & +0.0562 [+0.0402, +0.0723] & $<$0.001 & yes \\
+H9f & with that price, per-knob search is still worse than joint search & +0.0231 [+0.0177, +0.0286] & $<$0.001 & yes \\
+H9g & independent layers lose less than per-knob search & +0.1011 [+0.0891, +0.1130] & $<$0.001 & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption[What the arms lost and did under load]{Under load the arm that refuses longest loses most, and a price on
+refusing closes most of the gap. $J$ above joint search's in \% of joint search's [95\% bootstrap interval], share of
+tenant-steps refused in \%, and mean replicas per tenant, on the 300 workloads of H9. Record:
+\evfile{research/registration/load/SCORE.md}, readings.}
+\label{p2:tab:load}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrr@{\hspace{14pt}}rrr@{}}
+\toprule
+& \multicolumn{3}{c}{16 times the load} & \multicolumn{3}{c}{and a price on lost quality} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+& loss & refused & replicas & loss & refused & replicas \\
+\midrule
+joint search & --- & 8.9 & 2.56 & --- & 0.0 & 2.66 \\
+per-knob search & 14.2 [12.7, 15.7] & 18.4 & 1.83 & 2.0 [1.6, 2.5] & 0.0 & 2.96 \\
+one knob at a time & 0.3 [$-$0.2, 0.9] & 9.2 & 2.52 & 2.1 [1.3, 3.0] & 7.7 & 2.76 \\
+independent layers & 0.2 [$-$0.7, 1.1] & 0.0 & 3.43 & 1.0 [0.5, 1.6] & 0.0 & 3.16 \\
+rules & 3.5 [2.3, 4.7] & 0.0 & 3.51 & 1.0 [0.2, 1.8] & 0.0 & 3.51 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{What it says.} Under load per-knob search lost 14.2\% [12.7, 15.7] of $J$ against joint search
+(H9a; Table~\ref{p2:tab:load}). The tie of Section~\ref{p2:sec:wp9} came from controllers with nothing
+to do; this is what separate search costs the same plant once its replicas have work. Most of the loss comes from answering the state
+before the interval, not from searching one knob at a time: knobs decided in turn, the replicas first and each seeing
+the moves before it, gave back more than half of it (H9b) and ended within 2\% of joint search
+(H9c). So separate loops can stay if they decide in turn, the replicas first. The loss comes with longer refusals, as the trap says (H9d): per-knob search
+refused on 18.4\% of the tenant-steps, joint search on 8.9\%. A price on lost answers is a second way out. It took away more than
+half of the loss (H9e), though not all: 2.0\% [1.6, 2.5] remained (H9f). The two ways out do not add up. With the
+price in place, one knob at a time lost 2.1\% [1.3, 3.0], as much as per-knob search, and refused on
+7.7\% of the tenant-steps, joint search on 0.0\% (a reading, not a test). And separate control as
+such does not cost so much. Layers that each follow a signal of their own lost less than planners that
+each search the shared objective alone (H9g).
+
+\emph{What it cannot show.} The size of the effect on hardware, because the simulator missed its
+validation target (Section~\ref{p2:sec:testbed}); the effect at other loads, for which there are only the
+exploratory runs of Figure~\ref{p2:fig:load}; and how often a real gateway refuses. No earlier
+verdict changes: the campaigns of Section~\ref{p2:sec:wp9} stay as reported, and H1 to H4 and
+H8 as registered.

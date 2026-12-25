@@ -33,7 +33,7 @@ paper was also prepared for ECCE 2027; it must not be under review at ECCE
 | "Type 3 fonts are not allowed. All fonts are to be embedded" | all fonts embedded; none Type 3 (`pdffonts`) |
 | "File size: 3 MB" | about 0.35 MB |
 | Double-blind: no names, affiliations, addresses, "our previous/earlier work" self-citation, or anything that "directly or indirectly" discloses identity | `\blindtrue`: authors, links and the self-citation hidden; system names replaced by SysX / JC (both lead to the public repository) |
-| "similarity index must be less than 30%" (camera-ready: also below 3% from a single source) | at most 1.5% from one other file of the public repository, 4.3% from all of them together (24 December 2026; see "Similarity" below) |
+| "similarity index must be less than 30%" (camera-ready: also below 3% from a single source) | at most 1.8% from one other file of the public repository, 4.4% from all of them together (25 December 2026; see "Similarity" below) |
 | IEEE multiple-submission policy (linked from the submission page) | the work must not be under review elsewhere; the journal drafts in `research/paper-jss/` and `research/paper/` stay unsubmitted while this paper is under review |
 
 ## Similarity: what a report may show
@@ -43,9 +43,9 @@ references left out, that stand in a run of eight or more words in another track
 
 | Source | Submitted PDF | Camera-ready PDF |
 |---|---|---|
-| journal manuscript, `research/paper-jss/main.pdf` | 1.5% | 1.4% |
-| thesis, `thesis/report/main.pdf` | 0.7% | 0.7% |
-| every tracked file outside this folder, together | 4.3% | 4.3% |
+| journal manuscript, `research/paper-jss/main.pdf` | 1.8% | 1.6% |
+| thesis, `thesis/report/main.pdf` | 0.7% | 0.8% |
+| every tracked file outside this folder, together | 4.4% | 4.1% |
 
 What is still shared is equations, table cells, axis labels, test names and the university's name.
 
@@ -82,8 +82,9 @@ default in `main.tex`). Do not put author names in the file name.
 
 ## Camera-ready (if accepted), 1 January 2027
 
-- `main.tex` now holds the corrected text (24 December 2026): nine corrections
-  found after submission, listed in `REVIEW_RESPONSE.md`, "Thirteenth round". The
+- `main.tex` now holds the corrected text (25 December 2026): thirteen corrections
+  found after submission, listed in `REVIEW_RESPONSE.md`, "Thirteenth round" and
+  "Fourteenth round". The
   submitted text is commit 8788691. If reviewers ask for changes, add them to
   this version.
 

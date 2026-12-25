@@ -10,24 +10,33 @@ it does not. Coordination itself is worth little: 1.6\% of the objective when ou
 free, and 1.3--4.5\% when every refused request is charged. The reason is that
 bounded steps leave each tenant with a problem that separates, locally, into
 its knobs. Wide steps change this where the layers draw on one capacity, and
-with wide steps this planner does worse.
+with wide steps this planner does worse. Refusing service changes it too, if
+refused requests leave the replicas idle: separate loops then
+kept each other refusing, and coordination was worth 5.5--20.3\% to a controller that
+lets replicas go quickly, in a registered test on demand that nobody could know when
+its protocol was public. Most of that (64--92\%) came back when the replicas were decided first and the gateway then decided on what had just been ordered.
 As a complete policy, the joint controller's apparent advantages came first
 from comparator defects and then from leaks that flattered it, chiefly
 outages its objective priced lightly and a budget only it could keep. A
 final registered campaign removed every leak we had found on both sides and
 gave the controller its documented fixes. It beat no comparator on
 synthetic, held-out or lagged demand, lost to an ungated per-layer stack and,
-under actuation lag, to capped HPA, and won once: on real, bursty demand,
-among arms that keep the budget, it beat a reactive budget gate by 2.7\%. Two
-registered re-tests then gave its best variant three wins in nineteen tests,
-none of them against a per-layer stack without a budget gate.
+under actuation lag, to capped HPA, and won once: on replayed, bursty demand,
+among arms that keep the budget, it beat a reactive budget gate by 2.7\%. The
+registered re-test of its best variant against every comparator then gave three wins
+in nineteen tests, none of them against a per-layer stack without a budget gate. How often it wins
+depends on something we had assumed and not measured, the work a refused request
+leaves on the replicas: at a twentieth of that work it would have won eight. In
+both cases it won no test against the capped stack that always uses the cheapest model.
 
 Three consequences follow. For operators: tune, cap and budget the
 per-layer loops, choose the cheapest adequate model, and enforce budgets as
 explicit gateway policy before building a coordinator; check first whether
-the deployment is in the separable regime. Where budgets are hard, a
+the deployment is in the separable regime; and if one loop may refuse requests
+before the replicas have worked on them, let it decide after the loop that sizes
+the replicas, on what that loop has just ordered. Where budgets are hard, a
 budget-aware planner is the one place our evidence favours joint control:
-against a budget-gated stack the corrected controller won on bursty real demand
+against a budget-gated stack the corrected controller won on bursty replayed demand
 (2.7\%) and the best variant on synthetic demand (4.3\%) and under a measured
 GPU price ladder (10.1\%), but not on held-out demand. For researchers: report any joint-control gain beside a
 decoupled-search ablation; re-tuned, capped, budget-matched and
@@ -41,8 +50,8 @@ another, so an audit of the whole programme belongs before its last word.
 What this study does not settle is whether the regularity holds on GPU
 model servers with batching, backlog and tier-switch lag, under multi-step
 planning, or on a live system (under a measured GPU price ladder at a level
-field, the best variant beat a cost-aware gated stack and capped HPA, and no
-ungated stack); a registered live replication of the corrected controller was
+field, the best variant beat a cost-aware gated stack and capped HPA, and tied
+that stack without its gate); a registered live replication of the corrected controller was
 designed and is the first experiment we would fund. Code, protocols, run
 data and the scripts that regenerate every table and figure are publicly
 archived\ifblind; the links are withheld for review.\else{} at

@@ -22,12 +22,12 @@ Deadline and rules: `SUBMISSION.md`.
 - `CHANGES_round11.pdf` – the eleventh round (31 Oct 2026): the second
   external review and three registered follow-up experiments, marked against
   the tenth-round version. See "Eleventh round" in `REVIEW_RESPONSE.md`.
-- `main.tex` holds the corrections for the camera-ready version (24 Dec 2026,
-  "Thirteenth round" in `REVIEW_RESPONSE.md`); the submitted text is commit
-  8788691. The PDFs and the Word file named here are in the paper's zip, not in git:
+- `main.tex` holds the corrections for the camera-ready version (24 and 25 Dec 2026,
+  "Thirteenth round" and "Fourteenth round" in `REVIEW_RESPONSE.md`); the submitted
+  text is commit 8788691. The PDFs and the Word file named here are in the paper's zip, not in git:
   `ICEEICT2027_submission.pdf` stays the file that was submitted.
-- `CHANGES_round13.pdf` – the thirteenth round, marked against the submitted
-  version.
+- `CHANGES_round14.pdf` – the thirteenth and fourteenth rounds together, marked
+  against the submitted version.
 - `CHANGES_round12.pdf` – the twelfth round (9 Nov 2026): the ICEEICT audit,
   marked against the eleventh-round version. This round adds results from new
   registered experiments (CS: three cache-hit curves; BM: the comparators

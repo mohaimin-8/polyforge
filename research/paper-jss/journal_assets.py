@@ -7,6 +7,10 @@ this one shows with what the conference paper has no room for:
 
   tab_arms       every ingredient of J, so that a row's score can be recomputed from the row
   tab_post       each difference also in percent of the comparator's score, and the points won and lost
+  tab_refusals   the main comparison under the four ways to count a refused request
+  tab_search     what joint search is worth when a refused request leaves little work
+  tab_trap       the registered test of the trap between refusals and replicas (REFUSAL)
+  tab_ways       the exploratory runs before it: six ways to decide the knobs (the thesis prints it)
   tab_tiers      the measured price and latency ladder beside the assumed one
   tab_campaigns  how long before its first run each protocol was committed
   fig_chain      the comparison carried on to the level-field campaign
@@ -121,32 +125,33 @@ def check_won(test: str, won: int, points: int, printed: str) -> None:
         raise ValueError(f"{test}: the runs give {won} of {points} points won, the record says {printed}")
 
 
-def points_won(experiment: str) -> Callable[[str], tuple[int, int]]:
-    """Comparator -> the design points on which the joint controller scored lower, and higher, than it."""
+def paired(experiment: str) -> Callable[[str], tuple[int, int, float]]:
+    """Comparator -> the design points on which the joint controller scored lower, and higher, than it,
+    and the mean difference in percent of the comparator's J, from the unrounded scores."""
     scorer = IEEE._mod(f"analysis_{experiment}")
     runs = scorer.prepare(scorer.load())
 
-    def count(comparator: str) -> tuple[int, int]:
+    def compare(comparator: str) -> tuple[int, int, float]:
         diffs = scorer.design_diffs(runs, scorer.TREATMENT, comparator, "J")
-        return int((diffs < 0).sum()), int((diffs > 0).sum())
-    return count
+        base = runs[runs.system == comparator].J.mean()
+        return int((diffs < 0).sum()), int((diffs > 0).sum()), float(100 * diffs.mean() / base)
+    return compare
 
 
 def comparison_rows() -> list[Row]:
     readings = {r["test"]: r for r in IEEE.table_post()[1]}
     rows = []
     for block, (regime, experiment, record, heading) in enumerate(IEEE.POST_BLOCKS):
-        count = points_won(experiment)
+        compare = paired(experiment)
         scored = {r["id"]: r for r in IEEE.md_table(record, heading)}
-        score = {r["arm"]: float(r["J"]) for r in IEEE.md_table(record, "## Per-arm means")}
         for _, arm, tests in IEEE.POST:
             if (test := tests[block]) is None:
                 continue
-            reading, points, (won, lost) = readings[test], int(scored[test]["design points"]), count(arm)
+            reading, points, (won, lost, percent) = readings[test], int(scored[test]["design points"]), compare(arm)
             check_won(test, won, points, scored[test]["treatment better in"])
             rows.append({"block": regime, "points": points, "test": test, "label": COMPARATORS[arm],
                          "dJ": reading["dJ"], "ci": reading["ci"], "mark": reading["mark"],
-                         "percent": 100 * reading["dJ"] / score[arm], "won": won, "lost": lost})
+                         "percent": percent, "won": won, "lost": lost})
     return rows
 
 
@@ -163,6 +168,159 @@ def comparison_table() -> str:
                     f"${r['percent']:+.1f}$ & {r['won']}:{r['lost']} & {r['mark']} \\\\")
     head = ["\\quad Test & Comparator & $\\Delta J$ [95\\% CI] & \\% & Won:lost & \\\\"]
     return tex_table("@{}l l r r r l@{}", head, body)
+
+
+# -------------------------------------------------------------- tab_refusals
+REFUSALS = ("EXPLORATORY_RERUNS.md", "### The four ways to count a refused request")
+REFUSAL_RIVALS = {"HPA, capped": "Capped HPA", "KEDA, capped": "Capped KEDA", "static share": "Static share",
+                  "cheapest-tier stack held to the caps": "Cheapest-tier stack, capped",
+                  "cheapest-tier stack (registered, no caps)": "Cheapest-tier stack, uncapped",
+                  "decoupled search": "Decoupled search"}
+
+
+def refusal_rows() -> list[Row]:
+    """Joint controller minus each arm: mean, percent and interval under each of the four counts."""
+    rows = {r["joint controller minus"]: list(r.values())[1:] for r in IEEE.md_table(*REFUSALS)}
+    if set(rows) != set(REFUSAL_RIVALS):
+        raise ValueError(f"{REFUSALS[0]} compares {sorted(rows)}")
+    return [{"label": label, "counts": [tuple(IEEE.nums(cell)) for cell in rows[name]]}
+            for name, label in REFUSAL_RIVALS.items()]
+
+
+def refusals_table() -> str:
+    body: list[str] = []
+    for r in refusal_rows():
+        if r["label"] == REFUSAL_RIVALS["decoupled search"]:
+            body.append("\\midrule")
+        means = " & ".join(f"${mean:+.4f}$ (${share:+.1f}\\%$)" for mean, share, _, _ in r["counts"])
+        intervals = " & ".join(f"$[{low:+.4f},{high:+.4f}]$" for _, _, low, high in r["counts"])
+        name, comma, rest = r["label"].partition(", ")     # a long label takes both lines of its row
+        body += [f"{name}{comma.strip()} & {means} \\\\", ("\\quad " + rest if rest else "") + f" & {intervals} \\\\"]
+    head = [" & \\multicolumn{2}{c}{Full work on the replicas} & \\multicolumn{2}{c@{}}{A twentieth of it} \\\\",
+            "Joint controller minus & not billed & billed & not billed & billed \\\\"]
+    return tex_table("@{}l r r r r@{}", head, body)
+
+
+# ---------------------------------------------------------------- tab_search
+SEARCH = ("EXPLORATORY_RERUNS.md", "### What joint search is worth with light refusals")
+SEARCH_RUNS = {"main matrix": "Main matrix", "monotone agent row": "Monotone agent row",
+               "replicas late": "Replicas one interval late", "held-out": "Held-out workloads",
+               "BurstGPT": "BurstGPT windows", "GPU prices": "Measured GPU prices"}
+
+
+def search_rows() -> list[Row]:
+    """Joint minus decoupled search on J_L per set of runs: LEVEL's controller, then LEVEL2's variant."""
+    worth: dict[str, dict[str, Row]] = {}
+    for r in IEEE.md_table(*SEARCH):
+        worth.setdefault(r["runs"], {})[r["campaign"]] = {
+            "registered": IEEE.nums(r["%, registered"])[0], "light": IEEE.nums(r["%, light refusals"])[0],
+            "ci": {"registered": IEEE.nums(r["95% CI, registered"]), "light": IEEE.nums(r["95% CI, light refusals"])}}
+    if set(worth) != set(SEARCH_RUNS):
+        raise ValueError(f"{SEARCH[0]} has joint and decoupled runs for {sorted(worth)}")
+    return [{"label": label, **worth[name]} for name, label in SEARCH_RUNS.items()]
+
+
+def search_table() -> str:
+    def cells(worth: Row) -> str:
+        return " & ".join(f"${worth[count]:+.1f}$ & $[{low:+.4f},{high:+.4f}]$"
+                          for count, (low, high) in worth["ci"].items())
+
+    def block(campaign: str, title: str) -> list[str]:
+        return [f"\\multicolumn{{5}}{{@{{}}l}}{{\\textit{{{title}}}}} \\\\",
+                *(f"{r['label']} & {cells(r[campaign])} \\\\" for r in search_rows() if campaign in r)]
+    head = [" & \\multicolumn{2}{c}{All of its work} & \\multicolumn{2}{c@{}}{A twentieth of it} \\\\",
+            "\\cmidrule(lr){2-3}\\cmidrule(l){4-5}", "Runs & \\% & 95\\% CI & \\% & 95\\% CI \\\\"]
+    return tex_table("@{}l r r r r@{}", head,
+                     [*block("LEVEL", "LEVEL's controller"), "\\midrule", *block("LEVEL2", "LEVEL2's variant")])
+
+
+# ------------------------------------------------------------------ tab_ways
+WAYS = ("EXPLORATORY_RERUNS.md", "### Other ways of deciding")
+WAY_LABELS = {"all knobs at once, always carried out": "At once, always carried out",
+              "all knobs at once, unless staying scores better (separate search)": "Same, if better (decoupled)",
+              "once round, tier first": "Tier, cache, replicas: once",
+              "once round, replicas first": "Replicas, cache, tier: once",
+              "round and round until no knob moves": "The same, until none moves",
+              "every combination (joint search)": "Every combination (joint)"}
+WAY_RUNS = {"main matrix": "Main matrix", "replicas late": "Late replicas", "held-out": "Held-out",
+            "monotone agent row": "Monotone row"}
+
+
+def way_rows() -> list[Row]:
+    """LEVEL's controller deciding its knobs in six ways, on its four sets of runs with light refusals."""
+    ways: dict[str, dict[str, Row]] = {}
+    for r in IEEE.md_table(*WAYS):
+        if r["plant"] == "light refusals":
+            ways.setdefault(r["how the knobs are decided"], {})[r["runs"]] = {
+                "refused": IEEE.nums(r["tenant-steps refused"])[0],
+                "percent": next(iter(IEEE.nums(r["% of separate search"])), None)}
+    if list(ways) != list(WAY_LABELS) or any(set(way) != set(WAY_RUNS) for way in ways.values()):
+        raise ValueError(f"{WAYS[0]} decides the knobs so: { {name: list(way) for name, way in ways.items()} }")
+    return [{"label": label, **ways[name]} for name, label in WAY_LABELS.items()]
+
+
+def ways_table() -> str:
+    def cells(r: Row) -> str:
+        percent = "--" if r["percent"] is None else f"${r['percent']:+.1f}$"
+        return f"{r['refused']:.1f} & {percent}"
+    body = [f"{r['label']} & " + " & ".join(cells(r[runs]) for runs in WAY_RUNS) + " \\\\" for r in way_rows()]
+    head = [" & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{name}}}" for name in WAY_RUNS.values()) + " \\\\",
+            "".join(f"\\cmidrule(lr){{{first}-{first + 1}}}" for first in range(2, 10, 2)),
+            "Knobs decided" + " & Refused & $J_L$" * len(WAY_RUNS) + " \\\\"]
+    return tex_table("@{}l" + " r" * 2 * len(WAY_RUNS) + "@{}", head, body)
+
+
+# ------------------------------------------------------------------ tab_trap
+TRAP = "RESULTS_REFUSAL.md"
+TRAP_SETS = {"M": "Main matrix", "L": "Late replicas", "O": "Held-out", "R": "Monotone row"}
+TRAP_WAYS = {"jcac_level_decoupled": "Each alone (decoupled)", "jcac_level_tier_first": "One round, tier first",
+             "jcac_level_replicas_first": "One round, replicas first", "jcac_level": "All at once (joint)"}
+TRAP_CLAIMS = {1: "1.\\ Joint $-$ decoupled", 2: "2.\\ (1) $-$ (1) at full work", 3: "3.\\ (1) $-$ (1) of LEVEL2's",
+               4: "4.\\ Replicas first $-$ midway", 5: "5.\\ Replicas $-$ tier first"}
+
+
+def trap_rows() -> dict[str, Row]:
+    """REFUSAL per set of runs: what each way of deciding refused and scored, and the five registered contrasts."""
+    tests = {r["id"]: r for r in IEEE.md_table(TRAP, "## Confirmatory")}
+    if set(tests) != {f"RO-{key}{claim}" for key in TRAP_SETS for claim in TRAP_CLAIMS}:
+        raise ValueError(f"{TRAP} has the tests {sorted(tests)}")
+    sets: dict[str, Row] = {}
+    for key in TRAP_SETS:
+        light = {r["arm"]: r for r in IEEE.md_table(TRAP, f"## {key}: ") if r["plant"] == "light"}
+        base = float(light["jcac_level_decoupled"]["J_L"])
+        sets[key] = {"ways": {arm: (light[arm]["tenant-steps refused"].rstrip("%"),
+                                    100 * (float(light[arm]["J_L"]) / base - 1)) for arm in TRAP_WAYS},
+                     "claims": {claim: tests[f"RO-{key}{claim}"] for claim in TRAP_CLAIMS}}
+    return sets
+
+
+def in_hundredths(cell: str) -> str:
+    """A difference, or an interval in brackets, a hundred times as large: "[-0.0745, -0.0407]" as "[-7.45,-4.07]"."""
+    values = ",".join(f"{100 * float(value):+.2f}" for value in cell.strip("[]").split(","))
+    return f"[{values}]" if cell.startswith("[") else values
+
+
+def trap_table() -> str:
+    sets = trap_rows().values()
+
+    def way(arm: str) -> str:
+        cells = (s["ways"][arm] for s in sets)
+        return " & ".join(f"{refused} & " + (f"${percent:+.1f}$" if percent else "--") for refused, percent in cells)
+
+    def over_two(cells: Iterable[str]) -> str:
+        return " & ".join(f"\\multicolumn{{2}}{{c}}{{{cell}}}" for cell in cells)
+
+    body = [f"{label} & {way(arm)} \\\\" for arm, label in TRAP_WAYS.items()]
+    body += ["\\midrule", f"\\multicolumn{{{1 + 2 * len(TRAP_SETS)}}}{{@{{}}l}}{{\\textit{{Registered claims: mean "
+             "difference over the design points, in hundredths of $J_L$, 95\\% CI}} \\\\"]
+    for claim, label in TRAP_CLAIMS.items():
+        rows = [s["claims"][claim] for s in sets]
+        body += [f"{label} & {over_two(f'${in_hundredths(r[column])}$' for r in rows)} \\\\"
+                 for label, column in ((label, "mean ΔJ_L"), ("", "95% CI"))]
+    head = [" & " + over_two(TRAP_SETS.values()) + " \\\\",
+            "".join(f"\\cmidrule(lr){{{first}-{first + 1}}}" for first in range(2, 10, 2)),
+            "Knobs decided" + " & Refused & $J_L$" * len(TRAP_SETS) + " \\\\"]
+    return tex_table("@{}l" + " r" * 2 * len(TRAP_SETS) + "@{}", head, body)
 
 
 # ----------------------------------------------------------------- tab_tiers
@@ -259,8 +417,9 @@ def campaigns_table() -> str:
 
 
 def tables() -> dict[str, str]:
-    return {"tab_arms": arms_table(), "tab_post": comparison_table(), "tab_tiers": tiers_table(),
-            "tab_campaigns": campaigns_table()}
+    return {"tab_arms": arms_table(), "tab_post": comparison_table(), "tab_refusals": refusals_table(),
+            "tab_search": search_table(), "tab_trap": trap_table(), "tab_ways": ways_table(),
+            "tab_tiers": tiers_table(), "tab_campaigns": campaigns_table()}
 
 
 # ----------------------------------------------------------------- fig_chain

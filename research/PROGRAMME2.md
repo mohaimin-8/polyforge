@@ -18,18 +18,20 @@ Programme 1 ends at tag `programme-1-final`. Programme 2 follows the plan
 | WP7 tier price and quality (RouterBench, mode A; own ARC measurement, mode B) | `research/tierquality/` | `python tiers.py`, `python selfhosted.py run` | `TIERS.md`, `SELFHOSTED.md` |
 | WP8 workload population, native replay | `research/population/` | `python features.py`, `python native.py`, `python population.py` | `FEATURES.md`, `POPULATION.md` |
 | WP9 comparators and tuning | `research/comparators/` | `python tune.py --plant A\|B --mix own\|native --budget enforced\|plant --references` | `full/*/report.md` (six campaigns), `pilot/*/report.md`, `SAMPLE_SIZE.md` |
+| WP9's controllers counted, and compared where the replicas have work (exploratory) | `research/analysis/` | `python exploratory_knobs.py` (about 15 h) | `EXPLORATORY_RERUNS.md`, section 20 |
+| H9, the registered load test | `research/registration/` | `python load_campaign.py` (once, from `LOAD_DRAW.json`), `python load_score.py` | `PROTOCOL_LOAD.md` (public before the draw), `load/runs.csv.gz`, `load/SCORE.md`; `LOAD_NOTES.md` says how it ran |
 | WP10 testbed | `testbed/` | runbook in `testbed/README.md`; `python scripts/bringup.py` | built and up on kind (2026-11-14) |
 | WP11 simulator against the testbed | `testbed/validation/` | `cell_schedules.py`, `predict.py`, `run_cells.py`, `score.py`, `diagnose.py`, `coupling.py` | `predictions.json` (committed before the runs), `VALIDATION.md`, `DIAGNOSE.md`, `COUPLING.md` (exploratory: the two tiers share one host); WP11b by the rule in `testbed/hvpa/after_wp11.py` |
 | WP12 live pilot of the main contrast | `testbed/wp12/` | `tb_planner.py`, `plans.py`, `pairs.py`, `after_wp11b.py` | `regimes.json`, `design.json`, `tuning/`, `plans.json` (all committed before any live run), then `PILOT.md` with gate G3 and `pilot.json`; started by `testbed/hvpa/after_wp11.py` after WP11b |
 | WP13 verifiable seeds (drand quicknet round at or after T0 + 24 h, two agreeing relays, no re-roll) | `research/registration/` | `python seeds.py digest`, `round --t0 ...`, `draw --protocol ... --round N --t0 T0 --out ...` (refuses a round T0 does not name), `run-seed`; `python facts.py --tag wp14-c` (what the registration records: C, D, T0, the round) | `draw.json`, written once after the named round |
 | WP13 step 5 the confirmatory campaign in CI, the round its only input | `research/registration/`, `.github/workflows/confirmatory.yml` | `python confirm.py draw\|shards\|run\|score\|seal` (run by the workflow, started by pushing the tag `wp14-round-<N>` at C); what runs: `wp14_campaign.py` (H1-H4: new WP4 regimes, WP9's selected arms on freshly drawn workloads), scored by `wp14_score.py`, both as `design.json` fixes them (marked draft until the protocol fixes every value; a draft runs only as `--rehearsal`) | `campaign.json` (the manifest; it names `PROTOCOL.md`, which the protocol supplies); the workflow's `confirmatory` artifact (every shard's `rows.csv` and `population.json`, then `score.json` and `SCORE.md`) and `SHA256SUMS` in the run summary |
 | WP15 external check (RouteBalance) | `research/external/routebalance/` | `python -I analyse.py report` | `REPORT.md`, `RESULTS.md` |
-| WP16 benchmark: any controller scored by regret | `research/benchmark/` | `python bench.py --controller module:Class --plant B` (`--controller file.py:Class` for a controller in a file of its own) | per-workload CSV (J, the references, regret, and the shares of steps that left the caps, the move limits or the budget: plant 2 enforces none), summary JSON (means with bootstrap intervals, and WP9's normalised regret against LB2 and LB0) |
+| WP16 benchmark: any controller scored by regret | `research/benchmark/` | `python bench.py --controller module:Class --plant B --load 16` (`--controller file.py:Class` for a controller in a file of its own; `--load` multiplies a request's work on the replicas: at 1, the constants' own, one replica serves almost every tenant and there is little to control) | per-workload CSV (J, the references, regret, and the shares of steps that left the caps, the move limits or the budget: plant 2 enforces none), summary JSON (means with bootstrap intervals, and WP9's normalised regret against LB2 and LB0) |
 | WP17 horizontal with vertical autoscaling | `research/hvpa/`, `testbed/hvpa/` | `python twin_pilot.py`; cluster: `install.py`, `calibrate_service.py`, `twin_predict.py`; live: `run_pilot.py` (the pilot, 54 one-hour runs), then `main_runs.py plan|run` (the main runs: the pilot's design at the size it asks for, the demand seeded by the registered draw; waits for the registration) | `VPA_MODEL.md`, `TWIN_PILOT.md`, `calibration.json`, `predictions.json` (committed before any live run); `PILOT_LIVE.md` (the pilot's 54 runs, records in `testbed/hvpa/pilot_runs/`); `python main_runs.py sizes --pilot pilot_runs` prints the main runs' sizes |
 | WP22 controls, adversarial search, blind predictions | `research/controls/` | `python negative_control.py`, `adversarial_search.py`, `blind_predictions.py` | `NEGATIVE_CONTROL.md`, `ADVERSARIAL_SEARCH.md`, `DIAGNOSE_158.md`, `RANDOM_SAMPLE_CHECK.md`, `GATE_REACH.md` |
 | WP23 the index as a tool | `tools/index-probe/` | `python index_probe.py log|box ...` | `README.md` |
 
-Reproduce every report built from committed data and check it against the committed text: `pip install -r research/requirements-campaigns.txt` (Python 3.13, as GitHub's Linux runs of it), then `python scripts/reproduce_programme2.py` (39 steps; WP9's eight campaign reports, the WP1, WP3 and WP4 pilot reports, WP22's adversarial search and the WP17 live pilot's report are rebuilt from their committed records among them; those needing downloaded inputs or not-yet-committed run data are skipped without them). Not rebuilt: reports only a re-run makes (WP22's diagnosis of regime 158 and the positive control, a 10 s run; WP17's live smoke, a check before the pilot, not a measurement) and `research/population/FEATURES.md` (the local traces).
+Reproduce every report built from committed data and check it against the committed text: `pip install -r research/requirements-campaigns.txt` (Python 3.13, as GitHub's Linux runs of it), then `python scripts/reproduce_programme2.py` (40 steps; WP9's eight campaign reports, the WP1, WP3 and WP4 pilot reports, WP22's adversarial search and the WP17 live pilot's report are rebuilt from their committed records among them; those needing downloaded inputs or not-yet-committed run data are skipped without them). Not rebuilt: reports only a re-run makes (WP22's diagnosis of regime 158 and the positive control, a 10 s run; WP17's live smoke, a check before the pilot, not a measurement) and `research/population/FEATURES.md` (the local traces).
 
 The deposit (WP16: one DOI with code, protocols, run data and the audit scripts):
 `python scripts/bundle_programme2.py --audit research/out/PolyForge_Audit_2026-11-11_scripts` (`--confirmatory <dir>` adds
@@ -37,7 +39,7 @@ WP14's workflow artifact) writes the zip of one commit's tracked tree and the au
 and `deposit.json` to `research/out/zenodo/` (or `--out <dir>`); a folder holds one deposit, so the bundler refuses one that
 holds another commit's zip, and never replaces a built one. Publishing it on Zenodo is the author's step.
 
-The CODECHECK manifest (WP20, level 1): `codecheck.yml` at the repository's root lists the 51 files the
+The CODECHECK manifest (WP20, level 1): `codecheck.yml` at the repository's root lists the 52 files the
 reproduction rebuilds, each with its step and command; `python scripts/codecheck_manifest.py` rewrites the
 manifest from the steps (`--check` says whether it is current) and keeps the author's `paper` fields.
 
@@ -57,7 +59,8 @@ What the pilots say so far, in one line each (details in the files above):
 
 - Coordination pays only when step width and coupling are both large (WP4); at Kubernetes-like steps
   the measured plant leaves little to coordinate whatever its constants (WP5 Morris), and tuned
-  per-layer control matches joint control within about 2% of J (WP9 pilot).
+  per-layer control matches joint control within about 2% of J (WP9 pilot). All of this is at a load
+  that one replica can serve; under more load it does not hold (H9, below).
 - The verdict on joint against per-layer control is set by evaluation choices (WP5 curve).
 - Theorems 1 and 2 hold on every check; the run-level conjecture T4 is false as planned (WP18).
 - The index predicts the gain only weakly; an adversarially found regime with a small index and a
@@ -71,9 +74,10 @@ What the pilots say so far, in one line each (details in the files above):
 - The simulator misses the testbed's attainment (WP11: median error 65% against the 25% target,
   optimistic in most cells): capacity grows sub-linearly with pods, and on the one-host testbed each
   busy core of the other tier slows a request by about 23% (COUPLING.md, exploratory).
-- The semantic cache, replayed on 1,000,000 real first turns through the gateway's own logic,
-  saturates at about 300 entries (1.19 MiB of heap) with a ceiling of 0.21 at tau 0.85 (WP6); plant 2
-  now uses that curve, which makes the cache knob close to on/off at the simulator's sizes.
+- The semantic cache was replayed on 1,000,000 real first turns through the gateway's own logic
+  (WP6). The saturating curve fitted to it, which plant 2 uses, has a ceiling of 0.21 at tau 0.85 and
+  reaches half of it at about 300 entries (1.19 MiB of heap), so the cache knob is close to on/off at
+  the simulator's sizes. The curve flattens too early: at those sizes the replay measured 0.29 to 0.31.
 - WP17's live pilot (54 one-hour runs, none invalid; six schedules per regime): joint control's J was
   below per-knob control's in all three regimes, by 20 % to 60 % of per-knob's J (the twin predicted 13 %
   to 28 %), but no 95 % interval excludes zero (paired t, p = 0.13, 0.25 and 0.06), and below the
@@ -82,12 +86,24 @@ What the pilots say so far, in one line each (details in the files above):
   power needs 66, 36 and 42 schedules, 433 laptop-hours in all, by WP12's formula per contrast (72, 42
   and 48, 488 hours, if the drafted scorer's Holm over the six contrasts stays: `main_runs.py sizes`); not run.
 
-What the full campaigns say (2026-11-17; still exploratory):
+What the full campaigns say (2026-11-17; exploratory, except H9 of 2026-12-25):
 
 - WP9, six campaigns (plants A and B; own and native mixes; enforced and plant-only budgets): the
   joint, per-knob and one-knob planners tie in five of six; with only the plant's budget on plant B the
-  joint planner beats per-knob by 0.0011 J [0.0002, 0.0023]; layers and rules lose on average. In plant A
+  joint planner beats per-knob by 0.0011 J [0.0002, 0.0023]. Tuned per workload class, per-knob control
+  loses both campaigns on plant B's own mix, by 0.0004 [0.0001, 0.0009] and 0.0016 [0.0006, 0.0030], the
+  larger being 0.8 % of J. Layers and rules lose on average. In plant A
   no tenant reaches its budget, so its two budget modes give identical runs.
+- What that tie was made of (audit of December 2026, `research/analysis/EXPLORATORY_RERUNS.md`,
+  section 20): one replica could serve nearly every tenant. The joint planner held a single replica on
+  96.7% to 100% of the tenant-steps of each campaign, and in 62% to 90% of its runs no knob moved.
+- **H9, registered, the same comparison at 16 times the load on 300 new workloads: 7 of 7 claims
+  supported** (`research/registration/load/SCORE.md`). Per-knob search lost 14.2% [12.7, 15.7] of J against
+  joint search and refused tenants for longer (18.4% of the tenant-steps against 8.9%): its knobs each
+  answer the state before the interval and keep tenants out. One knob at a time lost 0.3% [-0.2, 0.9],
+  independent layers 0.2% [-0.7, 1.1], rules 3.5% [2.3, 4.7]. With a price on lost answer quality per-knob search
+  lost 2.0% [1.6, 2.5] and refused nobody, and one knob at a time lost 2.1% [1.3, 3.0]: deciding in turn adds
+  nothing to the price. It is not a blind test: only the workloads and their demand were new.
 - WP5 specification curve, 4,608 specifications: median effect 0; the joint planner is better in 37%
   of them and worse in 25%; whole-curve sign-flip test p = 0.32.
 - WP5 Morris (r = 20) and Sobol: replica capacity drives the gain (first-order 0.72, total 0.75);
@@ -114,8 +130,9 @@ Status at the deadline (2026-11-20 14:00), one line per work package of the plan
 | WP12 | done, gate G3 not met | `PILOT.md` |
 | WP13 | protocol frozen, registration late | seeds and the CI campaign built, tested and rehearsed; `PROTOCOL.md` frozen at C = 23b718e (tag `wp14-c`, pushed 2026-11-21, with the choices `PROTOCOL_NOTES.md` recommends); T0 2026-11-21T13:30:20Z names drand round 34183619, due 2026-11-22T13:30:21Z, before any OSF registration; the author registers it late with the same C, D, T0 and round, as section 7 allows no other round (`research/registration/DEVIATIONS.md`, 2026-12-20) |
 | WP14 | built, not run | 2,360 + c runs in 16 shards (c: drawn workloads of class `conversation`; 2,420 at c = 60), rehearsed on GitHub; frozen at C; starts once the late registration is made, on the push of the tag `wp14-round-34183619` at `wp14-c` |
+| H9 | done | outside the plan, from the audit of December 2026: `PROTOCOL_LOAD.md` public at 695725d (T0 2026-12-25T09:02:24Z), seeds from drand round 35129260 (due 09:32:24Z), 3,000 runs on the laptop the same day, scored once: 7 of 7 claims supported |
 | WP15 | done | `REPORT.md`, `RESULTS.md` |
-| WP16 | done but the DOI | the benchmark harness, one-command reproduction (39 steps; on 2026-11-20 each of the 31 it then had rebuilt its report identically on the laptop, line ends aside, none skipped, and on 2026-11-21 so did the 8 added (WP1, WP3, WP4 pilot reports, WP9's campaign reports, WP22's negative control and adversarial search); on Linux with `research/requirements-campaigns.txt`, from a clone and from the deposit's archive committed once, 34 reproduce, 7 of them in the last digits within 1e-6, and the 5 needing unshipped inputs skip), `DATA_LICENCES.md`, the deposit builder; publishing is the author's |
+| WP16 | done but the DOI | the benchmark harness, one-command reproduction (40 steps; in November the first 39 rebuilt their reports identically on the laptop, where all inputs are; from a clean clone (2026-12-25) 35 of the 40 do, line ends aside, and the 5 needing unshipped inputs skip; on Linux with `research/requirements-campaigns.txt` 35 reproduce too, 7 of them in the last digits within 1e-6, and the same 5 skip), `DATA_LICENCES.md`, the deposit builder; publishing is the author's |
 | WP17 | pilot done | 54 live runs, none invalid (`PILOT_LIVE.md`); the main runs (H8): frozen, registration late; protocol `research/registration/PROTOCOL_H8.md` and `testbed/hvpa/main_design.json` frozen in C8 = 925337b (tag `wp17-c`, pushed 2026-11-21 18:16 UTC, with the recommendations of `PROTOCOL_H8_NOTES.md`: run orders that cross the demand shapes, sizes 72/42/48 for power 0.9 after Holm, about 488 laptop-hours); T0 2026-11-21T18:16:01Z names drand round 34189333, due 2026-11-22T18:16:03Z, before any OSF registration; the author registers it late with the same C8, D8, T0 and round (`testbed/hvpa/DEVIATIONS.md`, 2026-12-20); not run: after WP14, the round's draw, the plan and the testbed (`main_score.py` scores them) |
 | WP19 | step 1 on the free T4 pool | serving curves per tier under vLLM 0.11.0 on Kaggle's two T4s (`research/calibration/kernels/polyforge-serving-curves/`, data in `research/gpu/data/`, report `research/gpu/SERVING_CURVES.md`): the mid and large tiers saturate at 7.9 and 7.3 requests/s, the small tier's engine dies at two in flight in both engine modes; beside the CPU results and never pooled with them; plant 2 is not refitted (WP14's design pins it); steps 2 and 3 (GPU pools, the high-index regime) need a GPU cluster (plan routes 1-4): `research/gpu/RUNBOOK.md` says what must be built first (vLLM pools per tier, a calibration on the target GPU, predictions before the cells), the preflight and the CPU rehearsal |
 | WP20 | both levels prepared | level 1: `codecheck.yml`, the manifest a codechecker works from (its `paper` fields are the author's); level 2: `testbed/REPLICATION.md`, drafted for site B (WP11b's cells and WP12's pilot, expected values, tolerances proposed from our bootstrap and prediction intervals: the author declares them); requesting the check after the DOI and finding site B are the author's |

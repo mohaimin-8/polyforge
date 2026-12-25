@@ -36,8 +36,15 @@ per-workload ratio against H: on the published plant H is the static plan,
 or within about 1e-5 of it (J near 0.2), on most workloads, which leaves
 that ratio noise over noise. References need the quality weight 0.
 
+Plant 2 counts a request as 48 tokens of a 0.5B model, so one replica serves
+almost every tenant of the population and controllers that hold one score alike
+(research/analysis/EXPLORATORY_RERUNS.md, section 20). To compare controllers
+whose knobs have work, give `--plant B --load 16`: each request then takes 16
+times the work on the replicas, on the same demand. In mode A no request
+reaches a replica, so there the load changes nothing.
+
     python bench.py --controller baselines:HPAController --params '{"target_rho": 0.6}' --plant B --workloads 12
-    python bench.py --controller path/to/mine.py:MyController --plant B --workloads 0
+    python bench.py --controller path/to/mine.py:MyController --plant B --load 16 --workloads 0
 
 `--controller` takes module:Class, the module importable from research/
 jcac_sim, research/comparators, eval or PYTHONPATH, or file.py:Class for a
@@ -131,6 +138,12 @@ def normalised_regret(j: np.ndarray, static: np.ndarray, low: np.ndarray,
     return {"mean": point, "ci95": (float(lo), float(hi)), "undefined_draws": 0}
 
 
+def with_load(run, load: float):
+    """The run with `load` times the work per request: the replicas' capacity divided, all else kept."""
+    form = ((key, value / load if key == "replica_capacity_wu" else value) for key, value in run.model_form)
+    return dataclasses.replace(run, model_form=tuple(form))
+
+
 def cap_overflow_share(rows: list[dict], limits) -> float:
     """Share of scored steps whose plan, summed over tenants, holds more
     replicas or more cache than the cluster's caps (reaching a cap is not)."""
@@ -145,14 +158,15 @@ def cap_overflow_share(rows: list[dict], limits) -> float:
 
 
 def score(factory: Callable, params: dict, plant: str = "B", mix: str = "native", workloads: int | None = 12,
-          steps: int = 120, quality_weight: float = 0.0, reference_iterations: int = 120) -> pd.DataFrame:
+          steps: int = 120, quality_weight: float = 0.0, reference_iterations: int = 120,
+          load: float = 1.0) -> pd.DataFrame:
     from harness import sim_backend
     from harness import workloads as harness_workloads
 
     names = protocol.pick_workloads("evaluation", workloads)
     with tempfile.TemporaryDirectory() as tmp:
         args = tune.parse_args(["--plant", plant, "--mix", mix, "--steps", str(steps), "--out", tmp])
-    runs = tune.build_runs(args, names)
+    runs = {name: with_load(run, load) for name, run in tune.build_runs(args, names).items()}
     rows = []
     with registered(factory, params) as key:
         for name, run in runs.items():
@@ -219,12 +233,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--workloads", type=int, default=12,
                     help="first N evaluation workloads, stratified by class; 0 = all of them")
     ap.add_argument("--steps", type=int, default=120)
+    ap.add_argument("--load", type=float, default=1.0, help="work per request, as a multiple of plant 2's")
     ap.add_argument("--out", type=Path, default=None, help="write per-workload rows here (CSV)")
     args = ap.parse_args(argv)
     if args.workloads < 0:
         ap.error("--workloads must be 0 (all) or more")
+    if not args.load > 0.0:
+        ap.error("--load must be positive")
     df = score(load_factory(args.controller), json.loads(args.params), args.plant, args.mix,
-               args.workloads or None, args.steps)
+               args.workloads or None, args.steps, load=args.load)
     if args.out:
         df.to_csv(args.out, index=False)
     print(json.dumps(summary(df), indent=1))

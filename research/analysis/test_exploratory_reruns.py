@@ -52,6 +52,89 @@ def test_the_registered_stack_breaks_the_replica_cap_and_the_capped_one_never_do
     assert held["cache_cap_broken"] == 0
 
 
+def test_the_scores_fairness_weight_is_the_planners_for_eight_tenants():
+    """The planner sums cost and violation over the tenants and adds fairness
+    once; the score averages all three. Eight times the score is therefore the
+    planner's sum with eight times the planner's fairness weight."""
+    weights = reruns.Weights()
+    costs, violations, jain = [0.01, 0.03] * 4, [0.0, 0.2] * 4, 0.9
+    score = (weights.alpha * sum(costs) / 8 / 0.01 + weights.beta * sum(violations) / 8
+             + weights.gamma * (1 - jain))
+    planner = (weights.alpha * sum(costs) / 0.01 + weights.beta * sum(violations)
+               + reruns.SCORE_GAMMA * (1 - jain))
+    assert planner == pytest.approx(8 * score)
+
+
+def test_the_new_planner_arms_differ_from_the_registered_ones_only_in_what_they_say():
+    arms = reruns.extra_arms()
+    for search in ("jcac_converged", "jcac_decoupled"):
+        registered = reruns.SYSTEMS[search]
+        weighted, scored = arms[f"{search}_score_gamma"][0], arms[f"{search}_score_terms"][0]
+        assert weighted.params == registered.params
+        assert scored.params == {**registered.params, "objective_term": "violation"}
+        assert weighted.gamma == scored.gamma == reruns.SCORE_GAMMA
+        assert registered.gamma is None
+
+
+def test_a_refused_chat_request_takes_the_work_of_a_crud_read():
+    try:
+        reruns.sim_backend._apply_model_form(reruns.REFUSED_WORK)
+        chat = reruns.model.Demand(rps={"chat": 10.0})
+        read = reruns.model.Demand(rps={"crud_read": 10.0})
+        assert chat.work_units(0, "none") == pytest.approx(read.work_units(0, "none"))
+        assert chat.work_units(0, "small") == pytest.approx(200.0)
+    finally:
+        reruns.sim_backend._apply_model_form(())
+    assert reruns.model.Demand(rps={"chat": 10.0}).work_units(0, "none") == pytest.approx(200.0)
+
+
+def test_a_partial_rerun_replaces_its_own_parts_and_keeps_the_others(tmp_path):
+    old = pd.DataFrame({"part": ["usage", "caps", "caps"], "system": ["a", "b", "c"], "x": [1 / 3, 0.1 + 0.2, 2.0]})
+    path = tmp_path / "runs.csv.gz"
+    reruns.write_csv(old, path)
+    fresh = pd.DataFrame({"part": ["caps"], "system": ["d"], "x": [5.0]})
+    merged = reruns.with_kept_parts(fresh, ("caps",), path)
+    assert merged[merged.part == "usage"].x.tolist() == [1 / 3]
+    assert merged[merged.part == "caps"].system.tolist() == ["d"]
+    assert reruns.with_kept_parts(fresh, reruns.PARTS, path) is fresh
+
+
+def test_the_comparators_never_refuse_so_their_registered_runs_stand():
+    main = record._read("metrics_matrix_jointness.csv.gz")
+    record.check_never_refuse(main, record.COMPARATORS)
+    with pytest.raises(ValueError, match="jcac_converged"):
+        record.check_never_refuse(main, (record.TREATMENT,))
+
+
+def test_the_four_ways_to_count_a_refusal_differ_in_nothing_but_the_count():
+    rows, main = record.load_reruns(), record._read("metrics_matrix_jointness.csv.gz")
+    ways = record.refusal_counts(rows, main)
+    assert tuple(ways) == record.REFUSAL_COUNTS
+    cost = {way: record.points(frame, record.TREATMENT, "total_cost_usd") for way, frame in ways.items()}
+    registered, registered_billed, light, light_billed = cost.values()
+    assert all(len(c) == 60 and c.notna().all() for c in cost.values())
+    pd.testing.assert_series_equal(registered, record.points(main, record.TREATMENT, "total_cost_usd"))
+    for free, dear in ((registered, registered_billed), (light, light_billed)):
+        without_ai = free.index.difference(record.with_ai(free).index)
+        assert len(without_ai) == 24
+        assert (dear >= free).all()
+        pd.testing.assert_series_equal(dear[without_ai], free[without_ai])
+
+
+def test_the_rerun_counts_the_refused_requests_as_the_registered_recount_does():
+    rows = record.load_reruns()
+    usage = record.with_shed_counts(rows[(rows.part == "usage") & (rows.system == record.TREATMENT)])
+    served = record.served_and_billed()[0]
+    pairs = usage.merge(served, on=record.KEYS, suffixes=("", "_registered"), validate="1:1")
+    assert len(pairs) == 300
+    assert pairs.shed.to_numpy() == pytest.approx(pairs.shed_registered.to_numpy())
+
+
+def test_the_stack_held_to_the_caps_never_refuses_either():
+    rows = record.load_reruns()
+    assert rows[rows.part == "caps"].steps_none.sum() == 0
+
+
 def test_a_run_leaves_no_extra_arm_and_no_patched_controller_behind():
     arms, controller = set(reruns.SYSTEMS), reruns.simulate.JCACController
     reruns.measure(job_for("caps", "layered_small_tuned_capped"))

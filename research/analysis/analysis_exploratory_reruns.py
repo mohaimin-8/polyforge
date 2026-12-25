@@ -1,8 +1,15 @@
-"""EXPLORATORY_RERUNS.md: what the journal manuscript quotes as exploratory.
+"""EXPLORATORY_RERUNS.md: the re-runs and re-scorings the manuscripts quote as exploratory.
 
-Built from committed files only: the re-runs of exploratory_reruns.py
-(eval/results/metrics_exploratory_reruns.csv.gz), the registered exports of
-JOINTNESS, HELDOUT, SHED_ACCOUNTING and LEVEL, and the 96 BurstGPT windows.
+Built from committed files only: the re-runs of exploratory_reruns.py,
+exploratory_level.py, exploratory_width.py, exploratory_dose.py,
+exploratory_refusals.py and exploratory_knobs.py (metrics_exploratory_reruns,
+_level, _width, _dose, _refusals and _knobs.csv.gz in eval/results/), the registered
+exports of JOINTNESS, HELDOUT, SHED_ACCOUNTING, LEVEL, LEVEL_LAG, LEVEL2 and WIDTH,
+programme 2's dose-response pilot, comparator campaigns and specification curve, and
+the 96 BurstGPT windows. Sections 15 to 20 are written by
+analysis_exploratory_level.py, exploratory_workloads.py,
+analysis_exploratory_width.py, analysis_exploratory_dose.py,
+analysis_exploratory_refusals.py and analysis_exploratory_knobs.py.
 
 EXPLORATORY: no protocol, no test, no verdict. Intervals are the campaigns'
 own: the mean paired difference per design point, 95% bootstrap, imported from
@@ -21,8 +28,14 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import analysis_exploratory_dose as dose  # noqa: E402
+import analysis_exploratory_knobs as knob_work  # noqa: E402
+import analysis_exploratory_level as level_field  # noqa: E402
+import analysis_exploratory_refusals as why_refused  # noqa: E402
+import analysis_exploratory_width as step_width  # noqa: E402
 import analysis_level as level  # noqa: E402
 import exploratory_reruns as reruns  # noqa: E402
+import exploratory_workloads as demand  # noqa: E402
 import model  # noqa: E402
 from analysis_fair_j import BOOT_N, BOOT_SEED, DESIGN, superiority  # noqa: E402
 from analysis_shed_pooled import recover  # noqa: E402
@@ -47,6 +60,12 @@ NAMES = {TREATMENT: "joint controller", DECOUPLED: "decoupled search", FLOOR: "n
          STACK: "cheapest-tier stack (registered, no caps)", CAPPED: "cheapest-tier stack held to the caps",
          "layered_costaware_tuned": "cost-aware stack", "static_share": "static share",
          reruns.HOLDING: "never sheds, holds", reruns.HALF_PENALTY: "joint controller, penalty 0.0067"}
+COMPARATORS = ("hpa_fair_capped", "keda_fair_capped", "static_share", STACK)
+PLANNERS = (("as registered", ""), ("the score's fairness weight", "_score_gamma"),
+            ("the score's fairness weight and violation term", "_score_terms"))
+REFUSAL_HEADING = "### The four ways to count a refused request"
+REFUSAL_COUNTS = ("full work, not billed (registered)", "full work, billed",
+                  "a twentieth of the work, not billed", "a twentieth of the work, billed")
 
 
 # --- Inputs -----------------------------------------------------------------
@@ -377,16 +396,137 @@ def section_protocol(rows: pd.DataFrame) -> list[str]:
             f"on {small.replica_cap_broken.sum() / steps:.1%} of steps (section 1).", ""]
 
 
+# --- Where the planner and the plant differ from what a reader may assume ----
+
+def check_never_refuse(frame: pd.DataFrame, arms: tuple[str, ...]) -> None:
+    """What a refused request costs the replicas can change nothing for an arm
+    that refuses none: only then do its registered runs stand."""
+    refusing = set(frame[frame.tier_none_step_share > 0].system)
+    for arm in arms:
+        if arm in refusing:
+            raise ValueError(f"{arm} refuses requests: run it again too")
+
+
+def against_comparators(label: str, joint: pd.Series, main: pd.DataFrame) -> list[tuple[str, dict]]:
+    return [(f"{label} minus {NAMES[arm]}", contrast(joint, points(main, arm))) for arm in COMPARATORS]
+
+
+def with_ai(series: pd.Series) -> pd.Series:
+    return series[~series.index.get_level_values("workload").str.contains("crud")]
+
+
+def outcomes(label: str, frame: pd.DataFrame, arm: str) -> str:
+    s = frame[frame.system == arm]
+    return (f"| {label} | {s.J.mean():.4f} | {s.total_cost_usd.mean():.3f} | {s.mean_violation.mean():.4f} | "
+            f"{s.mean_jain.mean():.4f} | {s.tier_none_step_share.mean():.1%} |")
+
+
+OUTCOMES = ["| {} | J | cost ($) | mean violation | mean Jain index | tenant-steps shed |",
+            "|---|---:|---:|---:|---:|---:|"]
+
+
+def section_score(rows: pd.DataFrame, main: pd.DataFrame) -> list[str]:
+    runs = pd.concat([main, rows[rows.part.isin(("fairness", "score"))]])
+    joint, apart = ({label: points(runs, f"{arm}{suffix}") for label, suffix in PLANNERS} for arm in reruns.SEARCHES)
+    published, *changed = joint
+    moved = [(f"{label}, {where}", contrast(pick(joint[label]), pick(joint[published])))
+             for label in changed for where, pick in (("all points", lambda s: s), ("AI points", with_ai))]
+    gains = [(f"{label}, {where}", contrast(pick(joint[label]), pick(apart[label])))
+             for label in joint for where, pick in (("all points", lambda s: s), ("AI points", with_ai))]
+    return ["## 13. The planner given the score's own terms", "",
+            "The planner's objective and the score J share their terms, not their weights. The planner sums cost and "
+            f"overshoot over the {reruns.TENANTS} tenants and adds its fairness term once; J averages all three. The "
+            f"planner's fairness weight is therefore 1/{reruns.TENANTS} of the one J implies. It also takes the "
+            "logarithm of the latency excess where J takes the violation capped at 1. Here both searches plan first "
+            "with the score's fairness weight, then with its violation term as well. ΔJ = that planner minus the "
+            "registered one.", "", *table("joint search planning with", moved),
+            OUTCOMES[0].format("joint search planning with"), OUTCOMES[1],
+            *[outcomes(label, runs, f"{TREATMENT}{suffix}") for label, suffix in PLANNERS], "",
+            "Coordination, joint minus decoupled search, both planning with the same terms:", "",
+            *table("both planning with", gains),
+            "Against the comparators' registered runs:", "",
+            *table("joint search with", [row for label in joint
+                                         for row in against_comparators(label, joint[label], main)])]
+
+
+def with_shed_counts(frame: pd.DataFrame) -> pd.DataFrame:
+    """The runs with the number of AI requests no model and no cache answered."""
+    return frame.assign(shed=frame.ai_requests * frame.ai_shed_request_share)
+
+
+def refusal_counts(rows: pd.DataFrame, main: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Both searches' runs under each of the four ways to count a refused request."""
+    light = with_shed_counts(rows[rows.part == "refused"])
+    dear = billed(light, SMALL_TIER_USD)
+    return dict(zip(REFUSAL_COUNTS, (main, served_and_billed()[1], light,
+                                     dear.assign(J=composite_objective(dear))), strict=True))
+
+
+def refusal_table(rows: pd.DataFrame, main: pd.DataFrame) -> list[str]:
+    """The joint controller against each arm under the four counts. An arm that
+    refuses nothing is the same run in all four."""
+    capped = rows[(rows.part == "caps") & ~rows.workload.str.startswith("mmpp")]
+    if capped.steps_none.any():
+        raise ValueError(f"{CAPPED} refuses requests: run it again too")
+    ways = refusal_counts(rows, main)
+    rivals = {NAMES[arm]: [points(main, arm)] * len(ways) for arm in COMPARATORS}
+    rivals = {**rivals, NAMES[CAPPED]: [points(capped, CAPPED)] * len(ways),
+              NAMES[DECOUPLED]: [points(frame, DECOUPLED) for frame in ways.values()]}
+    joint = [points(frame, TREATMENT) for frame in ways.values()]
+    L = [f"| joint controller minus | {' | '.join(ways)} |", "|---|" + "---:|" * len(ways)]
+    for name, others in rivals.items():
+        effects = [contrast(ours, theirs) for ours, theirs in zip(joint, others, strict=True)]
+        L.append(f"| {name} | " + " | ".join(
+            f"{r['mean']:+.4f} ({r['share']:+.1%}) [{r['ci'][0]:+.4f}, {r['ci'][1]:+.4f}]" for r in effects) + " |")
+    return [*L, ""]
+
+
+def section_refused(rows: pd.DataFrame, main: pd.DataFrame) -> list[str]:
+    check_never_refuse(main, COMPARATORS)
+    light = rows[rows.part == "refused"]
+    joint, apart = (points(light, arm) for arm in reruns.SEARCHES)
+    before, before_apart = (points(main, arm) for arm in reruns.SEARCHES)
+    plants = (("registered plant", main), ("refused requests take a twentieth", light))
+    return ["## 14. A refused request that hardly loads the replicas", "",
+            "On a step that sheds, the registered plant still charges the replicas the full work of each AI request, "
+            "as if a model had answered it. Here a refused request takes a twentieth of that work, which for a chat "
+            "request is the work of a CRUD read; the planner plans with the same change. The comparators never "
+            "refuse a request, so their registered runs stand.", "",
+            *table("contrast", [("joint search, changed minus registered plant", contrast(joint, before)),
+                                ("decoupled search, changed minus registered plant", contrast(apart, before_apart)),
+                                ("joint minus decoupled search, all points", contrast(joint, apart)),
+                                ("joint minus decoupled search, AI points", contrast(with_ai(joint), with_ai(apart))),
+                                *against_comparators("joint search", joint, main)]),
+            OUTCOMES[0].format("joint search"), OUTCOMES[1],
+            *[outcomes(label, frame, TREATMENT) for label, frame in plants], "",
+            REFUSAL_HEADING, "",
+            "What a refused request costs is counted in two places: the work it leaves on the replicas, and what the "
+            "score charges for it. J as registered charges the full work and no bill. The same controller under all "
+            f"four counts, the bill being the small tier's price (${SMALL_TIER_USD:g} per refused request, as in "
+            "section 6); it never plans with the bill. ΔJ, its share of the comparator's J, and the 95% CI:", "",
+            *refusal_table(rows, main)]
+
+
 # --- The record -------------------------------------------------------------
 
 def build(rows: pd.DataFrame) -> str:
     main, unseen = _read("metrics_matrix_jointness.csv.gz"), _read("metrics_matrix_heldout.csv.gz")
     compared, differ = gate(rows)
-    L = ["# Exploratory re-runs and re-scorings quoted by the journal manuscript", "",
+    level_runs, width_runs, dose_runs = level_field.load_runs(), step_width.load_runs(), dose.load_runs()
+    refusal_runs, knob_runs = why_refused.load_runs(), knob_work.load_runs()
+    L = ["# Exploratory re-runs and re-scorings quoted by the manuscripts", "",
          "Generated by `analysis_exploratory_reruns.py`. **Exploratory: no protocol, no test, no verdict.** "
-         "`research/paper-jss/` marks each of these results \"exploratory\" where it quotes it. "
+         "`research/paper-jss/` and `research/paper-p2/` mark each of these results \"exploratory\" where they "
+         "quote it. "
          f"`exploratory_reruns.py` ran {len(rows):,} simulator runs on the registered seeds of JOINTNESS and "
-         "HELDOUT (five replications), changing one thing per part. Negative ΔJ: the first arm is better. "
+         f"HELDOUT (five replications), `exploratory_level.py` {len(level_runs):,} on those of LEVEL, LEVEL_LAG "
+         f"and LEVEL2 (section 15), `exploratory_width.py` {len(width_runs):,} on those of WIDTH (section 17), "
+         f"`exploratory_dose.py` {len(dose_runs):,} on those of programme 2's dose-response pilot (section 18), "
+         f"`exploratory_refusals.py` {len(refusal_runs):,} on JOINTNESS's, LEVEL's and LEVEL2's again (section 19), "
+         f"and `exploratory_knobs.py` {(knob_runs.phase != 'reference').sum():,} on those of programme 2's comparator "
+         "campaigns (section 20); "
+         "each part changes what its section says and nothing else. "
+         "Negative ΔJ: the first arm is better. "
          f"Intervals: mean over design points, 95% bootstrap ({BOOT_N:,} resamples, seed {BOOT_SEED}).", "",
          f"**Validity gate: {'HOLDS' if not differ else 'FAILS'}.** The registered arms, run again, against their "
          f"JOINTNESS export: {compared:,} metric values compared, {differ} differ.", ""]
@@ -407,6 +547,14 @@ def build(rows: pd.DataFrame) -> str:
     L += section_causes(rows)
     L += section_budget()
     L += section_protocol(rows)
+    L += section_score(rows, main)
+    L += section_refused(rows, main)
+    L += level_field.section(level_runs)
+    L += demand.section()
+    L += step_width.section(width_runs)
+    L += dose.section(dose_runs)
+    L += why_refused.section(refusal_runs, why_refused.made_before(level_runs, main, rows[rows.part == "refused"]))
+    L += knob_work.section(knob_runs)
     return "\n".join(L)
 
 

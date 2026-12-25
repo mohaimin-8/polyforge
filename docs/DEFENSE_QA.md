@@ -15,10 +15,13 @@ answer below disagrees with this section, this section is right.**
 
 **The claim now.** In a gateway whose replicas, cache and model tier move in
 rate-limited steps, searching the three knobs together rather than separately
-improves the objective by at most 4.5% in every registered setting (1.6% on the
-main matrix, JN-C1), and the loss of separate search is bounded, decision by
-decision, by an interaction index (0 violations on the 1,386,936 logged
-decisions where the bound applies).
+improves the objective by at most 4.5% in every campaign on the plant as first
+registered (1.6% on the main matrix, JN-C1), and the loss of a separate decision is
+bounded by an interaction index (the bound applied to 1,386,936 of 1,436,736
+logged decisions, 96.5%, with 0 violations). It breaks where one loop takes away the
+load that another scales on, by refusing requests: two registered campaigns on fresh
+demand found joint control 5.5 to 20.3% better (REFUSAL) and separate control 14.2%
+worse (H9), and most of that gone once the loops decide in turn, the replicas first.
 
 ### Questions to expect now
 
@@ -50,24 +53,86 @@ decisions where the bound applies).
   `DOSE_RESPONSE_PILOT.md`). And against a *budget-gated* stack, where its
   variants passed five registered tests (LV-T1, LL-H2, LL-H5, L2-M1, L2-G1) but
   lost on held-out demand (LV-O1, L2-O1). No stack without a budget gate lost
-  to it in any of seven registered tests.
+  to it in any of seven registered tests. That rule asks for the rank test *and* the
+  interval; by the rank test alone, one of the seven would have passed (L2-G2). The
+  third case is a gateway that may refuse requests: see the next two answers.
+- **"What does a refused request cost in your simulator?"** Too much on the replicas and
+  too little in the score, and nobody had examined either choice until December 2026.
+  The replicas do a refused request's full work, and J sends no bill for the missing
+  answer. On the main matrix the controller is 7.2% behind capped HPA if refusals are
+  billed at the small tier's price, and 5.0% ahead of it if they leave a twentieth of the
+  work instead (`EXPLORATORY_RERUNS.md`, section 14). At the level field, where they are
+  billed, that lighter load would give the best variant 8 of 19 tests instead of 3
+  (section 15). One result about the complete policy holds either way: the capped stack
+  that always uses the cheapest model loses none of its six tests.
+- **"So coordination can matter after all?"** In one case we found, and we can say why.
+  For the published controller joint search stays worth 1.6 to 2.1% whatever a refusal
+  costs. For LEVEL's controller, which lets a replica go as soon as the load falls, it
+  is worth 5.5 to 20.3% on demand with AI traffic once refusals hardly load the
+  replicas. Its two loops keep each other refusing: the tier
+  loop refuses because replicas are short, while the replica loop adds them; an interval
+  later the tier loop would serve again, but the replica loop lets the idle replicas go.
+  Deciding the replicas first gives back 64 to 92% of what joint search gains, so the
+  lesson is mostly an order of decisions, not a joint planner. We found it in exploratory
+  runs (`EXPLORATORY_RERUNS.md`, section 19) and then registered it: the seeds came from
+  a public random round that was due half an hour after the protocol was public, and all
+  twenty tests passed (`RESULTS_REFUSAL.md`).
+- **"Isn't that test rigged? You already knew the answer."** We knew what the exploratory
+  runs said, and the protocol says so. The controller, the sets of runs and the contrasts
+  were chosen after seeing them, and the design points had been used before. What was new
+  is the demand, and nobody could know it when the tests and their meaning were fixed. So
+  the test shows that the finding is not luck of the seeds or of our search. It does not
+  show how much work a refused request leaves on a real gateway, which nobody here has
+  measured.
+- **"Is the gain small because your planner is weak?"** The planner is far from the
+  best possible plan, and so is every other arm, but not for want of coordination. An
+  optimiser that sees a whole run's demand in advance reaches 0.329 on LEVEL2's main
+  matrix, against 0.406 for joint search, 0.408 for separate search and 0.400 for the
+  best per-layer arm (`research/theory/HEADROOM_PILOT.md`, exploratory). Searching
+  jointly closes 3% of the distance to it. Most of the rest is foresight: knowing only
+  the smooth demand curve, without its noise, still gives 0.353. Whether coordination
+  is worth more to a planner that has such foresight is open.
+- **"In your second study, tuned per-knob control tied joint control. Did those
+  controllers have anything to do?"** Almost nothing, and we found that out late. The
+  campaigns kept scores, not settings. When we ran them again and counted, the joint
+  planner had held a single replica on 96.7 to 100% of the tenant-steps, and in 62 to 90%
+  of its runs no knob ever moved (`EXPLORATORY_RERUNS.md`, section 20). One replica serves
+  38.5 requests per second there; the median tenant asks for 8% of that. So the tie says
+  nothing about a loaded system. We then gave the replicas 16 times the load, first in
+  exploratory runs and then in a registered campaign on 300 new workloads (H9): per-knob
+  control lost 14.2% [12.7, 15.7] of J and refused tenants on 18.4% of the tenant-steps against
+  8.9%; knobs decided in turn lost 0.3% [-0.2, 0.9]. All seven claims were supported
+  (`research/registration/load/SCORE.md`).
+- **"Doesn't that contradict your index?"** No, but it shows its limit. The index bounds
+  what one decision loses, and the bound held on every decision there too. A tenant that is
+  refused by mistake stays refused for many intervals, so losses too small to see in one
+  decision add up over a run. The paper says that the index does not bound a run, with a
+  counterexample.
+- **"Would a real gateway fall into this trap?"** We do not know. Both campaigns are
+  simulations, and the simulator missed its validation target. The live gateway in this
+  project never refuses a request because of the planner. What carries over is the
+  mechanism, which needs two loops that answer the same old state while one of them may
+  refuse, and the cheap remedy: let the refusing loop decide last.
 - **"Your Kubernetes pilot shows 20 to 60%. Isn't that the opposite?"** Those are
   averages over six pairs per regime, and every interval includes zero
   (two-sided p = 0.13, 0.25, 0.06). The pilot sizes the registered main runs
   (H8); it confirms nothing.
 - **"Which parts of the system did you never run?"** The ClickHouse mirror, the
-  OIDC login, the Vault secret chain, the Linkerd mesh and the default-deny
-  network policies. They have code or manifests, and the first three have unit
-  tests, but no measured run used them and the thesis makes no claim about them
-  (section 4.1).
+  OIDC login client, the Vault secret chain, the Linkerd mesh and the
+  default-deny network policies. They have code or manifests, and the first three
+  have unit tests, but no measured run used them and the thesis makes no claim
+  about them (section 4.1). And refusing a request: the live gateway answers a
+  tenant whose tier the planner sets to "none" from its default tier, so shedding
+  exists in the simulators only (section 8.3).
 - **"Is the simulator validated?"** No. With predictions committed first, it
-  missed the testbed's SLO attainment by a median 29.8% against a 25% target,
-  while ranking the cells well (rho 0.89, `VALIDATION_V2.md`). Simulated results
-  are statements about the plant.
-- **"You ran 181 tests. Isn't something bound to pass by luck?"** Each campaign
+  missed the testbed's SLO attainment by a median 65.4% (rho 0.62,
+  `VALIDATION.md`) and, after a revision and on new cells, by 29.8% (rho 0.89,
+  `VALIDATION_V2.md`), against a 25% target. Simulated results are statements
+  about the plant.
+- **"You ran 201 tests. Isn't something bound to pass by luck?"** Each campaign
   corrects for its own tests only, so all of them were also checked together
-  (`HYPOTHESIS_LEDGER.md`, exploratory). 89 passed; 66 of those survive a strict
-  correction over every campaign (Holm) and 83 a milder one
+  (`HYPOTHESIS_LEDGER.md`, exploratory). 109 passed; 83 of those survive a strict
+  correction over every campaign (Holm) and 102 a milder one
   (Benjamini-Yekutieli). JN-C1, the test behind the 1.6%, survives only the
   milder one (p = 0.0025); so do WD-H1, FJ-H2, AC-H3, AC-H4 and the forecasting
   test H2′. RB-H1 survives neither. The claim does not rest on JN-C1's p-value.
@@ -117,15 +182,16 @@ decisions where the bound applies).
 | # | what is right now |
 |---|---|
 | 1, 2, 14, 20, 21 | The first live sitting was a wiring check: its planner read zero demand for every tenant, so it ranks nothing and does not show a working control loop. 10 of its 12 runs were valid (`ERRATUM_ZERO_DEMAND_PLANNER.md`). |
+| 7, 23 | Measuring hit precision is not unique to this work: MeanCache reports it (0.72, against labelled duplicate queries) and vCache bounds its error rate. The timing channel (Early Bird, in GPTCache) and partitioning a cache by user to close it (Pang et al. 2024, for the key-value cache) are prior art as well. What is added is the ceiling that answer randomness puts on precision, and the price of partitioning, padding and expiry jitter on one scale. |
 | 5, 27 | Parity at that cost holds only against the comparators as published. Against re-tuned HPA the controller trades 19.3% lower cost for 60.1% higher violation (RT-H1). |
 | 6, 29 | The fairness lead is over FIRM and the VTC-style arm as published only. Corrected per-layer stacks mostly score higher on Jain. |
 | 8, 15 | The GPU tier ratio is 1:1.475:1.518; the first figure measured CPU offload. "Still wins" in #15 is against the published comparators. |
 | 10 | At first, not well enough, and it was the project's largest error: see the first question above. |
 | 11, 19 | Live p99 and the live faults have run since, once. The planner in that sitting had never made a plan, so its fault test could not have failed (`RESULTS_LIVE_CHAOS_P99.md`, `ERRATUM_ZERO_DEMAND_PLANNER.md`). |
-| 12, 13, 15, 16, 19, 22, 24, 25, 29 | Every composite-J win over HPA, KEDA or FIRM in these answers was scored against the comparators as published, and is withdrawn with the cost percentages. On the audited BurstGPT windows the controller beats only a static equal share (TA-H1 to TA-H4). |
+| 4, 12, 13, 15, 16, 19, 22, 24, 25, 29 | Every composite-J win over HPA, KEDA or FIRM in these answers was scored against the comparators as published, and is withdrawn with the cost percentages. On the audited BurstGPT windows the controller beats only a static equal share (TA-H1 to TA-H4). |
 | 13, 22, 26 | The concurrency scaler and the learned controllers carried the same eviction charge and were never re-run without it. Taking the charge off the learned policy's whole bill, with its decisions unchanged, still leaves it at $4.23 or more against $2.37: the direction probably holds, the size does not. |
 | 16 | The 27.5% lead over HPA came from the comparators' defects, not from the cache curve. |
-| 17 | There are 65 protocols now; the OSF mirror holds the first 48, and the 17 later ones are in git only. Two protocols were committed after their first runs, by 37 and 4 minutes, both disclosed; five later ones were pushed only after their runs. |
+| 17 | There are 66 protocols now; the OSF mirror holds the first 48, and the 18 later ones are in git only. Two protocols were committed after their first runs, by 37 and 4 minutes, both disclosed; five later ones were pushed only after their runs. |
 | 21 | It has run since, on one rented GPU host: the published controller lost to its own tier-only ablation (WL-H1), and a corrected one beat the three valid arms, in-sample, with two replications. Point (b) compares with a stack whose tier rule ignored price; joint against separate search is worth 1.6% of J (JN-C1). |
 | 24 | With corrected comparators the model's form does matter. Planning on the published forms, the controller beat fair KEDA on one of five altered plants, showed no difference from fair HPA on four, and was worse than it on the plant fitted to live data (`RESULTS_STRUCTURAL_MISMATCH.md`). |
 | 25, 26 | Proposition 1 is false for the two-sweep solver (23 of 1,830 cycles left a tenant a better move) and holds for the convergent one (`THEORY_V2.md`, correction). |
@@ -180,11 +246,14 @@ protections: (a) the prereg named the sole treatment and hypotheses before
 any run; (b) `ramp_gentle` is a same-envelope control where the alleged
 advantage should and does *not* appear; (c) the confirmatory H1′ still
 FAILED — the cells did not manufacture a win; they isolated a mechanism
-(H2′ PASS: seasonal < trend on violation, no cost premium). A designed
+(H2′ PASS: seasonal < trend on violation; its runs cost 4.3% more, p = 0.012,
+d_z = 0.16, under the registered limit of a large effect). A designed
 regime with an honest null inside it is evidence of measurement, not of
 rigging.
 
 ## 4. "p = 10⁻³³? Really?"
+
+*Superseded in part: see "Read this first" at the top.*
 
 At hundreds of paired, seeded simulator runs, tiny p-values measure the
 simulator's determinism, not the effect. The citation unit is the paired
@@ -227,6 +296,8 @@ PolyForge sizes.
 
 ## 7. "A cache hit that serves the wrong answer isn't a saving."
 
+*Superseded in part: see "Read this first" at the top.*
+
 Agreed — that is why hit *precision* is measured, on the same real
 dataset, with the protocol frozen before the first number was seen
 (`cache_hit_precision.py` → `CACHE_PRECISION.md`): P(served response
@@ -245,9 +316,7 @@ stochasticity, not caching errors alone. The claim is therefore the
 *shape*: precision rises monotonically as τ tightens while hit rate
 falls, and same-model precision is ≈2× cross-model. A production
 deployment caching a single model's responses sits in the most favorable
-stratum. This is a harder-nosed quality statement than any surveyed
-cache paper publishes, and it cost the headline nothing that was
-truthfully there.
+stratum.
 
 ## 8. "Your cost model mixes two economies."
 
@@ -431,11 +500,12 @@ large" was the signature of layers in host memory rather than a property of
 the tier. **This strengthens the answer below rather than weakening it** —
 the point is that measured serving ratios are far flatter than the
 1:10:100 price table, and the corrected measurement is flatter still.
-**One consequence is open and disclosed:** the frozen 60-vector grid's
+**One consequence was open and is closed since:** the frozen 60-vector grid's
 `r_large` values start at 5.0, so the corrected corner (1.518) lies outside
-the grid that was tested, and the analysis below therefore never evaluated
-the true hardware ratio. That is being closed under a new pre-registration
-with exactly one changed factor, not by re-running a frozen grid. Two closures, pre-registered before either
+the grid that was tested, and the analysis below never evaluated the true
+hardware ratio. A new pre-registration with exactly one changed factor did
+(`RESULTS_TIER_RATIO_V2.md`: both tests PASS 5/5, against the comparators as
+published). The first two closures, pre-registered before either
 ran (`PREREG_TIER_RATIO.md`, pushed at d34a9ce): the *accounting* reading
 (`BREAKEVEN_TIER.md`, decisions frozen, exact re-pricing over 60 price
 vectors) finds no aggregate cost win reversed anywhere in the grid; the
@@ -473,7 +543,7 @@ gap this question named is measured shut.
 *Superseded in part: see "Read this first" at the top.*
 
 The anchor is GitHub push-event forensics: the rule was to commit and push each
-protocol before its first run. Of 65 protocols, two were committed after their
+protocol before its first run. Of 66 protocols, two were committed after their
 first runs (EVICTION_PARITY by 37 minutes, ORDER_PERMUTATION by 4) and five were
 committed before their runs but pushed only afterwards; all seven are disclosed,
 and `scripts/check_prereg_timing.py` checks every campaign. Amendments are in the
@@ -649,9 +719,9 @@ What PolyForge adds is **orthogonal**, not competitive: the joint,
 dollar-accounted, fairness-aware decision across a *tenant portfolio*, which
 none of llm-d / AIBrix / Dynamo optimises — they maximise a single
 deployment's throughput, not a multi-tenant portfolio's cost-vs-SLO-vs-fairness
-trade. So the honest claim is **composability**: PolyForge's decisions ride on
-top of an engine-optimised stack and the two sets of gains multiply rather
-than compete.
+trade. So the honest claim is **composability**: PolyForge's decisions can ride on
+top of an engine-optimised stack. That the two gains then add up is an
+expectation, not a measurement.
 
 What is genuinely untested, and named as such in the limitations: the residual
 orchestration-level win *on top of* an engine-level-optimised stack — because
@@ -681,16 +751,19 @@ modern-signal *reactive scaler* have closed the gap" — measured: no.
 
 ## 23. "Your defence is 'partition the cache per tenant.' That is almost tautologically secure — where is the research contribution?"
 
+*Superseded in part: see "Read this first" at the top.*
+
 Three parts, and the third is the one that matters.
 
 1. **It is a measured frontier, not an asserted property.** The contribution
    is not "partitioning is secure"; it is the *utility cost* of security
    quantified against the two mitigations operators actually reach for first.
-   Partitioning removes the AUC-0.88 leak to chance (0.50) at a measured 24%
-   latency cost with 76% of hits kept — while response padding never gets below
-   AUC 0.73 and TTL jitter reaches chance only at ~90% hit loss (`ADVANCED.md`,
-   figs 16–17). That the *cheapest-utility* option is also the *most secure*
-   one is not obvious a priori; it is the citable result.
+   Partitioning removes the AUC-0.88 leak to chance (0.50) for 24% of the
+   cache's latency benefit, with 76% of hits kept — while the longest padding
+   tried (800 ms) still leaves AUC 0.73 for 28% of the benefit and TTL jitter
+   comes near chance only at ~90% hit loss (`ADVANCED.md`, figs 16–17). That
+   the only option that closes the leak also costs less than every setting that
+   comes near it is not obvious a priori; it is the citable result.
 2. **It is now executed, not designed.** WA-H1 PASS over the wire against the
    real gateway (AUC 0.502, `RESULTS_WIRE_ATTACK.md`) makes "partitioning
    defends" an executed measurement rather than a design assertion.
@@ -1011,9 +1084,10 @@ is **withdrawn, not restated**.
 
 **What survives, and why it is sharper than a percentage.** Amendment 1,
 disclosed before scoring, explains why no better comparator can rescue the
-percentage: at the per-tenant cap, tier spend dominates infra spend by three
-orders of magnitude, and capping a replica-only arm moves its infra spend
-−45.7%/−57.4% and its tier spend by **exactly 0.00%** on both traces. **No
+percentage: at 40 chat requests per second the cheapest model alone costs a
+standard tenant 2.2 times its budget and over 20 times what ten replicas do, and
+capping the replica-only arms moves their infra spend by −39% to −57% and their
+tier spend by **exactly 0.00%** on both traces. **No
 budget-respecting comparator exists in the replica-only class.** The cost
 result is therefore a *feasibility* statement: the per-tenant budget is a
 promise only a controller holding the tier knob can keep, and no replica-only
@@ -1021,10 +1095,11 @@ reactive controller can meet it under AI load by any decision available to it.
 The forecasting boundary and the security frontier are untouched by the
 adjudication (the composite-J wins were withdrawn later, and the fairness lead
 holds only as published: see the top); the SLO reading gains a
-bounded caveat (#5: severity halves vs `hpa_fair` on synthetic and Azure,
-reverses 58× on BurstGPT, TP-H3a/b FAIL; lifting the budget cap removes 79% of
-that gap, BP-H3, as a typical-window claim whose tail still breaches the
-margin in 22% of windows).
+bounded caveat (#5: severity halves vs `hpa_fair` on the synthetic matrix only,
+and re-tuned HPA has half of jcac's; on real demand jcac overshoots more, 0.067
+against 0 on Azure, where only the rank test passes, and 58× on BurstGPT,
+TP-H3a/b FAIL; lifting the budget cap removes 79% of the BurstGPT gap, BP-H3, as
+a typical-window claim whose tail still breaches the margin in 22% of windows).
 
 **Do not say:** "−70%", "−42%", "−52%", or "beats every tuned baseline on
 cost". **Do say:** "withdrawn under three pre-registered re-scorings; what

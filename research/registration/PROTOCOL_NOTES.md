@@ -121,3 +121,15 @@ commit 4920f02, CI green, run 44688664965).
    summary lasts as long as GitHub keeps the run (deleting a run deletes its
    summary); a dated OSF update giving that one digest would keep the seal
    checkable afterwards (your call).
+
+## A wrong remark in a file frozen with C (2026-12-25)
+
+The docstring of `research/comparators/protocol.py` says that programme 1's
+workloads build `steps` demand buckets and that its divisor of 119 is their
+count. They build `steps + 1`, like the population workloads, and a run of
+120 steps scores 120 (`eval/harness/workloads.py`, `build`); 119 is only what
+programme 1's registered scorers divide the cost by
+(`research/analysis/COST_NORMALISATION.md`). The code divides by the steps a
+run reports as scored, as `PROTOCOL.md` says, so no score is affected. The
+file is part of the code that C froze and stays as it is; the remark can be
+corrected once WP14 has run.

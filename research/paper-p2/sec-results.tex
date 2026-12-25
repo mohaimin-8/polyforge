@@ -2,6 +2,7 @@
 % research/controls/{ADVERSARIAL_SEARCH,DIAGNOSE_158,BLIND_PREDICTIONS}.md;
 % research/external/routebalance/RESULTS.md; research/comparators/full/*/report.md;
 % research/sensitivity/{MORRIS_r20_crn,SOBOL}.md; research/speccurve/FULL_SPEC_CURVE.md;
+% research/analysis/EXPLORATORY_RERUNS.md, section 20 (what the tie shows, and the runs under load);
 % testbed/wp12/PILOT.md; research/hvpa/PILOT_LIVE.md and PROTOCOL_H8.md section 2.
 \section{What the exploratory evidence shows}\label{p2:sec:results}
 
@@ -10,17 +11,19 @@ registration of Section~\ref{p2:sec:registered} and is reported as it came
 out, including the parts that cut against the account. Each subsection
 opens with its question and closes with its answer.
 
-\subsection{Does the bound hold on real planner decisions?}\label{p2:sec:bound}
+\subsection{How often does the bound apply to real planner decisions?}\label{p2:sec:bound}
 
-Four campaigns logged every decision with its full candidate box: the index
+Theorem~1 is silent on a decision that fails its hypotheses, so its use
+depends on how often real decisions meet them. Four campaigns logged every
+decision with its full candidate box: the index
 pilot on eight existing regimes, the dose--response pilot, the adversarial
-search, and the RouteBalance decision (Table~\ref{p2:tab:bound}). Theorem~1
-applies to 1,386,936 of the 1,436,736 logged decisions; it was violated on
-none. The decisions it does not cover are counted, not dropped: on
+search, and the RouteBalance decision (Table~\ref{p2:tab:bound}). The
+hypotheses held on 1,386,936 of the 1,436,736 logged decisions, and on none of
+those did the loss exceed the index. The second count tests our code and logs
+rather than the theorem. The decisions outside are counted, not dropped: on
 RouteBalance's decision, 542 needed a repair of the per-knob combination and
 513 had an infeasible anchor or a joint choice off the decomposition.
-Answer: the bound holds wherever its hypotheses hold, and the share of
-decisions outside them is between 0.6\% and 4.8\%.
+Answer: the bound applies to 95.2\% to 99.4\% of a campaign's decisions.
 
 \begin{table}[t]
 \centering\small
@@ -55,7 +58,8 @@ worlds, seven registered arms) every arm's regret lay between 1.64 and 2.07:
 every controller, joint or not, did worse on average than the best fixed
 plan chosen with hindsight. The joint and per-knob planners' mean objective
 was 0.4058 and 0.4079 against LB2's 0.3093; joint search closes 2\% of the
-per-knob planner's distance to the bound. Answer: little, at these steps;
+per-knob planner's distance to the bound. The lowest mean, 0.3999, was a
+per-layer stack's. Answer: little, at these steps;
 coordination is a small part of what separates the controllers from reference
 plans that know the realised demand. The bound is not tight: the best plan found lies a median
 11.6\% of the static plan's headroom above LB2, and within 10\% in only 43\%
@@ -67,6 +71,8 @@ The dose--response pilot crossed the replica step width (1 to 16) with the
 coupling $\kappa$ (0 to 2) on the published plant, 20 design points per
 regime, all regimes and both arms on shared demand
 (\evfile{research/theory/DOSE\_RESPONSE\_PILOT.md}).
+The per-knob arm carries out its combined move only if it scores better than
+staying; that can only lower its one-step loss, so Theorem~1 still covers it.
 Figure~\ref{p2:fig:dose} shows the gain of joint over per-knob search.
 At widths 1 and 2 the gain stays within $\pm 0.004$ at every coupling; its
 point estimate is negative in five of these ten regimes, significantly so in
@@ -77,9 +83,13 @@ twice the published coupling. Without coupling it falls with width (log--log
 slope $-0.54$). The mean index rises with width at every coupling (slopes
 0.58 to 1.14), as the scaling argument of Section~\ref{p2:sec:index}
 predicts, and so does the one-step loss of per-knob search (slopes 1.12 to
-1.30 where $\kappa > 0$). Answer: joint control pays where steps are wide
-\emph{and} capacity is shared, and not at the one- and two-replica steps
-that rate-limited autoscalers take.
+1.30 where $\kappa > 0$). Answer: on this plant joint control pays where steps
+are wide \emph{and} capacity is shared, and not at one- and two-replica steps. The
+second half of that answer assumes that the replicas do a refused request's full
+work, as they do here. With a twentieth of it, the gain at those steps reached
+0.0115 (Section~\ref{p2:sec:threats}), and on plant~2, where a refused tenant's own
+replicas stand idle, it grew far larger once they had work
+(Section~\ref{p2:sec:load}).
 
 \begin{figure}[t]
 \centering
@@ -98,18 +108,26 @@ Six comparator campaigns tuned each arm's configuration on the tuning half of
 the population and ran it on the evaluation half: plants A and B, the
 synthetic (\texttt{own}) and replayed (\texttt{native}) demand mixes, and
 budgets either enforced on every arm or left to the plant's own admission
-gate (Table~\ref{p2:tab:wp9}). Per-knob and iterated one-knob search tied
+gate (Table~\ref{p2:tab:wp9}). With one configuration per arm, per-knob and iterated one-knob search tied
 joint search in five campaigns; in plant A no tenant reached its budget, so
 its two budget modes gave identical runs. In the sixth, plant B with only
 the plant's budget, joint search won by 0.0011 [0.0002, 0.0023], 0.5\% of its
-mean $J$ of 0.2023, and was better on 20 workloads and worse on 23. The
+mean $J$ of 0.2023, and was better on 20 workloads and worse on 23. Each
+campaign also selected one configuration per workload class. That did not
+help the per-knob arm on held-out workloads, and joint search then won both
+campaigns on plant B's synthetic mix: by 0.0004 [0.0001, 0.0009] with
+enforced budgets, 0.2\% of $J$, and by 0.0016 [0.0006, 0.0030] with the
+plant's, 0.8\%. Iterated one-knob search stayed within 0.0002 of joint search
+in all six campaigns, tuned either way. The
 independent per-layer planners and the rule stack lost in five of the six
-campaigns, by up to 0.0043 (2.1\% of $J$). Answer: no, not by a margin that matters; the
-arms that lose are the ones that also differ in information.
+campaigns, by up to 0.0043 (2.1\% of $J$). Answer: by less than 1\% of $J$
+where it loses at all, for tenants whom one replica can serve; the arms that lose
+by more also differ in information.
 
 \begin{table}[t]
 \centering\small
-\caption[Tuned arms against the joint planner on held-out workloads]{Tuned arms against the joint planner on 120 held-out workloads:
+\caption[Tuned arms against the joint planner on held-out workloads]{Tuned arms against the joint planner on 120 held-out workloads, one
+configuration per arm:
 mean $J(\text{arm}) - J(\text{joint})$ [95\% bootstrap interval]; positive
 means joint is better. Records: \evfile{research/comparators/full/*/report.md}.}
 \label{p2:tab:wp9}
@@ -128,6 +146,19 @@ B, native & enforced & 0.2015 & +0.0000 [$-$0.0000, 0.0000] & +0.0010 [0.0004, 0
 \end{tabular}
 \end{table}
 
+\emph{What the tie shows.} The campaigns kept scores and no settings, so
+Table~\ref{p2:tab:wp9} does not say whether the planners agreed on what to do or had
+nothing to do. We ran the 3,600 held-out runs again, got every score back, and
+counted (\evfile{EXPLORATORY\_RERUNS.md}, section 20). They had almost nothing to do.
+The joint planner held a single replica on 96.7 to 100\% of the tenant-steps,
+depending on the campaign, and the small tier on at least 99.9\%, and in 62 to 90\%
+of its runs no knob ever moved. In plant~B one replica serves 38.5 requests per
+second; the median tenant's mean demand fills 8\% of that, the largest tenant's
+52\%. Nothing in $J$ prices an answer's quality, so no planner had a reason to leave
+the small tier either. And LB2 lay only 0.3 to 2\% below the best fixed plan, so no
+controller could have won much. The tie says that there was nothing to coordinate. It
+does not say that separate control coordinates well.
+
 \emph{Robustness.} Three analyses ask whether this verdict is an artefact
 of one plant or one set of evaluation choices
 (\evfile{research/sensitivity/}, \evfile{research/speccurve/}). A Morris
@@ -144,8 +175,73 @@ re-selected under each, has a median effect of zero; joint search is
 significantly better in 37\% of specifications and worse in 25\%, and the
 whole-curve sign-flip test does not reject the null ($p = 0.32$). Which of
 the two a paper reports is set by choices such as the plant and the budget
-mode (median effects $+0.0004$ in plant A, $-0.0006$ in plant B). Answer:
-the tie is robust; a win either way is a property of the evaluation.
+mode (median effects $+0.0004$ in plant A, $-0.0006$ in plant B), and by the
+comparator. The shares of specifications in which joint search is significantly
+better and worse are, against per-knob search 15\% and 14\%, one knob at a time 12\%
+and 41\%, the independent layers 71\% and 10\%, and the rules 49\% and 37\%. Answer:
+at the campaigns' load the tie is robust, and a win either way is a property of the
+evaluation. None of the three analyses varies the demand, so none could show more. Sobol's leading
+factor hints at it: replica capacity decides whether one replica is enough.
+
+\subsection{And where the replicas have work?}\label{p2:sec:load}
+
+To find out, we gave plant~B's synthetic mix 2 to 32 times the requests, by
+multiplying the work of each, and tuned the three planners anew at every load, with
+16 configurations on 24 tuning workloads (\evfile{EXPLORATORY\_RERUNS.md}, section
+20). Per-knob search falls behind as soon as one replica is no longer enough
+(Figure~\ref{p2:fig:load}): by 1.3\% of $J$ at twice the load and by 15.2\%
+[12.6, 17.8] at 16 times, where the median tenant's mean demand is 1.2 replicas. One
+knob at a time stays within 2.3\% of joint search at every load. At 16 times the load
+all five arms also ran with the campaigns' whole tuning budget, 64 configurations on
+120 workloads. Per-knob search then lost 12.3\%, one knob at a time 0.5\%, the
+independent layers 1.3\% and the rules 3.7\%. All of this happened at steps of at most
+two replicas.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{\ptwofigdir load_sweep.pdf}
+\caption[What separate search loses as the load grows]{Per-knob search falls behind
+as soon as the replicas have work; deciding one knob at a time hardly does. $J$ above
+joint search's, in \% of joint search's: mean over the 120 held-out workloads with 95\%
+bootstrap intervals, against the load as a multiple of the campaigns' (plant~B,
+synthetic mix, budgets enforced; every search tuned anew at every load with 16
+configurations on 24 workloads; drawn from \evfile{EXPLORATORY\_RERUNS.md}, section 20).}
+\label{p2:fig:load}
+\end{figure}
+
+\emph{Why.} Per-knob search refuses more: with the whole tuning budget it kept
+tenants out on 15.2\% of the tenant-steps, joint search on 7.7\%. Its $J$ was higher by
+0.102 on average in the 94 workloads in which it refused tenants for longer than joint
+search did, and by 0.022 in the other 26. The cause we propose is a trap. A tenant's
+load outgrows its replicas. The tier knob, asked alone, answers by refusing; the
+replica knob, asked in the same interval, by adding replicas. An interval later each
+wants what the other has just given up: the tier knob would serve again, and the
+replica knob would take away replicas that stand idle. Together that is worse than
+staying, so the tenant stays out. Once the replicas are gone, serving looks bad on the
+one that is left, and more replicas look useless while nobody is served. At every
+refusing decision of per-knob search we asked whether a joint search with the same
+weights would have served the tenant from the same state; 51\% of them came at or after
+such a missed chance since the tenant was last served. The trap is thus a large part of
+the loss, though not all of it. A planner that decides one knob at a time sees the
+replicas it has just ordered when it comes to the tier. It refused on 7.9\% of the
+tenant-steps. The layers and the rules, which follow signals of their own, refused
+nobody.
+
+\emph{What the index sees of it.} Little. At the joint planner's decisions the
+per-knob choice would have lost 0.25\% of the objective on average, and anything at all
+on 1.7\% of the decisions; the bound held on each. Yet a run lost 15.2\%. A missed
+chance lasts, and a bound on one decision cannot see that.
+
+\emph{A price on refusing.} We then let $J$ and the planners charge for lost answer
+quality, 1.0 per unit against the large tier, of which a refused request loses all.
+Tuned with the whole budget, per-knob search now refused nobody and lost 1.9\%
+[1.2, 2.7]. One knob at a time refused on 6.6\% of the tenant-steps and lost 1.1\%
+[$-$0.2, 2.5].
+
+Answer: under load per-knob search lost 12 to 15\% of $J$, because each knob answered
+the old state on its own; knobs that take turns lost little. We chose these settings
+after looking, on workloads we had used before. Section~\ref{p2:sec:h9} repeats the
+comparison on new ones.
 
 \subsection{Does the index predict the gain?}\label{p2:sec:predict}
 

@@ -30,7 +30,7 @@ discussed in `research/paper-p2/sec-related.tex`.
 | Cache side-channel security eval | — | — | — | — | — | — (audit lit. separate) | ✔ attack + defense frontier (fig. 17) |
 | Real-trace demand evaluation | ✔ 10M req production | ✔ production traces | ✔ real workloads | ✔ testbed | ✔ real serving | ✔ LMSYS et al. | ✔ BurstGPT v2.0 replay (10.63M req) |
 | Live GPU-cluster substrate | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | partly (the comparisons are simulated; three live sittings on a rented GPU host, `RESULTS_WAVE4_*.md`) |
-| Pre-registered hypotheses, published nulls | — | — | — | — | — | — | **✔ 65 protocols; failures published beside passes** |
+| Pre-registered hypotheses, published nulls | — | — | — | — | — | — | **✔ 66 protocols; failures published beside passes** |
 | Theory | — | — | queueing-based | — | ✔ 2× service bound | — | Props 1–2 (local optimum + calibration contraction; scope stated) |
 
 The joint-control row says what was built, not that it wins: no system in this July 2026
@@ -66,13 +66,17 @@ LMSYS; SCALM +63% hit vs GPTCache; MeanCache federated user-side caching. PolyFo
 exact NN; `SEMANTIC_CACHE.md`): adaptive semantic hit rate **48.8% at cosine 0.70 /
 29.6% at 0.85** — same order as InstCache's 51.34% under a different mechanism
 (they pre-populate predicted instructions; we cache observed prompts) — with
-**+93% over a fixed cache at 10% of the working set**, and the metric none of the
-cache-only papers can produce: **dollar-weighted savings per tenant tier**
-($0.296/1k queries at mid-tier). In-matrix: +83% hit vs fixed sizing (0.106 vs
+**+93% over a fixed cache at 10% of the working set**, and a figure that needs the
+tenant's tier and its price: **dollar-weighted savings per tenant tier**
+($0.296/1k queries at mid-tier). Whether a hit is right has been measured before:
+MeanCache reports a precision of 0.72 against GPTCache's 0.52 on labelled duplicate
+queries, and vCache (ICLR 2026) keeps the error rate under a bound the user sets. In-matrix: +83% hit vs fixed sizing (0.106 vs
 0.058). Plus the side-channel result that shared semantic caches leak membership at
-AUC 0.88 and per-tenant partitioning restores chance at 24% latency cost, dominating
-padding/TTL-jitter defenses. The attack is prior art (Early Bird, arXiv 2409.20002); the
-measured comparison of defences is the contribution.
+AUC 0.88 and per-tenant partitioning restores chance for 24% of the cache's latency
+benefit, dominating padding/TTL-jitter defenses. The attack is prior art (Early Bird, arXiv 2409.20002), and
+so is partitioning by user, proposed for the key-value cache by Pang et al. (ICFTIC 2024,
+doi 10.1109/ICFTIC64248.2024.10913329); the measured comparison of three defences on a
+semantic cache is the contribution.
 
 **Fairness.** Published: VTC establishes the service-fairness definition and a 2×
 bound, Equinox cuts worst-case service gaps −42% vs VTC, D²LPM adds locality (2.87×
@@ -105,11 +109,13 @@ transfer** and is published as such — `FORECAST_TRACE_REAL.md`).
 | Single real demand trace (BurstGPT) | Conceded (scoped) | **Explicit descope (session 16):** `etl_azure_functions.py` / `etl_alibaba_v2018.py` stay in the tree as tooling, but no thesis claim uses them — Azure Functions and Alibaba 2018 are FaaS/VM traces, not LLM-serving demand, so replaying them would test a regime the thesis does not claim. Any future use requires a new pre-registration. `etl_lmsys_chat1m.py` is NOT descoped — it is the committed Phase B protocol |
 | Objective weights are self-chosen | Medium | Against fair comparators the registered violation weight of 2 is where the sign against re-tuned HPA changes (`SENSITIVITY_FAIR.md`). The earlier sweep used the published comparators: baselines tuned on the same J (TUNING.md); exploratory weight-sensitivity sweep (`SENSITIVITY_J.md`, declared before run): direction never flips in 425 perturbed cells across all 5 campaigns, 416/425 keep p<0.01; the 9 exceptions sit at w_v=4 (2× the pre-registered violation weight) and lose only significance, consistent with the disclosed violation trade |
 
-**What no surveyed system has, PolyForge has:** joint three-knob cross-layer control,
-per-tenant dollar accounting with budget guardrails, a security evaluation of the
-cache layer with a defense frontier, and a fully pre-registered evaluation whose
-nulls are published next to its wins. That last row is a methodological superiority
-no performance number in this table can substitute for.
+**What PolyForge has and no system in the table above has:** joint three-knob
+cross-layer control, planning under a per-tenant dollar budget, a security evaluation
+of its own cache layer with a defense frontier, and a pre-registered evaluation whose
+nulls are published next to its wins. None of the four is unknown elsewhere: systems of
+2026 cross layers (`research/LITERATURE.md`), gateway products refuse calls over a
+budget (LiteLLM), the cache channel was studied by Early Bird, and Khilji et al.
+pre-registered a re-evaluation of learned orchestrators.
 
 ## 4. Substrate mapping — PolyForge's knobs on the 2026 serving stack
 

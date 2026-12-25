@@ -81,6 +81,8 @@ REPO_INCLUDE = [
     # from a deposit whose description promises every one. Session 43 found
     # and fixed the identical glob in build_pages.py; this file had it too.
     "research/analysis/PREREG_*.md",
+    # The public random round behind a campaign's seeds; its scorer refuses runs without it.
+    "research/analysis/*_DRAW.json",
     "docs/REPRODUCE.md",
     # The deposit's description sends the reader here for the database schema.
     "eval/README.md",
@@ -155,13 +157,15 @@ DEPOSIT_METADATA = {
             "pre-registered campaign's raw DuckDB result database (v1 matrix "
             "and ablations, v2/v3, VTC and fairness slices, iso-cost, chaos, "
             "the Wave-5 structural-form reruns, tenant-scale, concurrency, "
-            "phase-7 live reference, and the audit campaigns of October and "
-            "November 2026: jointness, actuation, answer quality, held-out "
+            "phase-7 live reference, and the audit campaigns of October to "
+            "December 2026: jointness, actuation, answer quality, held-out "
             "workloads, step width, reviewer follow-ups, audited BurstGPT "
             "demand, cache-hit curves, matched budgets, shed requests, and "
-            "the level-playing-field campaigns), the live-campaign and trace-replay "
-            "CSVs, the security study data, and the Terraform IaC for the "
-            "experiment cluster. It also carries every frozen "
+            "the level-playing-field campaigns), the runs of the campaign on "
+            "what a refused request leaves on the replicas (four CSV files "
+            "with one row per run, no database), the live-campaign and "
+            "trace-replay CSVs, the security study data, and the Terraform "
+            "IaC for the experiment cluster. It also carries every frozen "
             "pre-registration and every scored analysis record (the PREREG_ "
             "and RESULTS_ files in research/analysis/), so each PASS/FAIL "
             "verdict can be audited against the hypothesis registered for its "

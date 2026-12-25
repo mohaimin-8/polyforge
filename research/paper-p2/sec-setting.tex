@@ -9,27 +9,32 @@ A multi-tenant gateway serves each tenant's requests through three layers,
 and each layer has a knob the controller sets once per interval: the
 \emph{replicas} of the tenant's pool, the \emph{cache budget} of its
 semantic response cache (a level of gateway heap), and the \emph{model tier}
-its AI requests are routed to (small, mid or large). Two plant modes cover
+its AI requests are routed to (small, mid or large, or none, which refuses them
+for the interval). Two plant modes cover
 the two ways such stacks are built (\evfile{research/plant2/CONSTANTS.md}):
 
 \begin{itemize}
 \item \textbf{Mode A, an API-backed gateway.} AI requests go to priced
   external models; replicas run the gateway and the tenant's CRUD traffic,
-  and no AI request lands on a replica. Tier prices and answer quality come
+  and no AI request lands on a replica. The comparator campaigns' workloads
+  (Section~\ref{p2:sec:population}) are LLM requests only, so in this mode their
+  replicas carry no load and a tenant's live knobs are two, the cache and the
+  tier. Tier prices and answer quality come
   from RouterBench \cite{routerbench2024} (Mistral-7B-chat, GPT-3.5-turbo,
   GPT-4 as small, mid and large).
 \item \textbf{Mode B, self-hosted pools.} AI requests run on the tenant's
   replicas, which serve Qwen2.5 models \cite{qwen25report}; capacity and
-  tier latency were measured on T4 GPUs, and a tier's work per request is
-  expressed in work units of the small tier.
+  tier latency were measured on T4 GPUs with answers of 48 tokens. One replica
+  serves 38.5 such requests per second on the small tier, and a tier's work per
+  request is expressed in work units of that tier.
 \end{itemize}
 
 Two quantities describe how far apart the layers are. The \emph{step width}
 $w$ is the largest replica move per interval; the cache may move by one
 level at widths 1 and 2, two levels at width 4 and any number above.
-The \emph{coupling} $\kappa$ is the share of an AI request's work that lands
-on the replicas: 0 in mode A, 1 in the plant of our earlier study, and swept
-from 0 to 2 in the dose--response experiments. The account this paper tests is
+The \emph{coupling} $\kappa$ is the work an AI request puts on the replicas, as
+a multiple of what our earlier study's plant charges: 0 in mode A, 1 in that
+plant, and swept from 0 to 2 in the dose--response experiments. The account this paper tests is
 that joint control pays when both are large: when one step can move far and the moved resources are
 shared, a per-knob search misjudges what the other knobs' moves will do.
 
@@ -42,19 +47,22 @@ J = \frac{\text{cost}}{\text{scored steps} \times \text{tenants} \times 0.01}
  + 2\,\overline{v} + 0.5\,(1 - \overline{\mathrm{Jain}}),
 \end{equation}
 with $\overline{v}$ the mean SLO violation and $\overline{\mathrm{Jain}}$
-the mean of Jain's fairness index \cite{jain1984} over the run; the
-quality term is off. The dose--response experiments use the same three
-terms with our earlier study's normalisation.
+the mean of Jain's fairness index \cite{jain1984} over the run. A fourth term, a
+price on lost answer quality, is off except where we say so. The dose--response experiments use the same three
+terms with our earlier study's normalisation. An interval lasts 10\,s and a
+simulated run 120 of them; every arm plans from the demand of the interval that
+has just ended and is scored on the next one, which it has not seen.
 
 Five arms search the same box against the same objective, or deliberately
 do not (\evfile{research/comparators/README.md}):
 \begin{description}
 \item[joint] one tenant's three knobs searched together, tenants
   coordinated by sweeps to convergence on the shared objective;
-\item[per\_knob] each knob best-responded alone on the shared objective,
-  winners combined; an arbiter repairs an infeasible combination;
-\item[one\_knob] one knob at a time to a fixed point (iterated one-knob
-  search, Theorem~2);
+\item[per\_knob] each knob best-responded alone on the shared objective, the other
+  two held where the interval began, and the winners combined; an arbiter repairs
+  an infeasible combination, and one that scores worse than staying is not carried out;
+\item[one\_knob] one knob at a time, each seeing the moves before it, in rounds until
+  none changes (iterated one-knob search, Theorem~2);
 \item[layers] independent per-layer planners, each with its own signals and
   objective (utilisation against a target; expected hits against memory
   cost; per-request price and AI tail latency);
@@ -62,7 +70,7 @@ do not (\evfile{research/comparators/README.md}):
   with its documented default behaviour \cite{k8shpa} on each pool, a
   cache-sizing rule, a router rule and a budget gate.
 \end{description}
-The first two differ only in search; \emph{layers} and \emph{rules} also
+The first three differ only in search; \emph{layers} and \emph{rules} also
 differ in information. Every arm runs inside the cluster caps, starts from
 the same state and, when budgets are enforced, inside each tenant's
 per-step budget. Two clairvoyant reference lines, computed with hindsight
@@ -71,22 +79,22 @@ of each world's realised demand, bound what any controller could do
 
 \subsection{Systems studied}
 
-Table~\ref{p2:tab:systems} lists the systems. Only the first two are
-simulators we wrote; the testbed and the Kubernetes pair are real software
-on a real cluster, and RouteBalance is someone else's published design.
+Table~\ref{p2:tab:systems} lists the systems. The first two are simulators we
+wrote. The testbed and the Kubernetes pair are real software on a one-node
+cluster, the pair with a simulated twin beside it. RouteBalance is someone
+else's published design, which we modelled from its code and did not run.
 
 \begin{table}[t]
 \centering
 \small
-\caption[The systems on which the index was computed]{The systems on which the index was computed. ``Logged'' counts the
-decisions recorded with their full candidate box.}
+\caption{The systems on which the index was computed.}
 \label{p2:tab:systems}
 \begin{tabular}{@{}p{3.3cm}p{5.4cm}p{3.6cm}@{}}
 \toprule
 system & what it is & used in \\
 \midrule
 earlier plant & our earlier study's simulator, its constants partly assumed & index pilots, dose--response, controls \\
-plant 2, modes A/B & a simulator whose every constant is measured, fitted, derived, a dated price, or swept & comparator campaigns, sensitivity, registered H3--H4 \\
+plant 2, modes A/B & a simulator whose every constant is measured, fitted, derived, a dated price, or swept & comparator campaigns, sensitivity, runs under load, registered H3--H4 and H9 \\
 testbed & kind cluster, llama.cpp model servers, the gateway, k6 load & simulator validation, live pilot \\
 Kubernetes pair & HPA with the vertical pod autoscaler \cite{k8svpa} against a joint planner, in-place pod resize & second system, registered H8 \\
 RouteBalance & a published fused router and load balancer \cite{routebalance2026}, modelled from its code & external check \\

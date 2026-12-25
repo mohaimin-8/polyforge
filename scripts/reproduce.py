@@ -151,9 +151,11 @@ CAMPAIGN_RECORDS = [
     ("analysis_shed_accounting.py", [], "RESULTS_SHED_ACCOUNTING.md"),
     # EXPLORATORY (2026-11-09): the same counts pooled over requests.
     ("analysis_shed_pooled.py", [], "SHED_POOLED.md"),
-    # EXPLORATORY (2026-12-24): the re-runs the journal manuscript quotes, from
-    # metrics_exploratory_reruns.csv.gz (exploratory_reruns.py) and the
-    # registered exports.
+    # EXPLORATORY (2026-12-24, sections 13-20 added 2026-12-25): the re-runs both
+    # manuscripts quote, from metrics_exploratory_*.csv.gz
+    # (exploratory_{reruns,level,width,dose,refusals,knobs}.py), the registered exports,
+    # programme 2's dose-response pilot, comparator campaigns and specification
+    # curve, and the committed BurstGPT windows.
     ("analysis_exploratory_reruns.py", [], "EXPLORATORY_RERUNS.md"),
     # PREREG_LEVEL (2026-11-09): the joint controller against comparators with
     # every audited leak removed, five experiments, from
@@ -165,6 +167,10 @@ CAMPAIGN_RECORDS = [
     # PREREG_LEVEL2 (2026-11-10): the best joint controller found, re-tested against
     # every level comparator, from metrics_matrix_level2*.csv.gz.
     ("analysis_level2.py", [], "RESULTS_LEVEL2.md"),
+    # PREREG_REFUSAL (2026-12-25): joint against separate search where refusals leave the
+    # replicas idle, on seeds from a public random round (REFUSAL_DRAW.json), from
+    # metrics_matrix_refusal{,_mono,_lag,_heldout}.csv.gz.
+    ("analysis_refusal.py", [], "RESULTS_REFUSAL.md"),
     # fig22 / fig23 (2026-10-22): the adjudication chain and the width mechanism,
     # each drawn through the frozen scorers from the committed exports.
     ("fig_adjudication_chain.py", [], "FIGURE_ADJUDICATION_CHAIN.md"),

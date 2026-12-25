@@ -61,8 +61,12 @@ the gate they impose is reported FAIL-honest where it fails.
 Three substrates carry the evidence, and they are never mixed in one table:
 
 \begin{enumerate}
-  \item \textbf{The simulator} (\evfile{research/jcac\_sim}): discrete-event
-        decision-quality substrate. Its congestion form was calibrated
+  \item \textbf{The simulator} (\evfile{research/jcac\_sim}): the substrate
+        for decision quality. Time advances in control intervals of 10\,s, 120 of
+        them to a synthetic run. A plan is made from the demand of the interval
+        that has just ended and is scored on the next one, which no system has
+        seen; an interval that overloads its replicas leaves no backlog behind.
+        The congestion form was calibrated
         against a real inference server --- the fitted exponent
         ($a{=}0.86$ vs.\ assumed $1.0$) means the model over-penalizes high
         utilization, i.e.\ errs \emph{against} \polyforge{}'s lean postures
@@ -73,7 +77,13 @@ Three substrates carry the evidence, and they are never mixed in one table:
         v2.0~\citep{burstgpt2024} demand (10{,}632{,}194 requests, 335
         days), Azure LLM inference 2024~\citep{azurellmtrace2024} demand
         (44.1M requests), and LMSYS-Chat-1M prompts~\citep{lmsyschat1m2024}
-        under a real MiniLM encoder~\citep{minilm2020,sbert2019}.
+        under a real MiniLM encoder~\citep{minilm2020,sbert2019}. Neither
+        demand trace names tenants. BurstGPT's requests were dealt to eight
+        tenants at random, and each of Azure's two streams to four in turn, so
+        the arrivals are real but the tenants are not: on the BurstGPT windows
+        their rates mostly rise and fall together (mean pairwise correlation
+        0.90 in the median window, \evfile{EXPLORATORY\_RERUNS.md},
+        section 16).
   \item \textbf{A live kind cluster}: real scheduler, real HPA, real load.
         Claims from this substrate are \emph{ordinal only} --- does the
         simulator's ranking reproduce? --- never absolute comparisons.
@@ -86,8 +96,12 @@ experiments with separate pre-registrations).
 \section{Statistics}
 \label{sec:method-stats}
 
-Runs are paired by seed: every system sees identical demand realizations,
-including arrival jitter drawn once per window and shared across systems.
+Comparisons are paired. On the trace replays and in every campaign of
+Chapter~\ref{ch:level} all systems see identical demand, arrival jitter
+included. In the synthetic matrices of Chapter~\ref{ch:evaluation} they do not:
+the seed of a run contained the system's name, so within a cell every system
+drew its own burst phases and arrival jitter. Those tests pair runs by cell and
+repetition, which makes a difference noisier but favours no system.
 Significance is Wilcoxon/paired tests at the pre-registered gate; but at
 hundreds of paired seeded simulator runs, vanishing p-values measure the
 simulator's determinism, not the effect. The \emph{citable unit} is
@@ -104,16 +118,16 @@ flip, at the registered weight itself (Section~\ref{sec:level-chain}).
 
 \paragraph{Many tests.} Each campaign corrects for multiple tests within its
 own registered family. The records behind Chapters~\ref{ch:evaluation}
-and~\ref{ch:level} hold 181 tests scored with a p-value, and 89 of them passed.
-Corrected across all of them together, 66 of the 89 survive Holm's
-method~\citep{holm1979} and 83 the milder one of Benjamini and
+and~\ref{ch:level} hold 201 tests scored with a p-value, and 109 of them passed.
+Corrected across all of them together, 83 of the 109 survive Holm's
+method~\citep{holm1979} and 102 the milder one of Benjamini and
 Yekutieli~\citep{benjamini2001} (\evfile{HYPOTHESIS\_LEDGER.md}, exploratory:
 it changes no registered verdict, and the 72 further tests it lists outside
 that count change neither number). Of the passes this thesis
 quotes, these survive only the milder correction: JN-C1, WD-H1, FJ-H2, AC-H3,
 AC-H4, the forecasting test H2$'$ of the v3 matrix, TP-H3 on Azure, BP-H2 on
-BurstGPT, and one part each of BM-H1 and MM-H1. RB-H1, and WD-H5 on the
-published plant, survive neither.
+BurstGPT, RO-L2, RO-O2, and one part each of BM-H1 and MM-H1. RB-H1, RO-O4, and
+WD-H5 on the published plant, survive neither.
 
 \section{Metrics}
 \label{sec:method-metrics}
@@ -124,7 +138,14 @@ index over per-tenant SLO satisfaction, and the composite
 \begin{equation}
 J = \text{cost} + 2\cdot\text{violation} + 0.5\cdot(1-\text{Jain}),
 \end{equation}
-normalized per tenant-step --- the objective every baseline was tuned on.
+normalized per tenant-step --- the objective every baseline was tuned on
+(Section~\ref{sec:design-jcac} says how the planner's own objective differs).
+Two choices decide what it costs a controller to refuse a request, that is, to
+set a tenant's tier to ``none''. The simulator still charges the replicas the
+request's full work, as if a model had answered it, and $J$ charges nothing for
+the missing answer beyond the capped violation. The first is hard on a controller
+that refuses, the second kind to it; Section~\ref{sec:level-policy} shows how
+much rests on each.
 Latency is reported at \textbf{p95, not p99}: the simulator's latency
 estimator is a queueing approximation whose tail beyond p95 is not credible,
 and pretending otherwise would be false precision. This is a documented
@@ -137,6 +158,9 @@ percentile.
 The headline matrix is a blocked factorial: 5 workload classes (from the
 taxonomy) $\times$ 4 tenant-mix profiles $\times$ 3 cluster sizes $\times$ 6
 systems $\times$ 5 repetitions $=$ 1{,}800 runs, plus 500 ablation runs.
+The CRUD classes also contain batch jobs, each worth eight reads of replica
+work: they are 3--4\% of these classes' requests, 16--21\% of their replica
+work, and are held to the CRUD target.
 Eight tenants per cluster is the studied factor (composition, not
 population); the planner's tenant-count scaling is measured separately
 (Section~\ref{sec:impl-scaling}). The v3 overload cells were sized by

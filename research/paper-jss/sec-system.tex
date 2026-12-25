@@ -63,9 +63,10 @@ cluster's caps. If no candidate survives, the tenant falls back to its
 minimum replicas, no cache and tier ``none''. We call a tenant
 \emph{shed} on a step whose tier is ``none'', whether the objective chose it
 or the budget forced it. Shedding is the controller's designed response to
-an unaffordable interval; no comparator in this study can shed, and the
-objective prices a shed only through its SLO terms
-(Section~\ref{sec:objective}).
+an unaffordable interval. In the first eleven campaigns no comparator can shed,
+and the objective prices a shed only through its SLO terms
+(Section~\ref{sec:objective}); the twelfth gives a comparator a budget gate and
+every shed a price (Section~\ref{sec:levelmethod}).
 
 The scheme is receding-horizon control with move blocking. Each tenant's
 demand is extrapolated linearly from its last three intervals, a candidate is
@@ -82,9 +83,9 @@ ends at an equilibrium of the game, a state that no tenant can improve alone.
 The search is therefore joint \emph{within} a tenant. Across tenants it
 promises no global optimum, and visiting them in another order may lead
 elsewhere. An earlier, two-sweep version of the solver could move a tenant past
-its clamps on the second sweep (up to $\pm4$ replicas); every campaign
-reported here uses the anchored, convergent solver, which never reached its
-50-sweep safety cap where tracked. On one laptop core, a planning cycle for 8 tenants has a median duration of
+its clamps on the second sweep (up to $\pm4$ replicas); in the twelve campaigns
+and the two re-tests \jcac{} uses the anchored, convergent solver, which never reached
+its 50-sweep safety cap where tracked. On one laptop core, a planning cycle for 8 tenants has a median duration of
 31\,ms and a p95 of 44\,ms.
 
 \subsection{The ablations that isolate coordination}
@@ -97,6 +98,7 @@ would be best if the cache and the tier stayed as they are, and the same for
 each of the other two knobs. It then makes all three changes at once or, where
 together they would exceed a budget or a cap, the best subset of them that
 fits. The \emph{knob-wise} arm sets one knob to its best value, then the next,
-and goes round the three until nothing moves. The difference between \jcac{} and
+and goes round the three until nothing moves. Both keep \jcac{}'s rule that a
+tenant moves only where the move strictly lowers $\Phi$. The difference between \jcac{} and
 the decoupled arm is therefore the value of searching the knobs jointly,
 with nothing else changed.

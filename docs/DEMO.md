@@ -84,8 +84,11 @@ root, the file `agentic_trace.png` from step 2, and `tmp/site/index.html`.
 >
 > The honest answer: deciding them together helps very little. When each step
 > can move a knob only a little, tuning each layer well already gets nearly
-> all of it: joint planning improved the objective by at most 4.5% in every
-> registered setting. My first result looked much bigger, 53 to 60% better
+> all of it: joint planning improved the objective by at most 4.5%
+> in every campaign on the plant as we first registered it. The one exception
+> we confirmed is a gateway that may refuse requests: it and the autoscaler
+> can keep each other refusing, unless the gateway decides after the autoscaler. My first
+> result looked much bigger, 53 to 60% better
 > than a three-layer stack, but it came from one rule in that stack, which
 > chose the model size without looking at the price. Without that rule the
 > stack ties. Against a fairly tuned standard autoscaler it is also a tie. So I
@@ -258,7 +261,7 @@ The campaigns after that one show what the layered-stack result was worth:
 | JN-C1 | joint against per-knob search, all else equal | -0.0066, CI [-0.012, -0.002] | PASS, and equivalent within ±0.025 | real, but under 2% |
 | JN-B1 | PolyForge against the layered stack without its tier rule | +0.018, CI [-0.003, +0.042] | FAIL | a tie: the 53-60% was the tier rule. The stack ran above the cluster caps; held to them it still ties |
 | HO-B1 | the same pair on demand no tuning had seen | +0.063, CI [+0.027, +0.107] | FAIL | the stack is better, by +0.020 when held to the cluster caps |
-| LEVEL | the corrected controller with the audited leaks removed on both sides | 11 tests | 1 passed | better only than the stack that keeps a budget, on real BurstGPT demand, by 2.7% |
+| LEVEL | the corrected controller with the audited leaks removed on both sides | 11 tests | 1 passed | better only than the stack that keeps a budget, on replayed BurstGPT demand, by 2.7% |
 | LEVEL2 | the best variant at the same level field | 19 tests | 3 passed | no stack without a budget gate loses to it |
 
 The records are `RESULTS_JOINTNESS.md`, `RESULTS_HELDOUT.md`, `RESULTS_LEVEL.md`
@@ -388,7 +391,7 @@ the meeting (or the day before) and show its last lines. On 2026-09-28 they read
 committed records and figures were not modified.
 ```
 
-Since 2026-12-24 the gate holds 93 records and 23 figures, and CI checks them on
+Since 2026-12-25 the gate holds 94 records and 23 figures, and CI checks them on
 every push.
 
 Then show how pre-registration works, in git:
@@ -399,12 +402,12 @@ git log --format="%h %ad %s" --date=iso -- research/analysis/PREREG_FAIR_J.md
 
 "The protocol, including the scoring script, was pushed to GitHub before the
 first run. `scripts/check_prereg_timing.py` checks this for every campaign in
-CI: of the 77 campaigns with run data, 75 ran after their protocol, and the two
+CI: of the 81 campaigns with run data, 79 ran after their protocol, and the two
 that did not are named in the script and the records."
 
-In `tmp/site/index.html` show `HYPOTHESIS_LEDGER`: 181 registered tests scored
-with a p-value; 89 passed as registered, 66 still pass after a strict correction
-across the whole programme and 83 after a milder one. The failures are
+In `tmp/site/index.html` show `HYPOTHESIS_LEDGER`: 201 registered tests scored
+with a p-value; 109 passed as registered, 83 still pass after a strict correction
+across the whole programme and 102 after a milder one. The failures are
 published too.
 
 ---
@@ -416,7 +419,9 @@ published too.
 | J vs fair HPA | tie: -0.9%, CI includes 0 | `RESULTS_FAIR_J.md` (FJ-H1) |
 | J vs fair KEDA | -7% | `RESULTS_FAIR_J.md` (FJ-H2) |
 | J vs layered 3-knob stack | -60% (FAIR_J), -53% (RETUNED); from its price-blind tier rule, and without that rule a tie | FJ-H3, RT-H3, JN-B1 |
-| joint vs per-knob search, all else equal | under 2% of J; at most 4.5% in any registered setting | JN-C1, `RESULTS_LEVEL.md` |
+| joint vs per-knob search, all else equal | under 2% of J; at most 4.5% in any campaign on the plant as first registered | JN-C1, `RESULTS_LEVEL.md` |
+| the exception: refusals that leave the replicas idle | 5.5 to 20.3%, 20 of 20 registered tests; replicas first gives back 64 to 92% | `RESULTS_REFUSAL.md` |
+| the same trap on the second study's plant, 16 times the load | separate control loses 14.2%, deciding in turn 0.3%; 7 of 7 registered claims | H9, `research/registration/load/SCORE.md` |
 | level field, registered tests passed | 1 of 11; the best variant 3 of 19 | `RESULTS_LEVEL.md`, `RESULTS_LEVEL2.md` |
 | AI traffic shed by PolyForge | 7.2% of tenant-steps (the others 0%) | `RESULTS_FAIR_J.md` |
 | cache side channel over the wire | shared AUC 1.000; per-tenant 0.502 | `eval/results/security/RESULTS_WIRE_ATTACK.md` |
@@ -425,7 +430,7 @@ published too.
 | live GPU, calibrated (B1') | cheapest of 3 valid comparators at equal fairness: PASS | `RESULTS_WAVE4_CALIBRATED.md` |
 | scaling | 1,024 tenants: one plan 71 s; 32-tenant cells 195 ms each | `PLANNER_CELLS.md` |
 | 24-hour live soak | 25,806,353 requests, 0 dropped, 0 restarts | `RESULTS_LIVE_SOAK_V8.md` |
-| registered tests | 181 with p; 89 PASS; 66 survive programme-wide Holm, 83 the milder Benjamini-Yekutieli (JN-C1 only the milder) | `HYPOTHESIS_LEDGER.md` |
+| registered tests | 201 with p; 109 PASS; 83 survive programme-wide Holm, 102 the milder Benjamini-Yekutieli (JN-C1 only the milder) | `HYPOTHESIS_LEDGER.md` |
 
 ## Questions you may be asked
 

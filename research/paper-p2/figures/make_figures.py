@@ -6,7 +6,7 @@ runs by scripts/reproduce_programme2.py, and this script only redraws it.
 
     python research/paper-p2/figures/make_figures.py
 
-writes dose_response.pdf and index_gain.pdf next to this file.
+writes dose_response.pdf, index_gain.pdf and load_sweep.pdf next to this file.
 """
 
 from __future__ import annotations
@@ -25,6 +25,9 @@ REPO = HERE.parents[2]
 DOSE = REPO / "research" / "theory" / "DOSE_RESPONSE_PILOT.md"
 CELL = re.compile(r"([+-]?\d+\.\d+) \[([+-]?\d+\.\d+), ([+-]?\d+\.\d+)\]")
 PAIR = re.compile(r"(\d+\.\d+) / (\d+\.\d+)")
+RECORD = REPO / "research" / "analysis" / "EXPLORATORY_RERUNS.md"
+PERCENT = re.compile(r"([+-]?\d+\.\d+)% \[([+-]?\d+\.\d+), ([+-]?\d+\.\d+)\]")
+OTHERS = {"per-knob": ("#0072B2", "o"), "one knob at a time": ("#E69F00", "s")}     # the searches compared with joint
 # matplotlib stamps the build time into a PDF; without it the same report gives
 # the same bytes, so a rebuilt figure shows as changed only when it changed.
 NO_DATE = {"CreationDate": None}
@@ -86,11 +89,39 @@ def index_gain(widths, kappas, gains, index) -> None:
     plt.close(fig)
 
 
+def load_sweep() -> tuple[list[float], dict[str, list[tuple[float, float, float]]]]:
+    """(loads, {search: [(gain of joint search over it, low, high), ...]}), in % of J(joint)."""
+    head, loads, rows = table(RECORD.read_text(encoding="utf-8"), "### From one replica upwards")
+    column = {name: next(i for i, h in enumerate(head) if h.startswith(f"gain over {name}")) for name in OTHERS}
+    gains = {name: [tuple(float(v) for v in PERCENT.fullmatch(row[i]).groups()) for row in rows]
+             for name, i in column.items()}
+    return [float(load) for load in loads], gains
+
+
+def load_figure(loads: list[float], gains: dict[str, list[tuple[float, float, float]]]) -> None:
+    fig, ax = plt.subplots(figsize=(5.0, 3.0))
+    for name, (colour, marker) in OTHERS.items():
+        mean = [g[0] for g in gains[name]]
+        err = [[g[0] - g[1] for g in gains[name]], [g[2] - g[0] for g in gains[name]]]
+        ax.errorbar(loads, mean, yerr=err, marker=marker, ms=4.5, lw=1.4, capsize=2.5, color=colour)
+        ax.annotate(f"{name} search" if name == "per-knob" else name, (loads[3], mean[3]), xytext=(-8, 8),
+                    textcoords="offset points", ha="right", fontsize=8, color="0.15")
+    ax.axhline(0, color="0.5", lw=0.8)
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(loads, [f"{load:g}" for load in loads])
+    ax.set_xlabel("requests per tenant (1 = the comparator campaigns)")
+    ax.set_ylabel("J above joint search's (%)")
+    fig.tight_layout()
+    fig.savefig(HERE / "load_sweep.pdf", metadata=NO_DATE)
+    plt.close(fig)
+
+
 def main() -> int:
     widths, kappas, gains, index = dose_tables()
     dose_response(widths, kappas, gains)
     index_gain(widths, kappas, gains, index)
-    print(f"wrote {HERE / 'dose_response.pdf'} and {HERE / 'index_gain.pdf'} from {DOSE.name}")
+    load_figure(*load_sweep())
+    print(f"wrote dose_response.pdf and index_gain.pdf from {DOSE.name}, load_sweep.pdf from {RECORD.name}, in {HERE}")
     return 0
 
 

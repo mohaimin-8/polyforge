@@ -4,11 +4,9 @@
 
 This section defines one quantity and states what it bounds. The
 mathematics is elementary; its use is as an instrument, a number that any
-planner which scores a box of candidates already has. Every statement below
-was checked numerically on random instances (Section~\ref{p2:sec:index:checks})
-but has not yet been read by a second person, so we call the statements
-\emph{property-tested}, not proved. Proofs are in
-\evfile{research/theory/INDEX\_THEORY.md}.
+planner which scores a box of candidates already has. The proofs and the
+counterexamples are in \proofsref; every statement was also checked
+numerically on random instances (Section~\ref{p2:sec:index:checks}).
 
 \subsection{Definitions}
 
@@ -63,15 +61,15 @@ search is round-robin best response; Theorem 2 then bounds how far any
 equilibrium can be from the optimum. The reading does not extend to
 per-layer controllers with objectives of their own: unless each local
 objective equals $\phiobj$ plus a term the controller cannot influence, the
-index says nothing about where they end (two counterexamples in
-\evfile{INDEX\_THEORY.md}, one at index zero). The index measures
+index says nothing about where they end (\proofsref{} has an example at index
+zero, \evfile{research/theory/INDEX\_THEORY.md} a second one). The index measures
 interaction; it cannot see misalignment.
 
 \textbf{Proposition 3 (the bound is tight).} For every $\rho > 0$ and
 $0 < \eta < \rho$ there is a two-knob instance with $\idx = \rho$ and
 per-knob loss $\rho - \eta$, so no bound $c \cdot \idx$ with $c < 1$ holds
-for every objective; with ties broken towards the improving values, the
-bound is attained.
+for every objective. If a knob that is indifferent moves, the bound is
+attained.
 
 \textbf{Proposition 4 (estimating the index by sampling).} Draw $m$ points
 uniformly, with replacement, from the $n$ points where $R$ is defined. The
@@ -95,7 +93,7 @@ combination of per-knob winners is itself infeasible it must be repaired
 defined. Both cases are outside Theorem~1, and every count below reports
 them separately. The hypothesis on $R(\xJ)$ cannot be dropped: a two-knob
 instance with an infeasible axis point has index 0 and loss 4, and in the
-random checks the loss exceeded the index in 2,670 of the 4,025 instances
+random checks the loss exceeded the index in 4,288 of the 6,453 instances
 that failed only this hypothesis.
 
 \emph{Whole runs.} Both theorems speak about one decision with everything else
@@ -111,10 +109,12 @@ violations in 60,764 instances), and a constant-1 bound over a whole run when
 the interaction stays below growth times tracking slack (0 failures in 14,568
 accepted instances). Whether the planners' decisions meet that condition has
 not been measured, so no run-level statement enters this paper as a result.
+How far a decision and a run can part shows in Section~\ref{p2:sec:load}: there a
+one-step loss of 0.25\% of the objective stood beside a loss of 15.2\% over the run.
 
 \subsection{Checks}\label{p2:sec:index:checks}
 
-Theorems 1 and 2 ran on 62,500 random boxes (2--4 knobs, 2--17 values each;
+Theorems 1 and 2 ran on 100,000 random boxes (2--4 knobs, 2--17 values each;
 additive objectives with interactions of controlled size, adversarial,
 tight and infeasible cases in 14 families), Proposition~3 on 100,000 random
 $(\rho, \eta)$ and Proposition~4 exactly on every box. No statement failed, and the

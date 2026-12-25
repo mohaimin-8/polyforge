@@ -20,20 +20,35 @@ best responses on recorded states, as Fig.~\ref{fig:width}(b) does, in the
 spirit of Bristol's interaction measure~\cite{bristol1966}. Below a few
 percent disagreement, three well-tuned loops will do.
 
+\paragraph{When a loop may refuse service}
+Refusing requests meets the first condition however few replicas may move: it takes a
+tenant's load off the replicas in one interval. The two loops then answer each
+other's last decision instead of the demand (Section~\ref{sec:trap}). Production systems know a version of the trap: load
+shedding can keep the signal low that an autoscaler waits
+for~\cite{yanacek2019}. The cure can be cheap. In the registered test a gateway that decided after the autoscaler, on the replicas it had just ordered, recovered 64--92\% of what a joint planner gained; one that decided first recovered 4--15\%. Two other habits kept our arms out of the trap:
+holding on to replicas, as the published penalty does, and refusing by the budget
+rather than by the load, as the gated stack does. All of this is one simulated plant, and how
+much work a refusal leaves on real replicas has to be measured first. The advice held where ordered replicas
+began to serve an interval late, but it is for refusals that leave the replicas
+idle; where refusals kept them busy, neither order was better throughout.
+
 \paragraph{What to build instead}
 In this plant the bill is model spend, and the decision that moves it is
 the tier. A per-layer stack with a tuned, capped autoscaler and the
 cheapest adequate model matched the joint controller on the matrix and beat
 it on unseen demand, also when held to the cluster caps, and on the
-live-fitted plant. What the joint
+live-fitted plant. With outages priced it lost no test to the joint controller,
+whether a refused request loaded the replicas fully or hardly at all
+(Section~\ref{sec:level}); for other per-layer arms that choice decided some of the
+verdicts. What the joint
 controller added that the stack lacked was a hard per-tenant budget, which
 it kept by refusing service. A budget is an operator policy and should be
 enforced, and reported, as one: a gateway that refuses AI calls once a
 tenant's budget is spent makes the trade explicit, whereas an objective that
 prices the refusal through a capped violation term hides it. The final
 campaign gave a per-layer stack exactly that gate. On the synthetic matrix
-the gate rarely fired and the gated stack tied the joint controller; on real
-BurstGPT demand, where the budgets bind, the joint controller kept them at a
+the gate rarely fired and the gated stack tied the joint controller; on
+replayed BurstGPT demand, where the budgets bind, the joint controller kept them at a
 lower cost than the gate did. That is the one place our evidence favours a
 budget-aware planner over a reactive layer, and it is narrow: arms that
 simply overspent the budget scored better still.
@@ -90,10 +105,11 @@ Include a per-layer stack that takes the cheapest adequate tier & The
 Run the same planner with its searches decoupled & What coordination alone
   is worth had not been measured &
   1.6\% of $J$, inside the margin (JN-C1) \\ \addlinespace[3pt]
-Count requests served; price outages & $J$ priced a shed request only
-  through a capped violation term & 10.1\% of AI requests unserved; priced
-  and level, no win over an ungated arm on the matrix (SA, LEVEL,
-  LEVEL2) \\ \addlinespace[3pt]
+Count requests served; price outages, and check what a refusal costs the
+  plant & $J$ priced a shed request only through a capped violation term, while the
+  replicas did its full work & 10.1\% of AI requests unserved (SA); against capped
+  HPA, $-2.5\%$ is $+7.2\%$ with outages billed and $-5.0\%$ with a twentieth of the
+  work (exploratory) \\ \addlinespace[3pt]
 Test on held-out demand & All workloads were periodic, and the comparators
   had been tuned on them &
   $+23.3\%$ against the cheapest-tier stack (HO-B1); $+6.5\%$ with the stack
@@ -109,6 +125,8 @@ Our results suggest it can also be answered by measurement, and that the
 answer depends on two properties an engineer controls: how far each loop
 may move per decision, and whether the loops' effects meet in a shared
 resource. Rate limits, which operators impose for stability anyway, make
-the joint problem locally separable and the coordinator nearly redundant.
+the joint problem locally separable and the coordinator nearly redundant. An action
+that no rate limit bounds, such as refusing requests, can undo this, and then even the
+order in which two loops decide made a difference.
 This is one plant and one family of planners; whether the regularity holds
 for other multi-loop systems is an open, testable question.

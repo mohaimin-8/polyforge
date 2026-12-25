@@ -27,7 +27,9 @@ ratio is the ratio of the mean times.}
 
 A replica serves 100 work units per second; a CRUD read costs 1 unit, a
 write 2, an embedding 5, a chat request 20 and an agent step 40, so AI
-traffic loads the replicas too. The semantic cache is reduced to one curve.
+traffic loads the replicas too. The CRUD classes also contain batch jobs of 8
+units, 3--4\% of their requests and 16--21\% of their replica work, which are
+held to the CRUD target. The semantic cache is reduced to one curve.
 Of the requests that can be cached at all (40\% of chat, 70\% of embedding and
 10\% of agent requests), $c$\,MB answer the fraction $h(c)=0.85\,c/(c+256)$;
 prompt similarity, eviction and drift are not modelled. The curve is
@@ -54,7 +56,10 @@ SLO targets of 150\,ms (CRUD) and 2.5\,s (AI) are multiplied by a factor for
 the tenant's class: 1 for premium, 2.5 for standard and 8 for best-effort. Shedding leaves CRUD traffic and cache hits as they are. An AI request that
 misses the cache, however, reaches no model on a shed step, and its latency in
 (\ref{eq:lat}) is set to 30\,s; these misses are the \emph{shed requests} we
-count. Replicas cost \$0.048 per replica-hour and cache memory \$0.005
+count. The plant still charges the replicas their full work, as if a model had
+answered. A gateway that turns a request away at the door does far less, so
+this choice is hard on every arm that sheds; Sections~\ref{sec:remains}
+and~\ref{sec:level} say what changes without it. Replicas cost \$0.048 per replica-hour and cache memory \$0.005
 per GB-hour. Actuation is instantaneous except in the ACTUATION campaign,
 where replica changes take effect one interval late and enlarged caches
 start half-warm; tier switches never lag.
@@ -98,8 +103,9 @@ tenant 6, 10 or 16 replicas and all tenants together 24, 48 or 96 replicas and
 2, 4 or 8\,GB of cache; the totals are smaller than the sum of what the tenants
 may each have, so the tenants compete for them. Per hour, a best-effort tenant
 may spend \$2, a standard one \$5, a premium one \$8 and the whale \$12. A run
-simulates 20 minutes in 120 steps of 10\,s, and every arm runs five
-\emph{replications} per design point, one per seed. In the campaigns
+simulates 20 minutes in 120 steps of 10\,s. A plan is made from the demand of the
+step that has just ended and is scored on the next one, which no arm has seen.
+Every arm runs five \emph{replications} per design point, one per seed. In the campaigns
 reported here all arms share seeds and therefore see identical demand; the
 pre-audit campaigns of Section~\ref{sec:chain} did not, because their seeds
 included the arm's name. Demand shapes are periodic (sine, sawtooth and
@@ -112,9 +118,13 @@ between a quiet level of 0.4 times its base rate and a burst level of 2.5
 times, with a probability per step of 0.08 for starting a burst and of 0.25
 for ending it, and mean-one lognormal noise ($\sigma=0.15$) multiplies the
 result. TRACE\_AUDITED (TA) replays 96
-six-hour windows of the real BurstGPT trace~\cite{burstgpt} as chat demand
+six-hour windows of the BurstGPT trace~\cite{burstgpt} as chat demand
 for the uniform mix of eight standard tenants on the medium cluster, one
-replication per window. A \emph{live-fitted} plant takes its parameters from measurements of the
+replication per window. The trace names no tenants: each of its requests was
+dealt to one of the eight at random, and their counts per ten minutes were
+multiplied by 75 to load the cluster. The arrivals are real, then, but the
+tenants are not, and their demands mostly rise and fall together (mean pairwise
+correlation 0.90 in the median window). A \emph{live-fitted} plant takes its parameters from measurements of the
 deployed gateway. Its replicas carry no AI load, and each of them serves
 1{,}123 units per second, which is a lower bound because no measured run drove
 a replica into congestion. WIDTH adds a \emph{coupled} plant with the opposite
@@ -162,7 +172,8 @@ capped and re-tuned, on other seeds, and agree: in $J$, \jcac{} ties it on the
 main matrix ($-0.0025$ $[-0.0175,+0.0129]$) and trails it on the held-out
 workloads ($+0.0187$ $[+0.0012,+0.0358]$).
 
-Two asymmetries remain by design and are measured rather than removed.
+Two asymmetries remain by design in the first eleven campaigns, which measure
+them; LEVEL removes them (Section~\ref{sec:levelmethod}).
 No arm but \jcac{} can shed, and no other arm enforces the per-tenant budget.
 For the BUDGET\_MATCHED campaign (BM) we put \jcac{}'s budget filter in front
 of three comparators, the capped HPA and KEDA arms and the cheapest-tier
@@ -185,10 +196,17 @@ J=\bar C/c_0+2\,\bar v+0.5\,\bigl(1-\overline{\mathrm{Jain}}\bigr),\qquad
 \end{equation}
 Here $C_{\mathrm{run}}$ is everything the run spent, $\bar v$ is the violation
 averaged over tenants and steps, and $\overline{\mathrm{Jain}}$ is the fairness
-index averaged over steps. The weights are the planner's own, but one term
-differs: (\ref{eq:plan}) takes the logarithm of the excess where the score
-takes the violation. This matters little, since a planner variant that plans on
-violation instead moved $J$ by $+0.0047$ $[-0.0025,+0.0121]$. The
+index averaged over steps. $J$ has the planner's terms and its nominal weights,
+but it is not the function that the planner minimises. First,
+(\ref{eq:plan}) takes the logarithm of the excess where the score takes the
+violation. Second, it sums money and latency over the eight tenants and adds
+fairness once, whereas $J$ averages all three, so that the planner gives fairness
+an eighth of the weight it has in $J$. Coordination does not depend on either
+difference, and the complete policy hardly does. A planner that plans on
+violation moved $J$ by $+0.0047$ $[-0.0025,+0.0121]$, and one with the score's
+fairness weight by $+0.0001$ $[-0.0006,+0.0008]$. With both changes joint search
+was still 1.5\% better than decoupled search, while \jcac{}'s wins over capped
+KEDA and the static share shrank to ties (exploratory). The
 normalisation needs a remark. The simulator scores 120 steps, but the
 registered scorers of RV and the seven core campaigns divide the cost by 119,
 which makes $\bar C$ 0.84\% too high as a cost per tenant-step. With 120, one
@@ -227,7 +245,10 @@ twice. Its one-sided $p$-value in a Wilcoxon signed-rank test must fall below
 the threshold that Holm's procedure~\cite{holm1979} gives it among the tests
 registered for its campaign, \emph{and} the 95\% bootstrap interval (10{,}000
 resamples) of the mean paired difference must exclude zero on the side we had
-registered. If the interval contains zero we speak of a \emph{tie}, which does
+registered. The two parts can disagree, because ranks ignore how large a
+difference is and a mean does not. They did on 10 of the 93 tests
+in~\ref{app:tests}: six passed the rank test only, four the interval only, and
+all ten count as failed. If the interval contains zero we speak of a \emph{tie}, which does
 not say how large the difference could still be. That is the job of an
 equivalence reading~\cite{lakens2017}: two arms are equivalent (EQ) if the
 whole interval fits between $-0.025$ and $+0.025$ in $J$. We registered this
@@ -273,7 +294,8 @@ relative to the cheapest tier.
 \emph{Comparators.} Every arm obeys the cluster caps. A new
 \emph{budget-gated} stack is the cheapest-tier stack whose gateway refuses AI
 model calls in any interval the tenant's budget cannot pay for (tier
-``none'', cache hits still answered), the way a gateway budget does; it can
+``none'', cache hits still answered), as gateway products do once a caller has
+spent its budget~\cite{litellm}; it can
 shed exactly when \jcac{}'s budget filter would force it to. The gated and
 ungated cheapest-tier stacks, capped HPA and capped KEDA were re-tuned per
 cluster size under $J_L$ on the tuning slice (no optimum on a grid edge).
@@ -309,7 +331,10 @@ LEVEL were pushed to the public repository before their first runs, 0.2\,min
 to 14.9\,h ahead. The protocols of the four follow-ups (RV, TA, CS and BM) and
 of the request-counting re-run SA were committed to the authors' local
 repository before their runs (0.1\,min to 25.3\,h ahead) and published only
-afterwards, so their order rests on commit times we control. Six
+afterwards, so their order rests on commit times we control. The order of REFUSAL,
+the test of Section~\ref{sec:trap}, needs no clock of ours: its seeds are made from a
+public random round~\cite{drand} that was due 30\,min after GitHub received its
+protocol. Six
 protocol--campaign pairs started within two minutes of their protocol's
 commit. Taken singly, each campaign is confirmatory. Taken together they are
 adaptive, because an exploratory re-analysis of one campaign shaped the design
@@ -319,12 +344,13 @@ HELDOUT ran on design points that no earlier analysis had seen. Two earlier
 campaigns cited in Section~\ref{sec:chain} (EVICTION\_PARITY and
 ORDER\_PERMUTATION) were committed after their first runs and are disclosed
 as such. The 69 $p$-valued tests of the twelve campaigns are listed with
-their verdicts in~\ref{app:tests}. The two re-tests that followed LEVEL
-(LEVEL\_LAG, 2{,}400 runs, four of five tests passed; LEVEL2, 9{,}912 runs,
-three of nineteen) are reported in Section~\ref{sec:level} and are not in
-Table~\ref{tab:campaigns}. The ledger of the whole programme covers 65 protocols, the re-tests among
-them, and holds 181 such tests. Of these, 89 passed, and 66 would still pass
-if Holm's correction were applied to all 181 at once. A further 88 readings
+their verdicts in~\ref{app:tests}, and after them the 24 of the two re-tests
+that followed LEVEL (LEVEL\_LAG, 2{,}400 runs, four of five tests passed;
+LEVEL2, 9{,}912 runs, three of nineteen; Section~\ref{sec:level}) and the twenty of
+REFUSAL (4{,}800 runs, all passed). Table~\ref{tab:campaigns} leaves these three out.
+The ledger of the whole programme covers 66 protocols, these three among
+them, and holds 201 such tests. Of these, 109 passed, and 83 would still pass
+if Holm's correction were applied to all 201 at once. A further 88 readings
 rest on an interval or on a rule and have no $p$-value.
 
 \begin{table}[t]

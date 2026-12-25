@@ -107,7 +107,7 @@ def _apply_model_form(form: tuple) -> None:
         p95_tail = (f["p95_tail_f0"], f["p95_tail_b"])
     wu = {
         tier: f[key]
-        for tier, key in (("mid", "wu_tier_mid"), ("large", "wu_tier_large"))
+        for tier, key in (("none", "wu_tier_none"), ("mid", "wu_tier_mid"), ("large", "wu_tier_large"))
         if key in f
     }
     model.set_model_form(

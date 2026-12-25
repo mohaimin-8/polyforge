@@ -503,7 +503,7 @@ unchanged; so is every number of the submission except the ledger's totals.
 | C4 | Shed requests "drive the step's AI violation to its cap of 1" | Not always: a best-effort tenant with a warm cache stays below the cap | III-C |
 | C5 | Forbidden to shed, JC's J rises by 0.0677 and it loses to capped HPA | True of the registered variant, but most of the rise comes from its fallback, which cuts capacity and still serves over budget | IV-B: with a fallback that holds the configuration, J rises by 0.0138 [0.0062, 0.0225], at 17% more cost |
 | C6 | WD-H1 and WD-H5 are named as passes that do not survive the program-wide correction | Eleven of the 26 passes do not, JN-C1 (coordination) among them. By the ledger at submission the same eleven failed | III-E |
-| C7 | The program-wide ledger counts 146 tests of 62 protocols, 81 passed, 63 survive | True on 9 November. Three later campaigns are in the artifact now: 181 tests of 65 protocols, 89 passed, 66 survive | III-E |
+| C7 | The program-wide ledger counts 146 tests of 62 protocols, 81 passed, 63 survive | True on 9 November. Three later campaigns were in the artifact on 24 December: 181 tests of 65 protocols, 89 passed, 66 survive (one more since: see D6) | III-E |
 | C8 | "Every comparator defect we found favored the joint controller" except the missing budget | The missing caps favored a comparator too | V, VI |
 | C9 | Fig. 3: the legend touches a panel title | Cosmetic | `make_assets.py`, legend raised |
 
@@ -518,3 +518,33 @@ from statements the paper made more than once: the introduction's list of
 checks (it now points to Table V), the shed percentages in the contributions
 and the conclusion, the shed shares that Table III prints, and the sentence
 that says twice what no live run measured. No qualifier was removed.
+
+## Fourteenth round (25 Dec 2026): what the thirteenth still left out
+
+A last audit read the corrected text again beside the simulator's code and
+recomputed its numbers from the raw runs. The numbers agree. Four statements left
+out something a reader needs, and three references cited the preprint of a paper
+that has a published version.
+The verdicts, the title and the quoted numbers of the thirteenth round are
+unchanged.
+
+| # | Text of the thirteenth round | What it leaves out | Corrected in |
+|---|---|---|---|
+| D1 | A shed request "gets no model call and enters (2) at a flat 30 s" | The plant still charges the replicas its full work, as if a model had answered it, and J sends no bill for it. The comparison with the per-layer arms rests on both choices. At a twentieth of the work the tie with capped HPA would be a win of 5.0% (0.0206 [0.0044, 0.0374]) and the tie with the capped cheapest-tier stack one of 3.8% (0.0155 [0.0021, 0.0298]); were each shed request also billed at the small tier's price, JC would beat neither. Coordination stays at 1.6 to 2.1% in every case | III-C, IV-B, VI, VII |
+| D2 | J prices violation where the planner plans on log-excess | There is a second difference: the planner adds the fairness term once to sums over eight tenants, where J takes averages, so it weighs fairness at an eighth of J's weight. Planning with J's weight changes J by +0.0001 [−0.0006, +0.0008] | III-C |
+| D3 | "Real" BurstGPT requests, windows and demand | The trace names no tenants. Its requests were dealt to eight tenants at random and scaled by 75.1, so the arrival pattern is real and the tenants are not | Abstract, Table II, VI, VII |
+| D4 | FrugalGPT, RouteLLM and BurstGPT cited as preprints | All three have appeared: TMLR 2024, ICLR 2025 (as "RouteLLM: Learning to route LLMs from preference data") and KDD 2025 | References |
+| D5 | "We make no live claim: a registered live replication was not funded" | A later plant of ours, its constants measured, was tested twice on 14 to 16 November, after the submission, each time with predictions for 20 cells of a small Kubernetes test bed committed before the cells ran. It missed the cells' SLO attainment by a median of 65.4% (rank correlation 0.62) and, revised and on new cells, by 29.8% (0.89); the limit set beforehand was 25% (`testbed/validation/VALIDATION.md`, `VALIDATION_V2.md`). The paper's own plant was not tested | VI |
+| D6 | The ledger's totals; "joint search earns its complexity only when one interval may move a tenant far ... and the layers share a resource" | A fourth later campaign was registered, drawn from a public random round and run on 25 December (`RESULTS_REFUSAL.md`). With it the ledger counts 201 tests of 66 protocols, 109 passed, 83 survive. It found the regime D1 points to: with another variant of our planner, and shed requests at a twentieth of their work, joint search gains 5.5 to 20.3% over separate search. For the planner of this paper coordination stays at 1.6 to 2.1% (D1). The lesson now says "in these campaigns" and names the second case | III-E, V |
+
+**Exploratory numbers.** D1 and D2 quote re-runs that no protocol registered
+(`EXPLORATORY_RERUNS.md`, sections 13 and 14), and the text marks them.
+
+**Page budget.** Both versions are still 6 pages, the camera-ready one with about
+five lines left for the authors' e-mail lines. The room came from the places of
+the conferences in the references, which IEEE style makes optional, from shorter
+names of three proceedings, from a
+sentence of the introduction that the conclusion repeats, from a sentence of III-E
+that the contributions and the conclusion repeat (one script regenerates every table
+and figure), and from the static share's score beside the never-shedding variant's
+in IV-B.

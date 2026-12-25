@@ -6,13 +6,22 @@ Appendix A and `RESULTS_MASTER.md`).
 
 | Artifact | Source | Build | Output |
 |---|---|---|---|
-| Thesis report (~100 pp.) | `report/main.tex` + `report/chapters/` | `report/build.ps1` (or `latexmk -pdf main.tex`) | `report/main.pdf` |
+| Thesis report (114 pp.) | `report/main.tex` + `report/chapters/` | `report/build.ps1` (or `latexmk -pdf main.tex`) | `report/main.pdf` |
 | Defense slides (18 frames) | `slides/slides.tex` | `slides/build.ps1` | `slides/slides.pdf` |
 
 Both need a TeX distribution (built with MiKTeX 25.12 on Windows; any
 TeX Live works). Figures are included directly from
 `eval/results/figures/*.pdf` — do not move that directory relative to
 `thesis/`.
+
+## Status (2026-12-25)
+
+A last audit found one loss of separate control loops that the earlier chapters did not describe: loops that may
+refuse requests can keep each other refusing. Two campaigns registered for it ran on 2026-12-25 and are in the
+text whatever they gave: REFUSAL (chapter 7, `sec:level-trap`; 20 of 20 tests passed) and H9, the load test
+(chapter 9; 7 of 7 claims supported). The audit also found why programme 2's tuned controllers tied: at the
+registered load one replica serves almost every tenant, so they had nearly nothing to do. Chapters 9 and 10 say
+so where they quote the tie.
 
 ## Status (2026-12-23)
 

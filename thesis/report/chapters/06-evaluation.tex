@@ -45,10 +45,11 @@ As published: violation parity with tuned HPA/KEDA at $-43\ldots{-48\%}$ cost;
 beats FIRM. Against re-tuned HPA: $-19\%$ cost at $+60\%$ violation (RT-H1).
 Overload: reactive scalers buy attainment at 3.2--3.4$\times$ spend
 (H1$'$ FAIL); the forecast mechanism passed its test (H2$'$); spike-class
-exploratory win. Adjudicated on the unbounded severity metric: the synthetic
-advantage is \emph{understated} (excess 0.214 vs.\ 0.429 for
-\texttt{hpa\_fair}) and holds on Azure, but \textbf{reverses on BurstGPT}
-(excess $58\times$ worse than \texttt{hpa\_fair}, TP-H3a/b FAIL); lifting
+exploratory win. Adjudicated on the unbounded severity metric: on the synthetic
+matrix the excess is half of \texttt{hpa\_fair}'s (0.214 vs.\ 0.429) but twice that
+of re-tuned HPA (0.212 vs.\ 0.105), and \textbf{on real demand it is worse}: 0.067
+against 0 on Azure (inside the margin by the rank test only, TP-H3a/b PASS) and
+$58\times$ \texttt{hpa\_fair}'s on BurstGPT (TP-H3a/b FAIL); lifting
 \jcac{}'s budget cap removes 79\% of that gap (BP-H2 PASS, a typical-window
 claim whose tail still breaches the margin in 22\% of windows). \\
 Fairness & \textbf{Won as published} on Jain, against two dedicated baselines;
@@ -66,9 +67,9 @@ Cache & \textbf{Closed} (real-data headline) &
 vs.\ 10\%-fixed; \$0.296/1k queries; hit precision measured with its
 stochasticity ceiling. \\
 Security & \textbf{Defence frontier} (the channel is prior art: Early Bird) &
-Timing side channel at AUC 0.88; per-tenant partitioning restores chance at
-24\% latency cost, dominating padding and TTL jitter; wire run over loopback
-on one host. \\
+Timing side channel at AUC 0.88; per-tenant partitioning restores chance for
+24\% of the cache's latency benefit, dominating padding and TTL jitter; wire run
+over loopback on one host. \\
 \bottomrule
 \end{tabularx}
 \caption[Verdicts across the six contested segments]{Verdicts across the six contested segments
@@ -80,7 +81,11 @@ on one host. \\
 withdrawn.} On the composite objective $J$, against the comparators as
 published (each of which, an audit later found, carried an eviction charge,
 a pinned cache and edge-of-grid tuning that no \jcac{} arm had), \polyforge{}
-won against every baseline in every campaign that tested it: v1
+had the lower mean against every baseline in each campaign named here. It failed
+its registered test twice: in the first BurstGPT replay, with 16 windows
+($p \ge 0.07$ against all three baselines, HT FAIL, \evfile{RESULTS\_TRACE.md}),
+and against KEDA at 64 tenants, with ten pairs ($p = 0.0102$ at a threshold of
+0.01, TS-H1b FAIL). It passed the others: v1
 ($p \le 4.6{\times}10^{-25}$), v2 ($p \le 6.7{\times}10^{-25}$), v3 overload
 ($p \le 1.3{\times}10^{-11}$), the VTC slice ($p = 3.3{\times}10^{-19}$), the
 real-demand replay (withdrawn comparison, $p \le 5.5{\times}10^{-5}$), the
@@ -249,10 +254,11 @@ correctly declines to spend memory on uncacheable ones.
 \end{figure}
 
 \paragraph{Ablations (500 runs).} Removing joint control costs $+2884\%$ on
-the cost metric as published; removing cost-aware eviction $+35.7\%$;
-removing the classifier $+2.1\%$ cost and $-45\%$ relative hit rate; each
-of the four components carries independent, statistically significant
-weight (Figure~\ref{fig:ablations}). \textbf{The $+2884\%$ figure must not
+the cost metric as published; removing cost-aware eviction $+35.7\%$, which
+is the charge the plant makes for a plain LRU cache; removing the classifier
+$+2.1\%$ cost and $-3.4\%$ relative hit rate, for $5.8\%$ less violation.
+Removing the fairness term moves none of the five metrics significantly
+(Figure~\ref{fig:ablations}). \textbf{The $+2884\%$ figure must not
 be cited without its caveat.} It rests on the \texttt{layered}/GPTCache
 comparator's absorbing-tier defect: that arm ranks tiers by name and
 de-escalates only below $0.3\times$ target, so for agentic traffic it
@@ -412,7 +418,9 @@ $-69/{-71}\%$ on cost at $+0.05/{+0.09}$ violation), and only \polyforge{}
 honors the cluster capacity cap at these amplitudes (a disclosed harness
 asymmetry, strict against us). \textbf{H2$'$ PASSED}: seasonal forecasting
 reduces violations against trend ($0.1894$ against $0.1962$,
-$p=6{\times}10^{-4}$) at no cost regression. The effect is small, and corrected
+$p=6{\times}10^{-4}$). Its runs cost $4.3\%$ more ($p=0.012$, $\dz{=}0.16$),
+which the registered test allowed: it ruled out only a large effect
+($\dz \ge 0.5$ at $p<0.01$). The gain is small, and corrected
 across all campaigns together it survives only the milder of two corrections
 (Section~\ref{sec:method-stats}). In the declared-exploratory spike
 class, where reaction is structurally impossible, the full predicted
@@ -478,16 +486,18 @@ pinned at a 128\,MB cache it could not move. Against \texttt{hpa\_fair} and
 ($+0.8\%$, EP-H1a FAIL) while $-14.1\%$ against \texttt{keda\_fair}
 survives ($p{=}3.8{\times}10^{-16}$). The same record replaces the
 saturating \texttt{mean\_violation} with an unbounded severity metric,
-\texttt{mean\_excess}, on which the synthetic SLO advantage is
+\texttt{mean\_excess}, on which the synthetic SLO advantage over this comparator is
 \emph{understated} by the published metric: 0.2143 vs.\ 0.4288 for
-\texttt{hpa\_fair}, roughly half.
+\texttt{hpa\_fair}, roughly half. Re-tuning later reversed it: 0.2117 against
+0.1051 for \texttt{hpa\_fair\_retuned} (Section~\ref{sec:level-chain}).
 
 \paragraph{Trace parity (\evfile{PREREG\_TRACE\_PARITY.md} $\to$
 \evfile{RESULTS\_TRACE\_PARITY.md}).} The two real-demand headlines
 re-scored against the fair comparators. Azure: $-7.1\%$, real and
 pervasive (TP-H1a/b PASS, $p \le 9.5{\times}10^{-5}$, 69.4\% of windows
-favour \jcac{}), with the SLO pattern holding within margin (TP-H3a/b
-PASS). BurstGPT: $-52.2\%$ on the mean but \textbf{TP-H1a FAIL}
+favour \jcac{}); its severity passes the registered rank test of
+non-inferiority (TP-H3a/b PASS, $p = 0.002$), but its mean excess is 0.067 against
+0, a difference above the margin of 0.05. BurstGPT: $-52.2\%$ on the mean but \textbf{TP-H1a FAIL}
 ($p{=}0.0133$ against a Holm threshold of $0.01250$) --- the advantage is
 concentrated in a minority of windows, and \jcac{} is the \emph{dearer}
 system in 57.3\% of 6-hour windows (median difference $+2.232$). On
@@ -495,8 +505,9 @@ severity BurstGPT \textbf{reverses}: \jcac{}'s \texttt{mean\_excess} is
 0.5134 against 0.0088 for \texttt{hpa\_fair}, $58\times$ worse, breaching
 the 0.05 non-inferiority margin in 41.7\% of windows, with AI requests shed
 on 9.3\% of tenant-steps against none for any reactive arm (TP-H3a/b
-FAIL). The ``half the SLO overshoot'' reading is therefore
-synthetic-and-Azure only and is never stated without the BurstGPT caveat.
+FAIL). The ``half the SLO overshoot'' reading therefore holds on the synthetic
+matrix only, and only against \texttt{hpa\_fair}; on both real traces \jcac{}
+overshoots more than the fair comparators.
 
 \paragraph{Budget parity (\evfile{PREREG\_BUDGET\_PARITY.md} $\to$
 \evfile{RESULTS\_BUDGET\_PARITY.md}).} The fair comparators removed the
@@ -510,9 +521,10 @@ $-50.2\%$/$-49.8\%$, $p{=}0.112$/$0.191$ --- again a minority-of-windows
 mean that does not survive the rank gate). Per the response committed
 before the run, \textbf{the like-for-like cost claim is withdrawn}, not
 restated. Amendment~1, disclosed before scoring, explains why no better
-comparator can rescue it: at the per-tenant cap, tier spend dominates infra
-spend by three orders of magnitude, and capping a replica-only arm moves
-its infra spend $-45.7\%$/$-57.4\%$ and its tier spend by \emph{exactly}
+comparator can rescue it: at 40 chat requests per second the cheapest model alone
+costs a standard tenant 2.2 times its budget and over 20 times what ten replicas
+do, and capping the replica-only arms moves their infra spend by $-39\%$ to
+$-57\%$ and their tier spend by \emph{exactly}
 0.00\% on both traces --- \textbf{no budget-respecting comparator exists in
 the replica-only class}. That is the claim that survives: the per-tenant
 budget is a promise only a controller holding the tier knob can keep. On
@@ -527,10 +539,11 @@ only as characterisation) finds that the cost win and the SLO penalty are
 the same windows.
 
 \paragraph{Robustness of what remains.} The sweep-order confound raised by
-the same audit is real but immaterial: permuting the tenant sweep moves
-Jain by at most 0.0001 against a pre-registered 0.01 threshold (OP-H1 fails
-strictly as a sensitivity bound, OP-H3 PASS on cost;
-\evfile{RESULTS\_ORDER\_PERMUTATION.md}), and \texttt{tenant\_order\_seed}
+the same audit is real but immaterial: six tenant orders differ by at most
+0.0076 in Jain, below the registered threshold of 0.01, and by 0.91\% in cost
+(OP-H3 PASS). The published order lies outside the range of the other five on
+two of three tenant mixes, by 0.0001, so OP-H1 fails strictly
+(\evfile{RESULTS\_ORDER\_PERMUTATION.md}); \texttt{tenant\_order\_seed}
 is now an explicit parameter. The controller also survives being wrong
 about its own plant: with each plant constant perturbed $\pm25\%$ one at a
 time, the cost win over \texttt{keda\_fair} survives on every constant
@@ -580,8 +593,8 @@ feasibility amendments committed before the gated download):
         In-matrix, adaptive sizing gives $+83\%$ over fixed (0.106 vs.\
         0.058).
   \item \textbf{Dollars}: \$0.296 saved per 1{,}000 queries at mid-tier
-        pricing --- the metric cache-only papers cannot produce, because it
-        requires the tenant-tier accounting.
+        pricing. The figure needs the tenant's tier and its price, which a
+        cache by itself does not know.
   \item \textbf{Capacity curve}: empirical $h(K)$ fit --- $h_{\max}=0.285$,
         $K_{1/2}\approx 6{,}569$ entries (${\approx}19$\,MB). The
         simulator's assumed curve was optimistic; the fit is documented
@@ -595,7 +608,9 @@ so precision was measured under a frozen protocol
 (\evfile{CACHE\_PRECISION.md}): the probability, given a hit, that the
 served response agrees with the actually received response, at agreement
 threshold $\rho=0.70$, with same-model and first-turn strata declared
-pre-run. At
+pre-run. The yardstick is stricter than labelled duplicate
+queries~\citep{meancache2024} or a judge model~\citep{vcache2026}, so the numbers
+do not compare with those papers'. At
 $\tau{=}0.85$: precision 0.313 overall, 0.443 same-model, 0.353 first-turn;
 165.5 incorrect hits per 1{,}000 queries reported next to the savings. The
 built-in calibration bounds the reading: near-duplicate prompts
@@ -649,13 +664,16 @@ fairness is reported as a measured outcome, not as a mechanism.
 
 A shared semantic cache leaks prompt membership across tenants from response
 time alone: an attacker distinguishing whether a victim tenant inserted a
-prompt reaches AUC 0.88 (Figure~\ref{fig:side-channel}; cf.\ the prompt-cache
-audit of \citet{promptcacheaudit2025} at the API layer). Per-tenant
-partitioning returns the attacker to chance (AUC 0.50) at 24\% latency cost
-while keeping 76\% of hits --- strictly dominating response-time padding
-(never below AUC 0.73 at any cost) and TTL jitter (chance only at
-${\sim}90\%$ hit loss) on the leakage-vs-benefit frontier
-(Figure~\ref{fig:defense-frontier}). This measurement motivated the
+prompt reaches AUC 0.88 (Figure~\ref{fig:side-channel}). The channel is known:
+\citet{earlybird2025} told hits from misses in GPTCache with 81\% accuracy from
+one request and 95\% from five, and \citet{promptcacheaudit2025} audited it at the
+API layer. The question here is what closing it costs. Per-tenant
+partitioning returns the attacker to chance (AUC 0.50). It keeps 76\% of the
+hits and so gives up 24\% of the cache's latency benefit. Of the defences tried,
+no cheaper one brings the AUC below 0.84: holding every answer to the next
+multiple of 800\,ms, the longest pad tried, still leaves 0.73 for 28\% of the
+benefit, and TTL jitter comes near chance only by throwing away ${\sim}90\%$ of
+the hits (Figure~\ref{fig:defense-frontier}). This measurement motivated the
 per-tenant default in the gateway design
 (Section~\ref{sec:design-loop}). The frontier was then confirmed over the
 wire, against the real gateway process rather than the simulator
@@ -833,7 +851,7 @@ replications, a controller calibrated on the cells it was scored on, and
 the registered five-seed replication was not run; the
 per-cell ablation dominance WL-H4 passes in all four cells. The paired
 bootstrap assumes independent buckets and the deltas are autocorrelated
-(lag-1 ACF up to $+0.81$); a moving-block bootstrap at blocks 5 and 10
+(lag-1 ACF up to $+0.74$ in these three); a moving-block bootstrap at blocks 5 and 10
 leaves every WL-H1$'$ interval below zero
 (\evfile{SENSITIVITY\_WAVE4\_CALIBRATED.md}). The record also prints,
 beside the win, that the corrected controller oscillates its replica count
@@ -925,8 +943,9 @@ conservative column is the thesis's claim.}
 \textbf{Claim} & \textbf{Cite} & \textbf{Not} \\
 \midrule
 \endhead
-Composite $J$ & ties fair and re-tuned HPA (FJ-H1, RT-H1); at a level field no
-stack without a budget gate lost to it (LEVEL, LEVEL2) & any ``wins $J$''
+Composite $J$ & ties fair and re-tuned HPA (FJ-H1, RT-H1); at a level field it
+passed no test against the capped cheapest-tier stack (LEVEL, LEVEL2) &
+any ``wins $J$''
 against the comparators as published (withdrawn) \\
 Cost, the claim & the per-tenant budget is satisfiable only by a
 controller holding the tier knob; no replica-only reactive controller can
@@ -940,7 +959,9 @@ Cost, synthetic matrix & $-14.1\%$ vs.\ \texttt{keda\_fair}; cost-neutral
 vs.\ \texttt{hpa\_fair} ($+0.8\%$, EP-H1a FAIL) & $-36\ldots{-48\%}$ vs.\
 HPA/KEDA/FIRM as tuned; any mixing with replay numbers \\
 Composition & joint against decoupled search, all else fixed: 1.6\% of $J$,
-inside the equivalence margin (JN-C1), at most 4.5\% in any registered setting &
+inside the equivalence margin (JN-C1), at most 4.5\% in any campaign on the plant as
+first registered; 5.5--20.3\% for one controller where refusals are light
+(REFUSAL, Section~\ref{sec:level-trap}) &
 $+2884\%$ (withdrawn) and LF-H1's smaller margin: both compare with a layered
 stack, not with decoupled search \\
 Forecasting gain & Holt $-26.9\%$ RMSE, real trace & seasonal $-44.8\%$
@@ -950,10 +971,10 @@ Forecasting, external & winner tracks measured periodicity (3 traces) &
 SLO & against re-tuned HPA, $-19\%$ cost at $+60\%$ violation (RT-H1); parity
 at $-43\ldots{-48\%}$ cost only against the comparators as published; mechanism
 $p=6{\times}10^{-4}$;
-severity half of \texttt{hpa\_fair}'s on synthetic and Azure, with the
-BurstGPT reversal ($58\times$, TP-H3 FAIL) stated beside it & any ``beats
-HPA/KEDA on violation''; ``half the overshoot'' without the BurstGPT
-caveat; ``lifting the budget removes the overshoot'' \\
+severity on real demand is worse than \texttt{hpa\_fair}'s (Azure 0.067 against 0,
+BurstGPT $58\times$, TP-H3 FAIL there) & any ``beats
+HPA/KEDA on violation''; ``half the overshoot'' (synthetic matrix only, and re-tuned
+HPA has half of \jcac{}'s); ``lifting the budget removes the overshoot'' \\
 Fairness & Jain 0.9705 vs.\ VTC 0.9599, and FIRM at $\dz{=}1.0$, both as
 published & the $\gamma$-ablation (published null); any lead over corrected
 HPA, KEDA or layered stacks \\
@@ -961,7 +982,8 @@ Cache hit rate & 29.6\% @ 0.85, real LMSYS, $+93\%$ vs.\ 10\%-fixed &
 synthetic saturation; the 200-entry strawman \\
 Cache quality & precision-vs-$\tau$ shape $+$ strata & ``69\% of hits are
 wrong'' (ignores the stochasticity ceiling) \\
-Security & AUC 0.88 $\to$ 0.50 at 24\% latency, 76\% hits kept (sim);
+Security & AUC 0.88 $\to$ 0.50 for 24\% of the cache's latency benefit, 76\% hits
+kept (sim);
 AUC 0.502 over the wire (WA-H1 PASS) & --- \\
 Live validation, replica-only & both arms actuate on a cluster; the ordinal
 check is a wiring check (erratum: its planner read zero demand); 24\,h soak valid (SK-H4 PASS, 25.8M

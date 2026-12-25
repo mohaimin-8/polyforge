@@ -10,7 +10,8 @@ what the corrected complete-policy comparison rests on: cluster size,
 shedding, budgets, lag and the demand it was tuned for
 (Sections~\ref{sec:remains}--\ref{sec:generalise}). Section~\ref{sec:level}
 reports the campaign that removed every audited leak on both sides at once,
-and its two re-tests; Section~\ref{sec:width} gives the mechanism, and Section~\ref{sec:live}
+and its two re-tests, and Section~\ref{sec:trap} the one case in which separate
+search failed. Section~\ref{sec:width} gives the mechanism, and Section~\ref{sec:live}
 what ran on a real cluster. Throughout, $\Delta J$ is \jcac{} minus the comparator, so negative
 values favour \jcac{}; tags such as JN-C1 name the registered test.
 
@@ -87,7 +88,7 @@ Cache curve fitted to LMSYS & CS-EQ & $-0.0064$ & $[-0.0110,-0.0029]$ & $+1.4\%$
 Published cache curve (rerun) & CS-EQ & $-0.0053$ & $[-0.0102,-0.0015]$ & $+1.3\%$ & EQ \\
 High cache curve & CS-EQ & $-0.0042$ & $[-0.0085,-0.0009]$ & $+1.1\%$ & EQ \\
 Answer quality priced ($J_q$) & QL-C1 & $+0.0012$ & $[-0.0016,+0.0043]$ & $-0.3\%$ & tie, EQ \\
-Real BurstGPT windows & TA-EQ & $-0.0025$ & $[-0.0037,-0.0013]$ & $+0.6\%$ & EQ \\
+Replayed BurstGPT windows & TA-EQ & $-0.0025$ & $[-0.0037,-0.0013]$ & $+0.6\%$ & EQ \\
 Unseen, non-periodic demand & HO-C1 & $+0.0045$ & $[+0.0020,+0.0073]$ & $-1.4\%$ & worse, EQ \\
 Live-fitted plant & RV-L-EQ & $-0.0017$ & $[-0.0028,-0.0008]$ & $+1.3\%$ & EQ \\
 Width: published plant & WD-H4 & $-0.0044$ & $[-0.0088,-0.0006]$ & $+0.7\%$ & EQ \\
@@ -105,9 +106,10 @@ programme-wide Benjamini--Yekutieli correction but not Holm), and both lie
 inside the equivalence margin. The decoupled arm spent 1.5\% less and violated
 slightly more; coordination bought a little attainment, not savings.
 
-Three qualifications bound this reading. First, the average is diluted: on
+Four qualifications bound this reading. First, the average is diluted: on
 the 24 CRUD-only design points the two searches scored identically, as they
-must when only the replica knob acts. On the 36 AI-carrying points, of which joint search won 26 and lost 10, the gain
+must when only the replica knob acts, so the rank test rests on the other 36. On those
+AI-carrying points, of which joint search won 26 and lost 10, the gain
 was $0.0109$ $[0.0039,0.0198]$, and on the 12 small-cluster AI points
 $0.0282$ $[0.0107,0.0496]$ (exploratory), an interval that reaches past the
 margin. Second, the margin of $\pm0.025$ was set from the detectable
@@ -120,7 +122,7 @@ latency ladder (small 0.94\,s, mid 2.5\,s, large 3.5\,s) and nothing else
 changed, an exploratory re-run found no coordination gain ($-0.0009$
 $[-0.0031,+0.0011]$). With outages priced, a gain remained on a monotone
 ladder for the corrected controller (3.5\%, Table~\ref{tab:level}) but not for
-LEVEL2's best variant (1.0\%, interval spanning zero).
+LEVEL2's best variant (1.0\%, interval spanning zero). Fourth, the decoupled arm, like \jcac{}, moves a tenant only where its combined answer scores better than staying. That compares whole configurations, which loops on their own could not do, and the protocol does not mention it. It makes no difference here: on the AI-carrying points the gain is 1.7\% with the rule and without it (without: $-0.0111$ $[-0.0205,-0.0038]$, exploratory), and in none of six sets of runs of LEVEL and LEVEL2 did leaving it out change the gain by more than a quarter of a point.
 
 The result hinges neither on the synthetic cache curve nor on the objective.
 The gain was 1.4\% of $J$ with the curve fitted to real LMSYS prompts and
@@ -185,6 +187,35 @@ smaller bill lowers $J$ by 0.043, its higher violation takes back 0.030 and its
 lower fairness another 0.003. Neither of the two wins survives
 the programme-wide Holm correction.
 
+\begin{table}[t]
+\caption{How a refused request is counted decides how \jcac{} compares with the
+per-layer arms, and hardly what joint search is worth to it: \jcac{} minus each arm in
+$J$ on the 60 design points of JOINTNESS, with the difference in percent of that
+arm's $J$ and its 95\% bootstrap CI. The work is what a refused request leaves on
+the replicas; the bill is the small tier's price, \$$10^{-4}$. The first column is
+the registered count, the other three are exploratory. The per-layer arms refuse
+nothing, so only \jcac{} and its decoupled version change.}
+\label{tab:refusals}
+\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\input{tables/tab_refusals.tex}
+\end{table}
+
+This order of the arms rests on how a refused request is counted, because no
+per-layer arm refuses any. Two of our choices matter, and they pull in opposite
+directions. The plant lets a refused request load the
+replicas as if a model had answered it, which is hard on \jcac{}; $J$ charges
+nothing for the missing answer beyond the capped violation, which is kind to it.
+Table~\ref{tab:refusals} undoes them, one at a time and together. If a refused
+request takes a twentieth of its work, about that of a CRUD read, the tie with
+capped HPA becomes a win of 5.0\%, and \jcac{} leads every arm that obeys the
+caps by 3.8--8.0\%. If each refused request is billed at the small tier's price
+instead, \jcac{} loses to capped HPA by 7.2\% and to the cheapest-tier stack,
+capped or not. With both changes it beats none of the per-layer arms. The
+comparison of complete policies (RQ1) is therefore partly a question of what a
+refusal costs the operator. The comparison of the two searches (RQ2) is not, for
+this controller: joint search is worth 1.6--2.1\% in all four columns. For one that
+lets its replicas go more easily, it is (Section~\ref{sec:trap}).
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.62\textwidth]{figures/fig_sizes.pdf}
@@ -199,7 +230,7 @@ the caps it ties under instant actuation (exploratory, not plotted).}
 
 The wins are not spread across the matrix (Fig.~\ref{fig:sizes}).
 \jcac{} beat every comparator on the large cluster, by $0.0220$ to $0.0771$
-in $J$ against the four competitive ones, and tied every one on the medium
+in $J$ against the four competitive ones, and tied those four on the medium
 cluster. The small cluster went to the cheapest-tier stack, by
 $0.0732$ $[0.0227,0.1314]$, but that stack ran up to twice the small
 cluster's replica cap there, and held to the caps it tied \jcac{} ($+0.0066$
@@ -213,8 +244,9 @@ comparators whose single tuned target over-provisions CRUD
 traffic, where the cache and tier knobs act, \jcac{} tied capped HPA
 ($-0.0043$ $[-0.0341,+0.0245]$), capped KEDA ($-0.0053$) and the static
 share ($-0.0056$), and lost to the uncapped cheapest-tier stack ($+0.0446$
-$[+0.0124,+0.0809]$); on the agentic class it was worse than every
-comparator except the cost-aware stack. Nor did it use its tier knob much:
+$[+0.0124,+0.0809]$); on the agentic class it was worse than each of the
+competitive comparators and better only than the registered and the cost-aware
+stack. Nor did it use its tier knob much:
 it chose the large tier on no tenant-step and the mid tier on 1.7\%, so in
 practice its tier decision was ``small or shed''. The controller built to
 coordinate the AI knobs gained nothing on the workloads those knobs serve.
@@ -245,7 +277,7 @@ Arm & (\$/run) & unit & pooled & unit & pooled \\
 \quad Layered, cheapest tier & 2.698 & 0.0 & 0.0 & 0.0331 & 0.01493 \\
 \quad Static equal share & 2.910 & 0.0 & 0.0 & 0.0348 & 0.01610 \\
 \midrule
-\multicolumn{6}{@{}l}{\textit{Real BurstGPT windows (TA runs, 804{,}710 requests per run)}} \\
+\multicolumn{6}{@{}l}{\textit{Replayed BurstGPT windows (TA runs, 804{,}710 requests per run)}} \\
 \quad \jcac{}, joint search & 34.70 & 14.7 & 42.8 & 0.4687 & 0.07545 \\
 \quad \jcac{}, decoupled search & 34.24 & 15.0 & 43.4 & 0.4689 & 0.07523 \\
 \quad \jcac{}, never sheds & 79.00 & 0.0 & 0.0 & 0.4783 & 0.09817 \\
@@ -261,7 +293,7 @@ Arm & (\$/run) & unit & pooled & unit & pooled \\
 the simulator as a registered re-run that left every registered metric
 bit-identical (SA), show what that means. Averaged over design points, 10.1\%
 of its AI requests (5.7\% of all requests) got no answer from any model, and
-35.3\% of those in the agentic class (Table~\ref{tab:served}). Real demand was
+35.3\% of those in the agentic class (Table~\ref{tab:served}). Replayed demand was
 worse: 14.7\% of the requests in the average BurstGPT window, and 42.8\% of
 the requests in all windows together, because the planner sheds when demand,
 and so spend, peaks. Coordination has no part in the savings. The decoupled
@@ -287,9 +319,9 @@ served there, takes most of the dollar advantage: \jcac{}'s cost goes from
 12--19\% below the four comparators to 1.2\% below capped HPA and 1.7\% above
 the cheapest-tier stack (both intervals span zero) and to 6\% below capped KEDA
 and the static share. In $J$ it turns
-the tie with capped HPA into a loss ($+0.0295$ $[0.0045,0.0564]$) and the
-wins over capped KEDA and the static share into ties (exploratory
-re-scoring of the registered runs). Per AI request actually answered,
+the ties with capped HPA and the cheapest-tier stack into losses and the
+wins over capped KEDA and the static share into ties (Table~\ref{tab:refusals};
+exploratory re-scoring of the registered runs). Per AI request actually answered,
 \jcac{} paid the most of the main arms when every design point counts equally
 (\$0.118 per 1{,}000 against \$0.102 for the cheapest-tier stack and \$0.104
 for capped HPA), and 7--9\% more than they did on the small cluster, because it
@@ -367,7 +399,7 @@ Benjamini--Yekutieli correction but not Holm.
 \subsection{Generalisation}
 \label{sec:generalise}
 
-Every positive result above was obtained on the periodic workloads that
+Apart from BM's, every win above was obtained on the periodic workloads that
 the comparators were tuned on. On two held-out Markov-modulated workloads,
 registered before any arm ran on them, \jcac{} beat no comparator, and the
 cheapest-tier stack beat it by $0.0629$ $[0.0268,0.1065]$, 23.3\% of the
@@ -378,7 +410,7 @@ tenant-steps. Part of that margin was the stack's excess hardware: held to
 the cluster caps (exploratory), it still beat \jcac{}, by $0.0202$
 $[0.0043,0.0358]$ or 6.5\% of its $J$.
 
-On real demand, the 96 BurstGPT windows, the static share was the only arm that
+On replayed demand, the 96 BurstGPT windows, the static share was the only arm that
 \jcac{} beat ($-0.0913$ $[-0.1751,-0.0290]$, TA-H4), at an SLO excess of 0.34
 against 0.02. It did not beat capped HPA ($-0.0530$ $[-0.1376,+0.0095]$, better in
 31\% of windows), capped KEDA, or the uncapped cheapest-tier stack
@@ -438,7 +470,7 @@ arrives late. The variant was chosen under instant actuation, where that cost
 is invisible. On the held-out workloads the gated stack beat it by $0.1230$
 $[0.0982,0.1484]$.
 
-The one registered win came on the real BurstGPT windows, where the budgets
+The one registered win came on the BurstGPT windows, where the budgets
 bind hardest. Among the arms that keep the budget, the corrected controller
 beat the budget-gated stack by $0.0152$ $[0.0118,0.0186]$, 2.7\% of the stack's
 $J_L$, in 91\% of windows, at 13\% lower cost and the same refused share (14.4\%
@@ -452,8 +484,8 @@ as a soft one.
 Coordination grew once outages were priced (Table~\ref{tab:level}, lower
 block): joint search beat decoupled search by 1.3--4.5\% of $J_L$, with every
 interval below zero. Only on the BurstGPT windows did the difference fall
-inside the registered $\pm0.01$ margin, and on the held-out workloads (4.5\%) it
-exceeded even $\pm0.025$. The mechanism of Section~\ref{sec:width} bounds
+inside the registered $\pm0.01$ margin, and on the held-out workloads (4.5\%) its
+interval reached past even $\pm0.025$. The mechanism of Section~\ref{sec:width} bounds
 coordination; it does not make it zero. When a refused request costs money,
 the planner has more to trade between cache and tier, and the gain grows by
 about two-thirds over JOINTNESS. It still bought no win against a level
@@ -477,9 +509,92 @@ gated stack than the corrected controller had ($-0.0048$
 $[-0.0080, -0.0017]$, 0.8\%) and failed its test ($p = 0.011$ against a Holm
 threshold of $0.0045$), while the arms that ignore the budget were better by
 about 0.12. With this variant coordination was worth 0.3--2.3\% of $J_L$,
-inside the $\pm0.01$ margin on five of six substrates. Across LEVEL and LEVEL2
-no per-layer stack without a budget gate lost to the joint controller, in any
-of seven registered tests.
+inside the $\pm0.01$ margin on five of six substrates.
+
+Two of the ties were close, and they show what the two-part rule of
+Section~\ref{sec:stats} decides. Against the cost-aware stack without a gate under
+the price ladder (L2-G2) and against the gated stack with the monotone agent row
+(L2-R1), the ratchet variant scored lower on 43 and 49 of 60 design points and its
+rank test passed ($p=4.6\times10^{-4}$ and $3.1\times10^{-6}$), but the mean
+difference, $-0.0192$ in both, had an interval that ended just above zero
+($[-0.0429,+0.0044]$ and $[-0.0371,+0.0006]$): it was often a little better and
+sometimes much worse. Under the registered rule, then, no per-layer stack without
+a budget gate lost to the joint controller across LEVEL and LEVEL2, in any of
+seven tests; under the rank test alone, one would have.
+
+\subsection{When refusals leave the replicas idle}
+\label{sec:trap}
+
+\begin{table}[t]
+\caption{What joint search is worth when a refused request leaves all of its work
+on the replicas, as registered, and when it leaves a twentieth of it: joint minus
+decoupled search in percent of the decoupled arm's $J_L$, for the controller of
+LEVEL and the variant of LEVEL2, with the 95\% bootstrap CI of each
+difference in $J_L$. The runs with a twentieth are exploratory.}
+\label{tab:search}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/tab_search.tex}
+\end{table}
+
+\emph{What if a refusal costs the replicas little?} $J_L$ sends a bill for a refused
+request, but the plant still loads the replicas with all of its work, which is
+hard on every arm that refuses (Section~\ref{sec:remains}). We ran those arms
+again, 10{,}716 runs on the registered seeds, with a twentieth of that work and
+nothing tuned anew (exploratory). By the registered rule, LEVEL2's variant would
+then pass eight of nineteen tests instead of three. The five new ones are
+against the gated stack with the monotone agent row, the static share, capped HPA
+and capped KEDA under lag, and, under the price ladder, the cost-aware stack
+without a gate. LEVEL's controller still passes one of eleven. The cheapest-tier
+stack held to the caps loses none of its six tests under either count, and it stays
+ahead on held-out demand ($+0.0266$ $[+0.0049,+0.0506]$) and on the BurstGPT
+windows ($+0.1210$ $[+0.0732,+0.1756]$).
+
+\emph{Where separate search fails.} The same runs changed the answer to RQ2 for one
+controller (Table~\ref{tab:search}). To LEVEL2's variant joint search stayed worth
+0.6--1.8\% of $J_L$. To LEVEL's it became worth 5.0--7.4\% on synthetic demand and
+18.9\% with the monotone agent row, well past the $\pm0.01$ margin. Joint search had
+hardly gained; decoupled search had lost, because it refused more. We therefore
+looked at every refusal of these two controllers, in LEVEL's four sets of runs on
+synthetic demand and on LEVEL2's two matrices (3{,}840 runs, exploratory). On the design points with AI traffic LEVEL's decoupled search refused 12.0--26.9\% of the tenant-steps and its joint search 4.8--12.3\%, over its four sets of runs. Asked for its answer from the same state, a joint search would have served 40--61\% of the tenant-steps that decoupled search refused.
+
+Those refusals follow one course. A tenant's replicas become too few for its load. The tier loop refuses the AI requests, which takes their load off the replicas and protects the tenant's CRUD requests. In the same step the replica loop, which still sees the AI requests being served, adds replicas; it did so in 96--99\% of the steps in which such a refusal began. An interval later each loop wants what the other has just given up: the tier loop would serve again, because there are replicas now, and the replica loop would let replicas go, because they idle (in every such step). The two answers together score worse than staying, so the tenant stays refused. Once the spare replicas are gone, neither loop alone would end the refusal: serving needs more replicas first, and more replicas pay only once requests are served. Two things kept this trap shut elsewhere. On the registered plant refused requests keep the replicas busy, so the replica loop does not let them go. And LEVEL2's variant, like the published controller, pays more for a change of replicas than the two it may drop would save, and keeps them: its decoupled search refused hardly more than its joint search (6.9\% against 6.4\% on the main matrix). This can be checked, because the penalty is the only difference between the two controllers. We gave LEVEL's controller four larger penalties on the main matrix's design points with AI traffic (1{,}440 more runs) and expected the trap to close once a change costs more than two replicas do in one interval. It did: joint search gained 7.9\% of $J_L$ at LEVEL's penalty of half a replica, 6.2\% at one and 4.4\% at one and a half, but 1.2\% at two and a half and 0.7\% at the published 3.75.
+
+\emph{What avoids the trap.} We then changed nothing but how the three knobs are decided, on the same design points with AI traffic (exploratory). Carrying the separate answers out even where staying scores better does not help: refusals then end sooner, but begin 1.3--1.9 times as often, and $J_L$ gets worse. Taking turns does help, although such loops never weigh a move of two knobs at once. One round in which the replicas go first recovers 65--90\% of what joint search gains, going round until no knob moves 69--94\%, and one round in which the tier goes first 6--14\%. Most of what the loops lack is therefore not a joint planner but one message per interval, in one direction: the gateway has to decide on the replicas that the autoscaler has just ordered, not on those it sees. What going round leaves needs two knobs to move at once: 0.8--1.4\% of $J_L$ on the main matrix's workloads and 2.8\% on the held-out ones. The replicas should go first only where refusals are light. On the registered plant, where less is at stake, one round recovers 37--61\% with the replicas first and 38--66\% with the tier first, and going round 94--101\%. How much is at stake depends on what a refusal leaves behind. On the design points with AI traffic of the main matrix joint search gains 2.9\% if all of the work stays, 4.3\% if three quarters, 7.0\% if half, 8.1\% if a quarter, 8.0\% if a tenth and 7.9\% if a twentieth: the gain more than doubles by the time half of the work is gone, and then changes little.
+
+\begin{table}[t]
+\caption{The registered test (REFUSAL): with light refusals separate search loses
+to joint search, and deciding the replicas first gives most of it back. Top: the
+controller of LEVEL when a refused request leaves a twentieth of its work on the
+replicas; tenant-steps refused (\%), and the difference in $J_L$ in percent of the
+decoupled arm's. Bottom: the five claims, each a difference that has to be below
+zero; ``at full work'' is the plant on which a refused request leaves all of its work,
+and ``midway'' is the mean of joint and decoupled search. Main matrix, late replicas and
+monotone row: 36 design points each; held-out: 12. All twenty tests passed.}
+\label{tab:trap}
+\centering\footnotesize\setlength{\tabcolsep}{2.4pt}
+\input{tables/tab_trap.tex}
+\end{table}
+
+\emph{The registered test.} All of this was found by looking, on design points and
+seeds we had used many times. We therefore registered it as a campaign of its own,
+REFUSAL (4{,}800 runs). It tests five claims on the design points with AI traffic of
+each of LEVEL's four synthetic sets of runs: with light refusals joint search beats
+decoupled search; by more than where a refused request leaves all of its work; and by
+more than for LEVEL2's variant, which keeps its replicas; one round with the replicas
+first gives back more than half of the gain; and it does better than one round with
+the tier first. The seeds were made from the protocol's hash and a public random
+round~\cite{drand} that fell due half an hour after the protocol had been pushed to
+the public repository, so nobody could know the demand of a single run when the text
+became public. All twenty tests passed (Table~\ref{tab:trap}). Joint search
+gained 8.0\% on the main matrix, 5.5\% with late replicas, 8.9\% on the held-out workload and 20.3\% with the monotone agent row.
+The gain was smaller on every set where a refused request leaves all of its work (2.1--5.4\%)
+and smallest for LEVEL2's variant (0.7--2.0\%), as the explanation asks: the trap
+needs replicas that idle and a controller that lets them go. One round with
+the replicas first gave back 64--92\% of the gain, one with the tier first 4--15\%.
+This was not a blind test. The controller, the sets and the contrasts were chosen after
+the exploratory runs, and the design points had been used before; only the demand was
+new. Nor can it tell how much work a refused request leaves on a real gateway,
+which we have not measured.
 
 \subsection{Why the gain is small: step length and shared capacity}
 \label{sec:width}
@@ -546,7 +661,26 @@ only the 48 design points with AI traffic, and exploratory probes on other
 seeds had already shown us what to expect. It is therefore a replication and no
 blind test. Its two passes on the published plant (WD-H1 and WD-H5) hold within
 their families only and do not survive the Holm correction over the whole
-programme.
+programme. All five predictions also hold in exploratory re-runs in which a refused
+request leaves a twentieth of its work on the replicas: the wide lattice then lifts
+the gain from $0.0089$ to $0.0277$ on the published plant and from $0.0030$ to
+$0.0551$ on the coupled one. Refusing is itself a long step there. It takes a chat
+request from 20 work units to one, however few replicas may move, and that is how
+the trap of Section~\ref{sec:trap} opens at the published limits.
+
+\emph{Is it the problem or our planner?} A small gain could also mean that the
+planner is a poor one. It is far from the best possible plan, as every other arm
+is, but not for want of coordination. In an exploratory analysis we gave the 300
+demand histories of LEVEL2's main matrix to an optimiser that sees all of a run's
+demand in advance. Under the same move limits and cluster caps, though without the
+tenants' budgets, the best plans it found have a mean $J_L$ of 0.329. Joint search
+scored 0.406, decoupled search 0.408, the best per-layer arm 0.400, and the best
+fixed allocation, chosen with the same hindsight, 0.365. Searching jointly thus
+closes 3\% of the distance between decoupled search and those plans. Knowing only
+the smooth demand curve and not the noise around it, the optimiser still reaches
+0.353. What the arms lack is foresight, in their forecast and in their horizon, far
+more than coordination. Whether coordination would be worth more to a planner with
+that foresight is a question our experiments cannot answer.
 
 \subsection{What ran on a real cluster}
 \label{sec:live}
@@ -569,7 +703,10 @@ preflight step left it on the large tier (the void comparison is not
 quoted). A later registered damping variant failed both its predictions.
 The live planner also under-read CRUD demand behind replicated pods (each
 pod stamped its own rate), a defect found after these runs; its effect on
-the verdicts was not measured. Separately, a 24-hour soak of the deployed
+the verdicts was not measured. Nor did any live run refuse a request: the live
+gateway answers a tenant whose tier the planner sets to ``none'' from its default
+tier, so the shedding on which much of the simulated comparison turns has not been
+exercised live. Separately, a 24-hour soak of the deployed
 system served 25.8 million requests with none dropped and no pod restarts,
 but failed its recovery and hourly-latency criteria. A registered five-seed
 live replication of the corrected controller was designed and not funded.

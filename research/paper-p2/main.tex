@@ -15,13 +15,14 @@
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 \emergencystretch=1.5em
+\newcommand{\proofsref}{\ref{p2:app:proofs}}   % elsarticle prints "Appendix A" itself
 \input{macros}
 \newcommand{\ptwofigdir}{figures/}
 \journal{Journal of Systems and Software}
 
 \begin{document}
 \begin{frontmatter}
-\title{Bounding the loss of per-knob autoscaling in LLM serving stacks with a
+\title{Bounding the one-step loss of per-knob autoscaling in LLM serving stacks with a
 measurable interaction index}
 
 \author[ete]{Md.\ Mohaiminul Islam\corref{cor1}}
@@ -33,27 +34,26 @@ measurable interaction index}
 
 \begin{abstract}
 Serving stacks for large language models scale replicas, size a semantic
-cache and route requests to model tiers with separate controllers, while
-recent systems fuse some of these and report large gains. Whether
-joint control pays depends on how much separate search loses, which is rarely
-measured. We define an interaction index, the range of what is left of
+cache and route requests to model tiers with separate controllers;
+recent systems fuse some of these and report large gains. How much
+separate search loses is rarely measured.
+We define an interaction index, the range of what is left of
 a decision's objective after each knob's own effect is removed, and show
-that it bounds the one-step loss of per-knob and of iterated one-knob search
-(property-tested and tight). The bound held on all
-1,386,936 logged planner decisions where it applies. In a 25-regime
-dose--response experiment the gain of joint over per-knob search grew with
-step width and shared capacity, to $+0.065$ (8.4\% of the objective) at
-width 16, and stayed within $\pm 0.004$ at one- and two-replica steps. Tuned per-knob
-control tied joint control in five of six campaigns of 120 held-out workloads
-and lost by 0.5\% in the sixth. On a Kubernetes cluster, joint horizontal and
+that it bounds the one-step loss of per-knob and iterated one-knob search.
+The bound applied to 96.5\% of 1,436,736 logged decisions
+and held on each. In a 25-regime experiment the gain of joint search grew with
+step width and shared capacity, to $+0.065$ (8.4\% of the per-knob arm's
+objective), and stayed within $\pm 0.004$ at one- and two-replica
+steps. Tuned per-knob control tied joint control in five of six campaigns of
+120 held-out workloads, where one replica served nearly every tenant. At 16 times the load, in a
+campaign registered before its 300 workloads existed, it lost 14.2\% [12.7, 15.7]: its loops answer
+the same old state and keep refusing tenants, which no single decision shows. Knobs decided in turn
+lost 0.3\%. On a Kubernetes cluster, joint horizontal and
 vertical scaling averaged 20--60\% below per-knob control in cost plus
-lateness, in a pilot of six pairs per regime too small to exclude zero. The
-index predicts fresh regimes' gains only modestly, misses gains on decisions
-that start infeasible, and does not explain where a published fused router
-gained; our
-simulator did not validate against our testbed. Two campaigns are registered
-with seeds from a public beacon: \pending{results of both registered campaigns}. The plant,
-workloads, bounds, index probe and a one-command reproduction are released.
+lateness, in a pilot too small to exclude zero. The
+index predicts fresh regimes' gains only modestly and does not explain a published fused
+router's; our simulator did not validate against our testbed. Two registered campaigns have not run:
+\pending{results of both registered campaigns}. Code and data are released.
 \end{abstract}
 
 \begin{keyword}
@@ -82,6 +82,9 @@ scripts fetch them.
 
 \section*{Declaration of competing interest}
 The authors declare no competing interests. \pending{author: funding statement}
+
+\appendix
+\input{sec-proofs}
 
 \bibliographystyle{elsarticle-num}
 \bibliography{references-p2,../../thesis/report/references}
