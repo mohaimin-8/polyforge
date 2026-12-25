@@ -1,4 +1,9 @@
-# ICEEICT 2027 paper (IEEE conference format)
+# Six-page conference paper (IEEE format, prepared for ICEEICT 2027)
+
+**Status (25 December 2026): not submitted.** The conference closed on 10 November
+2026. The paper is kept, corrected, for a later conference: change the header and the
+copyright line, and check the new venue's rules. Below, "the submission copy" is the
+version prepared for that deadline (commit 8788691).
 
 7th International Conference on Electrical Engineering and Information &
 Communication Technology (ICEEICT 2027), MIST, Dhaka. IEEEtran conference
@@ -10,12 +15,12 @@ Deadline and rules: `SUBMISSION.md`.
 - `main.tex` – the paper
 - `IEEEtran.cls` – IEEE class file
 - `figures/*.pdf`, `tables/*.tex` – figures and generated tables (`make_assets.py`)
-- `ICEEICT2027_submission.pdf` – double-blind review copy: **upload this one**
-  (its file name carries no author or system name)
+- `ICEEICT2027_submission.pdf` – the submission copy of 9 November 2026, double-blind;
+  superseded by the corrected text
 - `ICEEICT2027_camera_ready_preview.pdf` – preview of the final version with
   authors and links: **never upload it for review**
 - `ICEEICT2027_corrected_blind.pdf` – the corrected text in the blind layout, for
-  comparing with the submitted copy
+  comparing with the submission copy; a later blind submission would start from it
 - `PID_Abstract.docx` – the abstract in the conference's own Word template. Put in
   the paper ID and the two e-mail addresses, then save it as `PID_Abstract.pdf`
 - `REVIEW_RESPONSE.md` – point-by-point responses to the internal and external reviews
@@ -23,11 +28,10 @@ Deadline and rules: `SUBMISSION.md`.
   external review and three registered follow-up experiments, marked against
   the tenth-round version. See "Eleventh round" in `REVIEW_RESPONSE.md`.
 - `main.tex` holds the corrections for the camera-ready version (24 and 25 Dec 2026,
-  "Thirteenth round" and "Fourteenth round" in `REVIEW_RESPONSE.md`); the submitted
-  text is commit 8788691. The PDFs and the Word file named here are in the paper's zip, not in git:
-  `ICEEICT2027_submission.pdf` stays the file that was submitted.
+  "Thirteenth round" and "Fourteenth round" in `REVIEW_RESPONSE.md`); the submission
+  copy's text is commit 8788691. The PDFs and the Word file named here are in the paper's zip, not in git.
 - `CHANGES_round14.pdf` – the thirteenth and fourteenth rounds together, marked
-  against the submitted version.
+  against the submission copy.
 - `CHANGES_round12.pdf` – the twelfth round (9 Nov 2026): the ICEEICT audit,
   marked against the eleventh-round version. This round adds results from new
   registered experiments (CS: three cache-hit curves; BM: the comparators
