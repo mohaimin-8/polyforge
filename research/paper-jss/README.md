@@ -1,7 +1,7 @@
 # Journal manuscript (Elsevier elsarticle) — target: Journal of Systems and Software
 
-The long-form, Q1-journal version of the study reported in the ICEEICT 2027
-conference paper (`../paper-ieee/`). The older FGCS draft in `../paper/`
+The long-form, Q1-journal version of the study in the six-page conference paper
+(`../paper-ieee/`), which was prepared for ICEEICT 2027 and not submitted. The older FGCS draft in `../paper/`
 predates the 2026-09-26 audit and states withdrawn claims; it is kept only as
 history and must not be submitted.
 
@@ -31,7 +31,7 @@ history and must not be submitted.
   tables against the generator, the abstract limit, and that the manuscript as a
   whole holds less than 3% of the conference paper's words
 - `highlights.txt` — 5 highlights, each ≤ 85 characters (`count_words.py` checks)
-- `cover-letter.md` — draft; contains three author decisions to make first
+- `cover-letter.md` — draft; three points at its top to check or fill in first
 - `drift_check.py` — runs the repository's withdrawn-claim patterns over this
   manuscript (6 matches, all false positives: the word "disagree", used for the
   two searches and for the two parts of a test, matches the Phase 7 "DISAGREE"
@@ -57,12 +57,12 @@ day).
 
 ## Before submission (author)
 
-- Decide the overlap with the ICEEICT 2027 / ECCE 2027 submissions (see the
-  cover letter). Submitting the same study to a conference and a journal at
-  the same time without disclosure is dual submission. The wording is the
-  journal's own: 1.8% of the submitted conference paper's words recur in runs of
-  eight or more, 1.6% of the camera-ready version's (25 December 2026; equations,
-  axis labels and test names).
+- Check that no version of the study is under review elsewhere (see the cover
+  letter; none was on 25 December 2026). Submitting the same study to a conference
+  and a journal at the same time without disclosure is dual submission. The wording
+  is the journal's own: 1.8% of the words of the conference paper's blind copy recur
+  in runs of eight or more, 1.6% of the corrected version's (25 December 2026;
+  equations, axis labels and test names).
 - Re-check the journal's live Guide for Authors (abstract ≤ 250 words —
   currently 249; keywords; highlights; review model, single-anonymised when last
   read; data statement).

@@ -1,5 +1,9 @@
 # ICEEICT 2027 submission sheet
 
+**Not used: the paper was not submitted, and the deadline has passed (25 December
+2026).** The sheet is kept as a checklist for a later IEEE conference. "Submission
+copy" below is the version prepared for this deadline (commit 8788691).
+
 Venue: 7th International Conference on Electrical Engineering and Information &
 Communication Technology (ICEEICT 2027), MIST, Dhaka, 28–30 January 2027.
 Rules read on 2026-10-23, re-checked on 2026-10-24 (unchanged), from https://iceeict.mist.ac.bd/authors/paper-submission/,
@@ -34,14 +38,14 @@ paper was also prepared for ECCE 2027; it must not be under review at ECCE
 | "File size: 3 MB" | about 0.35 MB |
 | Double-blind: no names, affiliations, addresses, "our previous/earlier work" self-citation, or anything that "directly or indirectly" discloses identity | `\blindtrue`: authors, links and the self-citation hidden; system names replaced by SysX / JC (both lead to the public repository) |
 | "similarity index must be less than 30%" (camera-ready: also below 3% from a single source) | at most 1.8% from one other file of the public repository, 4.4% from all of them together (25 December 2026; see "Similarity" below) |
-| IEEE multiple-submission policy (linked from the submission page) | the work must not be under review elsewhere; the journal drafts in `research/paper-jss/` and `research/paper/` stay unsubmitted while this paper is under review |
+| IEEE multiple-submission policy (linked from the submission page) | the work must not be under review elsewhere: this paper and the journal manuscript in `research/paper-jss/` go out one after the other, never at the same time |
 
 ## Similarity: what a report may show
 
 Measured with `python scripts/text_overlap.py <paper>.pdf`: the share of this paper's words,
 references left out, that stand in a run of eight or more words in another tracked file.
 
-| Source | Submitted PDF | Camera-ready PDF |
+| Source | Submission copy | Camera-ready PDF |
 |---|---|---|
 | journal manuscript, `research/paper-jss/main.pdf` | 1.8% | 1.6% |
 | thesis, `thesis/report/main.pdf` | 0.7% | 0.8% |
@@ -51,7 +55,7 @@ What is still shared is equations, table cells, axis labels, test names and the 
 
 - **An older match is possible.** The journal manuscript was added on 10 November 2026 as an extended
   version of this paper, and up to commit 7bdcc13 it shared 32% of the camera-ready text (35% of the
-  submitted text); the thesis shared 3%. Both were reworded on 24 December. A report made from an
+  submission copy); the thesis shared 3%. Both were reworded on 24 December. A report made from an
   earlier copy of the repository can still show those numbers. If the organizers ask: it is the
   authors' own draft, not submitted anywhere, and the public version has been rewritten.
 - **This folder is not counted.** It holds the LaTeX source of this paper, which is public in the same
@@ -83,10 +87,8 @@ default in `main.tex`). Do not put author names in the file name.
 ## Camera-ready (if accepted), 1 January 2027
 
 - `main.tex` now holds the corrected text (25 December 2026): thirteen corrections
-  found after submission, listed in `REVIEW_RESPONSE.md`, "Thirteenth round" and
-  "Fourteenth round". The
-  submitted text is commit 8788691. If reviewers ask for changes, add them to
-  this version.
+  found after the submission copy was made, listed in `REVIEW_RESPONSE.md`,
+  "Thirteenth round" and "Fourteenth round". A new submission starts from this version.
 
 - Set `\blindfalse` and `\camerareadytrue`: this prints the authors, the real
   system names, the data links and the conference header. The copyright line is

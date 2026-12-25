@@ -2,12 +2,12 @@
 
 > Author decisions to make before sending (delete this box):
 >
-> 1. **Overlapping submissions.** A six-page paper on eleven of the campaigns was
->    prepared for ICEEICT 2027 and an earlier version of it for ECCE 2027. A
->    journal does not review work that is under review elsewhere unless the overlap
->    is disclosed and the journal accepts it. So either send this letter after the
->    conference decision, or withdraw the conference paper first. Then keep one of
->    the two paragraphs marked [A] and [B] below.
+> 1. **No other version under review.** A six-page paper on eleven of the campaigns
+>    (`../paper-ieee/`) was prepared for ICEEICT 2027 and was not submitted
+>    (25 December 2026). The letter says so in one sentence: check on the day that it
+>    is still true. A journal does not review work that is under review elsewhere, so
+>    if the six pages go to a conference first, this letter waits for that decision
+>    and then names that paper and what is new here.
 > 2. **Contact.** Fill in the corresponding author's e-mail and ORCID here and in
 >    `main.tex`, and confirm the CRediT roles printed there.
 > 3. **Archive and review copy.** Publish the Zenodo version that contains HELDOUT,
@@ -55,17 +55,7 @@ error it would have caught in our study and with the size of that error. Every
 protocol, run, script and correction is public, and the tables and figures are
 regenerated from the archived runs.
 
-[A: keep if the conference paper was accepted or published] A six-page paper on
-eleven of these campaigns [was accepted at / appeared in] ICEEICT 2027 [reference,
-DOI]; a copy is enclosed. This manuscript goes beyond it with the level-field campaign,
-its two re-tests and the registered test on refusals (25,944 of the 50,724 runs), the
-accounting of refused requests,
-the results per cluster size, the live case study, the full list of registered tests
-and an extended discussion of threats to validity. The text was written anew, and the
-tables and figures that report the same campaigns contain additional data.
-
-[B: keep if no other version is published or under review] No version of this work
-has been published or is under review elsewhere.
+No version of this work has been published or is under review elsewhere.
 
 The campaigns are also reported in the first author's bachelor's thesis at Rajshahi
 University of Engineering & Technology, which the second author supervised. The thesis

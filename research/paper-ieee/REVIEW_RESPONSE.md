@@ -3,6 +3,10 @@
 Paper: *Joint versus Per-Layer Autoscaling, Caching, and Model Routing in a
 Simulated LLM Gateway: A Pre-Registered Study* (revised `main.tex`).
 
+*Note of 25 December 2026: the paper was reviewed for the authors before the deadline
+and then not submitted to ICEEICT 2027. Where the rounds below say "submitted" or "the
+submission", they mean the copy prepared for that deadline (commit 8788691).*
+
 How this was done: every reviewer statement was checked against the paper, the
 simulator code (`research/jcac_sim/`, `eval/harness/`) and the committed records
 (`research/analysis/`). Each item below gives the **verification** (✓ correct,
