@@ -1,4 +1,5 @@
-# LaTeX build files; the manuscript itself is main.pdf.
+# LaTeX build files; the manuscript itself is main.pdf. The author copy carries the author's e-mail.
+author-copy.pdf
 *.aux
 *.log
 *.out

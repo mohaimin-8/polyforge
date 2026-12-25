@@ -1,8 +1,8 @@
 Highlights (3 to 5 bullets, at most 85 characters each including spaces;
 upload as a separate file named "Highlights")
 
-- Joint search beat decoupled search by at most 4.5% of the objective
+- With one exception, joint search beat separate search by at most 4.5%
 - Rate-limited steps make replica, cache and model-tier control locally separable
-- With every audited leak removed, no ungated per-layer stack lost to it
-- Registered level-field wins: 1 of 11 tests, then 3 of 19 for its best variant
+- The exception: if refusals leave the replicas idle, separate loops lose 5.5-20.3%
+- At a level field, joint control never beat a capped stack on the cheapest model
 - Initial 27.5-60% gains were comparator defects; seven evaluation rules follow

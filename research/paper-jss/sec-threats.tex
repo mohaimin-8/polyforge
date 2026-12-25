@@ -32,14 +32,26 @@ while the measured prices did: the best variant then beat capped HPA, which it
 had tied, and the budget-gated cost-aware stack, though not that stack without a
 gate (LEVEL2). Those runs kept the slow small tier, so the same caution
 applies. RQ2's conclusion that coordination is small holds under both rows and
-both ladders. The cache is a synthetic hit
+both ladders, but not whatever a refusal leaves on the replicas
+(Table~\ref{tab:search}). The cache is a synthetic hit
 curve, bounded by the CS campaign but with no model of similarity,
 eviction, drift or wrong answers; its memory is almost free (0.2\% of the
-bill), so more cache is always better up to the caps. $J$ uses the planner's own
-weights; it ignores budget overruns (3.1--10.4\% of the comparators'
-tenant-steps), prices a shed request only through a capped violation term,
-leaves network, storage and control-plane cost unpriced, and includes
-answer quality only in QUALITY. The weight on violation decides who wins: the registered value of 2 is exactly
+bill), so more cache is always better up to the caps. $J$ uses the planner's
+nominal weights (Section~\ref{sec:objective}); it ignores budget overruns
+(3.1--10.4\% of the comparators' tenant-steps), leaves network, storage and
+control-plane cost unpriced, and includes answer quality only in QUALITY. What a
+refused request costs is a choice made twice: the plant charges the replicas its
+full work, which is hard on \jcac{}, and $J$ prices it only through a capped
+violation term, which is kind to it. Between them the two choices move \jcac{}
+from 7.2\% behind capped HPA to 5.0\% ahead (Table~\ref{tab:refusals},
+exploratory), and at the level field, where refusals are billed, a twentieth of the
+work would raise the best variant's three passes to eight. Which load is right
+depends on where a gateway refuses, at its door or after most of the work is done,
+so we draw no conclusion about complete policies that needs one of them. The same
+choice brought out the one large gain of coordination (Section~\ref{sec:trap}).
+Our last audit found it on design points and seeds used before; a registered test then
+confirmed it on fresh demand, though on the same design points, and on a plant whose
+load per refusal is assumed and not measured. The weight on violation decides who wins: the registered value of 2 is exactly
 where \jcac{} and re-tuned HPA change places. When we re-scored the runs with
 other weights (exploratory), HPA was better at 4 and KEDA as well at 8, though
 no arm was optimised again for the new weights. The cost per request served changes sign with its
@@ -74,15 +86,20 @@ across tenants; with the earlier, non-convergent solver, a change of the sweep o
 six) moved cost by 0.91\% and mean Jain fairness by no more than 0.0076. Actuation is
 instantaneous outside ACTUATION, and even there tier switches never lag.
 Not every defect that our audits found had helped \jcac{}, as those behind its
-initial advantage had (Section~\ref{sec:chain}). Three had hurt it: the non-convergent solver, which
-no campaign reported here uses; the comparators' missing budget, whose effect
-BM measures; and the layered stacks' missing caps, described above. Several
+initial advantage had (Section~\ref{sec:chain}). Four had hurt it: the non-convergent solver, which
+\jcac{} uses in none of the twelve campaigns; the comparators' missing budget, whose effect
+BM measures; the layered stacks' missing caps, described above; and the work that
+the plant's replicas do for requests nobody answers, whose effect
+Sections~\ref{sec:remains} and~\ref{sec:level} measure. Several
 more were in the live harness (Section~\ref{sec:live}).
 
 \paragraph{External validity}
 The main workloads are synthetic and periodic, every design point puts
 eight tenants of a single workload class together (so tenants interact
-only through the cluster caps), HELDOUT has one AI class, and the coupled plant was chosen from a probe grid. The live-fitted plant takes
+only through the cluster caps), HELDOUT has one AI class, and the coupled plant was chosen from a probe grid.
+The BurstGPT windows divide one stream among eight tenants, so all of them burst
+at once; tenants that burst at different times would leave each other more room
+under the caps. The live-fitted plant takes
 its parameters from a deployment, but it is a scenario in the simulator and not
 a live experiment. No run behind those parameters reached congestion, and AI
 requests never loaded a replica in them, so what we measured on the deployed
@@ -90,8 +107,15 @@ system does not contain the coupling that coordination needs. The two non-period
 where \jcac{} beat no tuned comparator, are the closest we come to
 deployment conditions. Nothing in Sections~\ref{sec:chain}--\ref{sec:width}
 ran on a cluster, and the live case study of Section~\ref{sec:live} is one
-host, two replications and an in-sample calibration. Our conclusions are
-conditional on the simulated workloads and coupling.
+host, two replications and an in-sample calibration. No plant of ours has passed
+a test against hardware. After these campaigns we replaced most of the simulator's
+assumed constants by measured ones and twice committed its predictions for 20 cells
+of a small Kubernetes test bed before the cells ran. The first round missed the
+cells' SLO attainment by a median of 65.4\% (Spearman's $\rho=0.62$); the second, on
+new cells and with replica scaling refitted, by 29.8\% ($\rho=0.89$). We had set the
+limit at 25\%. The plant used here rests on more assumed constants and never took
+that test. Our conclusions are therefore statements about
+a model, conditional on its workloads and coupling.
 
 \paragraph{Statistical conclusion validity}
 The intervals resample design points, so they generalise only over the
