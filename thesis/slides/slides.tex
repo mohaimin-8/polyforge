@@ -40,13 +40,13 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 
 \begin{frame}{Thesis statement}
   \begin{quote}
-    Under the rate-limited steps production autoscalers take, per-layer
-    local optima \alert{very nearly} compose: planning replicas, cache budget
-    and model tier \alert{together} improved the objective by at most 4.5\%
-    over planning them separately, and at a level field no ungated per-layer
-    stack lost to the joint controller. The loss of per-knob control is
-    bounded by a measurable \alert{interaction index}; it grows where steps
-    are wide and the layers share capacity.
+    When the knobs move in small, rate-limited steps, per-layer
+    local optima \alert{very nearly} compose, unless one layer takes away the load
+    another scales on. On the plant as first registered, planning replicas, cache budget
+    and model tier \alert{together} gained at most 4.5\%, and at a level field joint control passed
+    no test against a capped stack on the cheapest model. The loss of
+    a per-knob decision is bounded by a measurable \alert{interaction index}. Where loops refuse,
+    \alert{deciding in turn}, replicas first, recovers most of the loss.
   \end{quote}
   \vfill
   \small The statement this thesis began with --- local optima do not
@@ -76,7 +76,7 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 
 \begin{frame}{Methodology: the part built to be attacked}
   \begin{itemize}
-    \item 65 protocols, committed \textbf{before} their runs (two
+    \item 66 protocols, committed \textbf{before} their runs (two
           exceptions, disclosed); closed campaigns immutable; stopping rules
           enforced.
     \item Baselines (HPA, KEDA, FIRM, GPTCache-LRU, static, VTC-replica,
@@ -112,10 +112,13 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
     \item Coordination $=$ $1.6\%$ of $J$, inside the equivalence margin
           (JN-C1); the savings come from \alert{shedding}.
     \item LEVEL (every leak removed): beats \alert{no} comparator on the
-          main matrix, 1 of 11 tests; best variant 3 of 19 (LEVEL2), and
-          no stack without a budget gate ever lost to it.
+          main matrix, 1 of 11 tests; best variant 3 of 19 (LEVEL2),
+          \alert{none} against a capped stack on the cheapest model.
     \item WIDTH: coordination grows only with wide steps where AI work
           loads the replicas --- and wide steps make JCAC worse (WD-H5).
+    \item Exception (REFUSAL, 20 of 20 tests): if refusals leave the replicas idle,
+          gateway and autoscaler can \alert{keep each other refusing}; joint search is then
+          worth 5.5--20.3\%. Deciding the replicas first gives back 64--92\% of it.
   \end{itemize}
 \end{frame}
 
@@ -125,13 +128,14 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
 
   \small\raggedright
   Interaction index $=$ range of a decision's remainder after per-knob
-  effects: it \textbf{bounds} the one-step loss of per-knob search --- held
-  on all 1{,}386{,}936 logged decisions where it applies. Gain $\approx 0$ at
+  effects: it \textbf{bounds} the one-step loss of per-knob search, and
+  applied to 96.5\% of 1.44M logged decisions. Gain $\approx 0$ at
   1--2 replica steps; grows with width and shared capacity. Per-knob ties
-  joint in 5 of 6 tuned campaigns; Kubernetes pilot: joint averaged $-20$
-  to $-60\%$ vs.\ per-knob, 6 pairs per regime, every CI includes 0. Index
-  predicts fresh regimes only modestly (blind $\rho = +0.39$). Registered with beacon seeds:
-  \alert{WP14, H8 pending}.
+  joint in 5 of 6 tuned campaigns, where one replica was enough. \textbf{With 16 times the load it loses
+  14.2\%} (H9, registered, 7 of 7): its loops keep refusing tenants; deciding in turn loses 0.3\%.
+  Kubernetes pilot: joint averaged $-20$
+  to $-60\%$ vs.\ per-knob, every CI includes 0. Index
+  predicts fresh regimes only modestly (blind $\rho = +0.39$). \alert{WP14, H8 pending}.
 \end{frame}
 
 \begin{frame}{Joint control, visible in one trace}
@@ -175,7 +179,7 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
           attainment at \textbf{3.2--3.4$\times$ spend}; only PolyForge
           honors the capacity cap.
     \item v3 H2$'$: seasonal $<$ trend on violation where periodicity
-          exists: \textbf{PASS} ($p=6{\times}10^{-4}$, no cost premium).
+          exists: \textbf{PASS} ($p=6{\times}10^{-4}$), at 4.3\% more cost.
     \item Spike class (declared exploratory): beats HPA on violation
           \emph{and} cost ($p=5{\times}10^{-5}$, $-46\%$).
     \item Stopping rule: no third confirmatory attempt. The goalposts are in
@@ -225,8 +229,8 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
       \begin{itemize}\small
         \item Shared cache leaks membership: AUC \textbf{0.88} from timing
               alone.
-        \item Per-tenant partitioning $\to$ chance (0.50) at 24\% latency
-              cost, 76\% hits kept --- dominates padding \& TTL jitter.
+        \item Per-tenant partitioning $\to$ chance (0.50) for 24\% of the
+              cache's latency benefit --- dominates padding \& TTL jitter.
               \alert{Confirmed} on the real gateway over loopback (AUC 0.502).
       \end{itemize}
     \end{column}
@@ -256,7 +260,8 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
     \item \textbf{Calibration errs against us}: congestion fit $a{=}0.86$
           vs.\ assumed 1.0; GPU tier bench confirms ordering (1:1.475:1.518).
     \item \textbf{Not validated live}: predictions for 20 testbed cells
-          missed SLO attainment by 29.8\% (target 25\%), rank correlation 0.89.
+          missed SLO attainment by 65.4\%, after a revision by 29.8\%
+          (target 25\%; rank correlation 0.89).
     \item \textbf{Live, replica-only}: the ordinal check is a wiring
           check only (its planner read zero demand); a valid 24\,h soak
           (25.8M requests, 0 dropped, SK-H4 PASS; SK-H1/H3 \alert{FAIL});
@@ -271,9 +276,9 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
           \alert{too low} behind several pods; the effect is not measured.
   \end{itemize}
   \vfill
-  Not claimed: any cost percentage vs.\ the originally tuned baselines;
+  {\small Not claimed: any cost percentage vs.\ the originally tuned baselines;
   absolute dollars/latency on production fleets; token-level fairness;
-  p99 on sim.
+  p99 on sim.\par}
 \end{frame}
 
 \begin{frame}{Contributions}
@@ -285,8 +290,8 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
           wins, $-70\%$ cost) are withdrawn; against fair, equally
           constrained comparators JCAC ties HPA; a replica-only controller
           cannot keep a per-tenant budget, a tier-holding one can.
-    \item The mechanism of the null (WIDTH) and an interaction index that
-          bounds the loss of per-knob control, with two registered campaigns.
+    \item The mechanism of the null (WIDTH), its exception on two plants (loops that
+          refuse: REFUSAL, H9), and an interaction index that bounds a decision's loss.
     \item Honest SLO account: a cost-for-violation trade vs.\ re-tuned HPA;
           a win under actuation lag that a level field did not keep; two
           failures published.
@@ -312,7 +317,7 @@ Semantic Cache, and Model Tier for Multi-Tenant Hybrid Serving}
   sittings; the wire attack; the adjudication that withdrew the cost
   percentage; the \textbf{three-knob live plane} B1 $\to$ B1$'$ $\to$ B1$''$;
   the level-playing-field campaigns; the second study (interaction index,
-  dose--response, Kubernetes pilot, two registered campaigns); a
+  dose--response, Kubernetes pilot, the registered load test H9); a
   reproduction gate that re-derives every record, figure and caption.
   \vfill
   \textbf{Remaining:} score the registered campaigns (WP14, H8); a run-level

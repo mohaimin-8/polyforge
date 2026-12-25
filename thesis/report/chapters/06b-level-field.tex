@@ -10,7 +10,8 @@ of them in the joint controller's favour, and from then on each
 correction was made the way the methodology requires: by a new registered
 campaign on fresh shared seeds, beside the old record, never by editing it.
 This chapter reports those campaigns, ending with three that removed the
-audited leaks on both sides at once. Throughout, $\Delta J$ is \jcac{} minus
+audited leaks on both sides at once and one that tested the exception the last
+audit had found. Throughout, $\Delta J$ is \jcac{} minus
 the comparator, so negative values favour \jcac{}; a tag such as JN-C1 names
 the registered test.
 
@@ -87,6 +88,10 @@ layered stack on the plant re-fitted to the deployed gateway, by $0.1052$
 
 Joint and decoupled search share the objective, the forecast, the budget
 filter, the caps and the lattice, so what separates them is coordination alone.
+Decoupled search lets each knob choose its best value with the other two held
+where they were, and combines the three answers. Where the combination would break a
+budget or a cap it keeps the best subset that fits and, like joint search, it moves a
+tenant only if the result scores better than staying put. That last comparison is not in the protocol, and loops on their own could not make it, but it decides nothing: with it and without it the gain on the design points with AI traffic is 1.7\% (\evfile{EXPLORATORY\_RERUNS.md}, section 19).
 It was worth $0.0066$ $[0.0022, 0.0121]$ in $J$, 1.6\% of what the decoupled arm
 scored, inside the registered $\pm0.025$ equivalence margin (JN-C1). The directional test passed ($p=0.0025$) but,
 corrected across all campaigns together, it survives only the milder of two
@@ -102,10 +107,10 @@ model. With a monotone agent row (0.94, 2.5 and 3.5\,s) and nothing else
 changed, an exploratory re-run of the matrix found no gain ($-0.0009$
 $[-0.0031, +0.0011]$, \evfile{EXPLORATORY\_RERUNS.md}). At the level field
 (Section~\ref{sec:level-final}), with outages priced, the corrected controller
-kept one on a monotone row ($-0.0120$ $[-0.0181, -0.0065]$, 3.5\%, LV-C[MO]);
+kept one on a monotone row (there 0.94, 2.5 and 6.25\,s; $-0.0120$ $[-0.0181, -0.0065]$, 3.5\%, LV-C[MO]);
 the best variant did not ($-0.0032$ $[-0.0074, +0.0002]$, L2-C[R]).
 With answer quality priced into the objective the two searches tied
-($+0.0012$, QL-C1, \evfile{RESULTS\_QUALITY.md}); on real BurstGPT windows the
+($+0.0012$, QL-C1, \evfile{RESULTS\_QUALITY.md}); on the BurstGPT windows the
 gain was 0.6\% (\evfile{RESULTS\_TRACE\_AUDITED.md}); and on unseen,
 non-periodic demand decoupled search was the better of the two, inside the
 margin (HO-C1, \evfile{RESULTS\_HELDOUT.md}). Re-scoring the cost term with
@@ -128,6 +133,33 @@ configuration, an exploratory re-run kept most of the extra cost (17\%) but
 closed most of the gap in $J$ ($0.0138$ $[0.0062, 0.0225]$ is left,
 \evfile{EXPLORATORY\_RERUNS.md}), so the cost of forbidding shedding is the
 firmer finding.
+
+\emph{How a refused request is counted.} No per-layer arm of these campaigns
+refuses any request, so what a refusal costs decides how \jcac{} compares with
+them. The simulator charges the replicas a refused request's full work, and $J$
+sends no bill for it; Table~\ref{tab:level-refusals} undoes both choices. If a
+refused request takes a twentieth of its work, about that of a CRUD read,
+\jcac{} beats capped HPA by 5.0\% and every arm held to the cluster caps by at
+least 3.8\%. If each refused request is billed at the small tier's price
+instead, \jcac{} loses to capped HPA by 7.2\% and to the cheapest-tier stack.
+With both changes it beats no per-layer arm. The standing of the complete policy
+is therefore partly a finding about what a refusal costs its operator. Joint search
+is worth 1.6--2.1\% of $J$ to this controller under all four counts;
+Section~\ref{sec:level-trap} meets one for which that does not hold.
+
+\begin{table}[t]
+\centering
+\caption[Four ways to count a refused request]{How a refused request is counted
+decides how \jcac{} compares with the per-layer arms, and hardly what joint
+search is worth to it. \jcac{} minus each arm in $J$ on the 60 design points of
+JOINTNESS, with the difference in percent of that arm's $J$ and its 95\%
+bootstrap CI. The work is what a refused request leaves on the replicas; the bill
+is the small tier's price, \$$10^{-4}$. The first column is the registered count,
+the others are exploratory (\evfile{EXPLORATORY\_RERUNS.md}, section 14).}
+\label{tab:level-refusals}
+\scriptsize\setlength{\tabcolsep}{4pt}
+\input{../../research/paper-jss/tables/tab_refusals.tex}
+\end{table}
 
 \emph{Budgets.} Re-running the comparators under \jcac{}'s budget filter made
 them lose to it (BM-H1, BM-H2, \evfile{RESULTS\_BUDGET\_MATCHED.md}), but the
@@ -152,7 +184,8 @@ HPA under lag (LV-L2) and the best variant tied both (L2-L2, L2-L3).
 \emph{Generalisation.} On two held-out Markov-modulated workloads the
 cheapest-tier stack beat \jcac{} by $0.0629$ $[0.0268, 0.1065]$, 23.3\% of the
 stack's $J$ (HO-B1), and by $0.0202$ $[0.0043, 0.0358]$, 6.5\%, when held to
-the cluster caps (exploratory, \evfile{EXPLORATORY\_RERUNS.md}); on real BurstGPT demand (96 windows) the static share was the only comparator
+the cluster caps (exploratory, \evfile{EXPLORATORY\_RERUNS.md}); on replayed BurstGPT
+demand (96 windows) the static share was the only comparator
 that \jcac{} beat (TA-H4); and on a plant re-fitted to the deployed gateway's
 measurements it trailed the uncapped cheapest-tier stack by $0.0268$ (RV-L3,
 \evfile{RESULTS\_REVIEWER\_FOLLOWUP.md}). The convergent solver used from
@@ -178,7 +211,13 @@ of these campaigns registered a test on Jain's index: this is descriptive.
 LEVEL removed the audited leaks on both sides at once: every refused request
 charged at the small tier's price ($J_L$), every arm held to the cluster caps,
 and a per-layer stack with a budget-aware gateway as the fair comparator for
-the budget (\evfile{RESULTS\_LEVEL.md}). All 8{,}832 runs were valid; of
+the budget (\evfile{RESULTS\_LEVEL.md}). The joint controller was corrected
+too. Of four variants declared in advance, the one with the lowest $J_L$ on the
+tuning slice entered the campaign. It pays the outage price in its own objective,
+serves on the cheapest tier it can afford before it refuses, forecasts with damped
+Holt smoothing, and counts a changed knob at half of what a replica costs per
+interval instead of at the published penalty, which had made replicas ratchet
+upward. All 8{,}832 runs were valid; of
 eleven registered tests one passed. On the main matrix the corrected
 controller beat no comparator; under one-interval actuation lag it lost to the
 gated stack and to capped HPA, the reverse of ACTUATION, because its corrected
@@ -210,6 +249,13 @@ ignore the budget were better by about 0.12. With this variant coordination was
 worth 0.3--2.3\% of $J_L$, inside the registered $\pm0.01$ margin on five of six
 substrates. Across LEVEL and LEVEL2 no per-layer stack without a budget gate
 lost to the joint controller, in any of seven registered tests.
+
+The registered rule behind that sentence has two parts, a rank test and an
+interval, and here they matter. Against the cost-aware stack without a gate
+(L2-G2) the best variant scored lower on 43 of 60 design points and passed the rank
+test ($p = 4.6\times10^{-4}$), but its mean difference of $-0.0192$ has an interval
+that reaches $+0.0044$: often a little better, sometimes much worse. By the rank
+test alone, one of the seven would have passed.
 
 \section{Why coordination buys little}
 \label{sec:level-width}
@@ -250,3 +296,108 @@ WD-H1 survives only the milder correction and WD-H5 on the published plant
 neither; WD-H2, and WD-H5 on the other two plants, survive both
 (Section~\ref{sec:method-stats}). Chapter~\ref{ch:programme2} turns this
 heuristic into a bound that holds decision by decision.
+
+\section{The exception: a loop that may refuse requests}
+\label{sec:level-trap}
+
+Every campaign above counts a refused request the way the plant does: the
+replicas do its full work, as if a model had answered it. Nobody had examined
+that choice before the last audit of this project, and
+Section~\ref{sec:level-policy} shows that it decides how the complete policies
+compare. The three campaigns at the level field were therefore run again with a
+twentieth of that work, about a CRUD read's, for every arm that may refuse, on
+the registered seeds and with nothing tuned anew
+(\evfile{EXPLORATORY\_RERUNS.md}, section 15). Two answers changed. These runs are
+exploratory: no protocol was written before them. What they showed about the two
+searches was then registered and tested on fresh demand, as the end of this section
+reports.
+
+\emph{The complete policy.} By the registered rule the best variant would pass
+eight of LEVEL2's nineteen tests instead of three. The five new ones are against
+the gated stack on the monotone agent row, the static share, capped HPA and capped
+KEDA under lag, and the cost-aware stack without a gate on the price ladder. The
+corrected controller would still pass one of LEVEL's eleven, and the ratchet variant
+five of LEVEL\_LAG's five instead of four. The capped stack that sends everything
+to the cheapest model loses none of its six tests under either count, and it stays
+ahead on held-out demand and on the BurstGPT windows.
+
+\begin{table}[t]
+\centering
+\caption[What joint search is worth when refusals are light]{What joint search is
+worth when a refused request leaves all of its work on the replicas, as registered,
+and when it leaves a twentieth of it: joint minus decoupled search in percent of the
+decoupled arm's $J_L$, with the 95\% bootstrap CI of each difference in $J_L$
+(\evfile{EXPLORATORY\_RERUNS.md}, section 15; the runs with a twentieth are
+exploratory).}
+\label{tab:level-search}
+\scriptsize\setlength{\tabcolsep}{4pt}
+\input{../../research/paper-jss/tables/tab_search.tex}
+\end{table}
+
+\emph{The worth of coordination.} For the best variant, which holds on to its
+replicas, joint search stays worth 0.6--1.8\% of $J_L$
+(Table~\ref{tab:level-search}). For the corrected controller, which lets a replica
+go as soon as the load no longer needs it, it becomes worth 5.0--7.4\% on synthetic
+demand and 18.9\% with the monotone agent row. The joint arm hardly changed. The
+decoupled arm scored worse, because it refused more: on the design points with AI traffic it refused 12.0--26.9\% of the tenant-steps and its joint search 4.8--12.3\%, over the four sets of runs.
+
+\emph{The trap.} Section 19 of the same record looks at every one of those refusals.
+Asked from the same state, a joint search would have served 40--61\% of the tenant-steps that decoupled search refused. Those refusals follow one course. A tenant's replicas become too few for its load. The tier loop refuses the AI requests, which takes their load off the replicas and protects the tenant's CRUD requests. In the same step the replica loop, which still sees the AI requests being served, adds replicas; it did so in 96--99\% of the steps in which such a refusal began. An interval later each loop wants what the other has just given up: the tier loop would serve again, because there are replicas now, and the replica loop would let replicas go, because they idle (in every such step). The two answers together score worse than staying, so the tenant stays refused. Once the spare replicas are gone, neither loop alone would end the refusal: serving needs more replicas first, and more replicas pay only once requests are served. Such refusals lasted 4.7--6.4 intervals on average, against 3.2--5.0 under joint search.
+
+\begin{table}[t]
+\centering
+\caption[Six ways to decide three knobs]{With light refusals it matters which knob is decided first. The corrected controller of
+LEVEL with light refusals, on the AI design points of its four sets of runs:
+tenant-steps refused (\%), and the difference in $J_L$ in percent of the decoupled
+arm's (\evfile{EXPLORATORY\_RERUNS.md}, section 19, exploratory).}
+\label{tab:level-ways}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\input{../../research/paper-jss/tables/tab_ways.tex}
+\end{table}
+
+\emph{What avoids it.} Table~\ref{tab:level-ways} changes nothing but how the three knobs are decided. Carrying the separate answers out even where staying scores better does not help: refusals then end sooner, but begin 1.3--1.9 times as often, and $J_L$ gets worse. Taking turns does help, although such loops never weigh a move of two knobs at once. One round in which the replicas go first recovers 65--90\% of what joint search gains, going round until no knob moves 69--94\%, and one round in which the tier goes first 6--14\%. What going round leaves needs two knobs to move at once: 0.8--1.4\% of $J_L$ on the main matrix's workloads and 2.8\% on the held-out ones. The replicas should go first only where refusals are light. On the registered plant, where less is at stake, one round recovers 37--61\% with the replicas first and 38--66\% with the tier first, and going round 94--101\%. Two more things keep the trap shut. A controller that pays more for a change of replicas than idle ones cost, as the best variant and the published one do, keeps them, and its two loops do not fall into it. The penalty alone decides this. On the main matrix's design points with AI traffic joint search gained the corrected controller 7.9\% of $J_L$ at its own penalty, half of what a replica costs in one interval, 6.2\% at one and 4.4\% at one and a half, but 1.2\% at two and a half and 0.7\% at the published 3.75: a step may drop two replicas, so we had expected the break at two. And if a refused request leaves its work on the replicas, they do not idle: on the design points with AI traffic of the main matrix joint search gains 2.9\% if all of the work stays, 4.3\% if three quarters, 7.0\% if half, 8.1\% if a quarter, 8.0\% if a tenth and 7.9\% if a twentieth.
+
+\begin{table}[t]
+\centering
+\caption[The registered test of the refusal trap]{The registered test (REFUSAL): with light
+refusals separate search loses to joint search, and deciding the replicas first gives most
+of it back. Top: the corrected controller of LEVEL when a refused request leaves a
+twentieth of its work on the replicas; tenant-steps refused (\%), and the difference in
+$J_L$ in percent of the decoupled arm's. Bottom: the five claims, each a difference that
+has to be below zero; ``at full work'' is the plant on which a refused request leaves all
+of its work, and ``midway'' is the mean of joint and decoupled search. Main matrix, late
+replicas and monotone row: 36 design points each; held-out: 12. All twenty tests passed
+(\evfile{RESULTS\_REFUSAL.md}).}
+\label{tab:level-trap}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\input{../../research/paper-jss/tables/tab_trap.tex}
+\end{table}
+
+\emph{The registered test.} All of this was found by looking, on design points and seeds
+that had been used many times. It was therefore registered as a campaign of its own,
+REFUSAL (\evfile{PREREG\_REFUSAL.md}, 4{,}800 runs). It tests five claims on the design
+points with AI traffic of each of LEVEL's four synthetic sets of runs: with light refusals
+joint search beats decoupled search (claim 1); by more than where a refused request leaves
+all of its work (2); and by more than for the ratchet variant, which keeps its replicas
+(3); one round with the replicas first gives back more than half of the gain (4); and it
+does better than one round with the tier first (5). The seeds were made from the
+protocol's hash and a public random round that fell due half an hour after the protocol
+had been pushed to the public repository, so nobody could know the demand of a single run
+when the text became public. All twenty tests passed (Table~\ref{tab:level-trap}), as the
+protocol had predicted. Joint search gained 8.0\% on the main matrix, 5.5\% with late replicas, 8.9\% on the held-out workload and 20.3\% with the monotone agent row.
+The gain was smaller on every set where a refused request leaves all of its work (2.1--5.4\%)
+and smallest for the ratchet variant (0.7--2.0\%), as the explanation asks: the trap needs
+replicas that idle and a controller that lets them go. One round with
+the replicas first gave back 64--92\% of the gain, one with the tier first 4--15\%.
+This was not a blind test. The controller, the sets and the contrasts were chosen after the
+exploratory runs, and the design points had been used before; only the demand was new. Nor
+can it tell how much work a refused request leaves on a real gateway, which this thesis has
+not measured.
+
+Operators know a version of this trap. Amazon's guidance on load shedding warns that a
+service which rejects requests at about the load at which its autoscaler acts keeps
+that load low, so that the autoscaler gets its signal late or
+never~\cite{yanacek2019}, and admission and capacity have been optimised together
+for a single service~\cite{almeida2010}. What is added here is that, on this plant,
+the order of the two decisions within one interval recovered most of what a joint
+search gains. The dose--response plant of Chapter~\ref{ch:programme2}, whose controllers pay the published penalty, shows only a mild form of the effect: with light refusals joint search gains at most 2.0\% at one- and two-replica steps (section 18 of the record). On that chapter's self-hosted plant the trap returns as soon as the replicas have work, whatever a refused request leaves on them: at sixteen times the load separate search lost 14.2\% in a registered campaign (H9, Section~\ref{p2:sec:h9}).

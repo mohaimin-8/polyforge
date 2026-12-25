@@ -5,7 +5,7 @@
 
 This thesis asked whether per-layer local optima compose in multi-tenant
 hybrid serving. Its first campaigns answered no. Its adjudicated record
-answers: very nearly, at the steps the knobs actually take, and says why.
+answers: very nearly, when the knobs move in small steps, and says why.
 Against fairly tuned comparators the joint controller ties HPA on the composite
 objective ($-0.0037$ [$-0.0234$, $+0.0166$], FJ-H1; $-0.0001$ re-tuned, RT-H1, a
 trade of 19\% lower cost for 60\% higher violation). In the level-playing-field
@@ -15,28 +15,44 @@ the per-layer stack a budget gate, it beat no comparator on the main matrix
 of nineteen (LEVEL2): against the budget-gated stack on the main matrix, and
 against the cost-aware gated stack and capped HPA on the measured GPU price
 ladder. No per-layer stack without a budget gate lost to the joint controller
-in either campaign; the best variant lost to every comparator on held-out
-workloads, and on the real BurstGPT windows to both arms tested that ignore the
+in either campaign under the registered rule. If a refused request left only a
+twentieth of its work on the replicas, the best variant would pass eight of the
+nineteen, but still none against the capped stack that always uses the cheapest model
+(exploratory). As registered, it lost to every comparator on held-out
+workloads, and on the BurstGPT windows to both arms tested that ignore the
 budget (Chapter~\ref{ch:level}). Coordination itself is worth about 1.6\% of $J$
 under rate-limited steps, inside the registered equivalence margin (JN-C1),
-and at most 4.5\% once refused requests are priced (LEVEL); the width
+and at most 4.5\% on the plant as first registered, once refused requests are priced (LEVEL); the width
 experiment shows the mechanism:
 decoupled search recovers the joint move unless one interval can move far on
-a plant whose layers share capacity (WD-H1, WD-H2, WD-H4).
+a plant whose layers share capacity (WD-H1, WD-H2, WD-H4). The one exception we
+found at narrow steps is a gateway that may refuse requests: where refusals leave
+the replicas idle, two separate loops can keep each other refusing, and joint search
+is worth 5.5--20.3\% to a controller that lets its replicas go quickly. A registered
+campaign on demand drawn after its protocol was public confirmed this in all twenty of its
+tests (REFUSAL, Section~\ref{sec:level-trap}). Deciding the replicas first gave back 64--92\% of that, so most of what the loops need is an order, not a joint planner.
 
 The second study turned that mechanism into an instrument
 (Chapter~\ref{ch:programme2}). The loss of searching the knobs separately is
 bounded, decision by decision, by an interaction index the planner already
-computes; the bound held on all 1,386,936 logged decisions where it applies.
+computes; the bound applied to 96.5\% of the 1,436,736 decisions logged.
 The gain of joint control rose with step width and shared capacity in a
 25-regime dose--response experiment and stayed within $\pm0.004$ of zero at one-
-and two-replica steps; tuned per-knob control tied joint control in five of
-six comparator campaigns on held-out workloads; and on a real Kubernetes
+and two-replica steps. Tuned per-knob control tied joint control in five of
+six comparator campaigns on held-out workloads, in four when tuned per workload
+class, and never lost by more than 0.8\%. The last audit found why: one replica could
+serve nearly every tenant there, so the planners had almost nothing to do. A campaign
+registered afterwards gave the replicas sixteen times the load on 300 new workloads (H9, Section~\ref{p2:sec:h9}).
+Per-knob control then lost 14.2\% [12.7, 15.7] of $J$, because its knobs, each answering the
+state before the interval, kept refusing tenants that a joint decision would have served.
+Knobs decided in turn, the replicas first, lost 0.3\%. It is the trap of the first study on a second plant, where it
+does not depend on what a refused request leaves on the replicas. On a real Kubernetes
 cluster, where replicas and CPU per pod multiply into the bill, joint control
 averaged 20--60\% below per-knob control in cost plus lateness, in a live pilot
 of six pairs per regime whose intervals all include zero. The
-index predicts fresh regimes' gains only modestly (blind Spearman $+0.39$),
-and two registered campaigns test the account on data drawn after their
+index predicts fresh regimes' gains only modestly (blind Spearman $+0.39$), and one
+decision's index does not show a loss that builds up over a run.
+Two more registered campaigns test the account on data drawn after their
 protocols were frozen: \pending{WP14 and H8 results}.
 
 \section{What was withdrawn}
@@ -90,15 +106,21 @@ withdrew the thesis's own first headline.
 \section{Future work}
 
 \begin{itemize}
-  \item \textbf{Score the registered campaigns.} WP14 (H1--H4 in
+  \item \textbf{Score the two registered campaigns that have not run.} WP14 (H1--H4 in
         simulation) and H8 (the Kubernetes pair, about 488 testbed hours)
         are frozen with their seeds named; they run once and are reported as
         scored, whatever they show.
+  \item \textbf{What a refused request costs real replicas.} The refusal trap of
+        Section~\ref{sec:level-trap} passed its registered test on an assumed load: a refused
+        request leaves a twentieth of its work, or all of it. A measurement on a real
+        gateway has to say which is closer, and whether its loops then fall into the
+        trap.
   \item \textbf{A run-level bound.} The natural bound over a whole run is
         false; a draft that holds needs the interaction to stay below growth
         times tracking slack, a condition not yet measured on any planner.
   \item \textbf{A validated simulator.} The simulator missed the testbed's
-        SLO attainment by 29.8\% against a 25\% target; capacity that grows
+        SLO attainment by 65.4\%, and after a revision by 29.8\%, against a
+        25\% target; capacity that grows
         sub-linearly with pods and two tiers sharing one host explain most of
         the miss.
   \item \textbf{GPU clusters.} Every live comparison here ran on one host;

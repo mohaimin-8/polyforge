@@ -33,15 +33,23 @@ target, and one set of tenants --- and asks whether local optima compose.
 \begin{quote}
 \emph{Whether per-layer local optima compose is a property of the decision
 that can be measured. In a gateway whose replicas, semantic-cache budget and
-model tier move in the rate-limited steps production autoscalers take, they
-very nearly do: planning the three together, against one objective in cost,
+model tier move in small, rate-limited steps, they
+very nearly do, as long as no layer takes away the load that another one scales on.
+On the plant as first registered, planning the three together, against one objective in cost,
 SLO compliance and fairness, improved that objective by at most 4.5\% over
-planning them separately in every registered setting, and at a level field no
-per-layer stack free of a budget gate lost to the joint controller. The loss of
+planning them separately in every campaign, and at a level field the
+joint controller passed no test against a capped per-layer stack that always uses
+the cheapest model. The loss of
 controlling the knobs separately is bounded, decision by decision, by an
-interaction index the planner already computes; it is small at narrow steps
-and grows where steps are wide and the layers share capacity.}
+interaction index the planner already computes. Over a run it grows
+where one decision can move another layer's load far in one interval:
+by wide steps on shared capacity, or by refusing requests altogether. Where loops
+refuse, letting them decide in turn, the replicas first, recovers most of the loss without a joint planner.}
 \end{quote}
+
+The bound is a theorem (Section~\ref{p2:sec:index}). The rest of the statement rests on registered
+campaigns: on small and wide steps, JOINTNESS, LEVEL and WIDTH (Chapter~\ref{ch:level}); on
+refused requests, REFUSAL (Section~\ref{sec:level-trap}) and H9 (Section~\ref{p2:sec:h9}).
 
 This is not the statement the thesis began with. It began by claiming, in a
 claim since withdrawn, that per-layer optima do not compose and that the
@@ -99,7 +107,7 @@ statement end to end (Chapter~\ref{ch:design}):
         the controller ties HPA (FJ-H1, RT-H1) and beats no comparator on the
         final level-playing-field matrix (LEVEL); its best variant passes 3
         of 19 tests, against two budget-gated stacks and one capped HPA, and
-        none against an ungated stack (LEVEL2). The replayed
+        none against a stack without a gate (LEVEL2). The replayed
         BurstGPT $-70\%$ and Azure $-42\%$ cost headlines are
         \textbf{withdrawn}; the surviving cost claim is feasibility --- a
         replica-only reactive controller cannot keep a per-tenant budget
@@ -109,14 +117,21 @@ statement end to end (Chapter~\ref{ch:design}):
         equivalence margin (JN-C1); a registered width experiment shows it
         growing only where one interval can move far on a plant whose layers
         share capacity (WD-H1, WD-H2, WD-H4), a regime that also makes the
-        controller itself worse (WD-H5).
+        controller itself worse (WD-H5). The last audit then found one
+        exception at narrow steps and its cause: where refused requests leave
+        the replicas idle, the gateway and the autoscaler can keep each other
+        refusing, and it matters which of them decides first. A registered campaign on
+        fresh demand confirmed it in all twenty of its tests
+        (Section~\ref{sec:level-trap}).
   \item \textbf{An interaction index that says when joint control pays.} A
-        bound on the one-step loss of per-knob search that held on all
-        1,386,936 logged decisions where it applies; a dose--response map of
+        bound on the one-step loss of per-knob search, which applied to
+        96.5\% of 1,436,736 logged decisions; a dose--response map of
         the gain over step width and shared capacity; six tuned comparator
         campaigns, a specification curve and a global sensitivity analysis;
-        a live pilot on a second, Kubernetes system; and two
-        campaigns registered with seeds drawn from a public beacon
+        a live pilot on a second, Kubernetes system; and three
+        campaigns registered with seeds drawn from a public beacon. The one that
+        has run found that separate search loses 14.2\% where the replicas have
+        work, and that knobs decided in turn, the replicas first, lose 0.3\%
         (Chapter~\ref{ch:programme2}).
   \item \textbf{An honest SLO account.} Two pre-registered attempts to beat
         tuned reactive scalers on raw violation failed and are published as
@@ -131,9 +146,11 @@ statement end to end (Chapter~\ref{ch:design}):
   \item \textbf{Real-data cache results with a quality denominator.} On real
         LMSYS-Chat-1M prompts: 29.6\% adaptive hit rate at cosine 0.85
         ($+93\%$ over a 10\%-of-working-set fixed cache), dollar-weighted
-        savings, an empirical hit-rate--capacity curve, and --- unique among
-        surveyed cache papers --- measured hit \emph{precision} with its
-        stochasticity ceiling (Section~\ref{sec:eval-cache}).
+        savings, an empirical hit-rate--capacity curve, and the hits'
+        \emph{precision} against the answers users actually received, with the
+        ceiling that the randomness of model answers puts on it
+        (Section~\ref{sec:eval-cache}). Measuring precision is not new in
+        itself~\citep{meancache2024,vcache2026}.
   \item \textbf{Fairness at the control-plane altitude, with its limit.} Beats
         a FIRM-style baseline on Jain's index ($\dz{=}1.0$) and a VTC-style
         replica-level transplant \emph{on Jain itself}, both as published
@@ -144,8 +161,10 @@ statement end to end (Chapter~\ref{ch:design}):
         (Section~\ref{sec:eval-fairness}).
   \item \textbf{A defence frontier for shared semantic caches.} The timing
         side channel that leaks prompt membership from a shared semantic
-        cache is prior art (Early Bird); measured here at AUC 0.88, it is
-        closed by per-tenant partitioning at 24\% latency cost, which
+        cache is prior art~\citep{earlybird2025}, and so is partitioning a
+        cache by user to close such a channel~\citep{pang2024partition};
+        measured here at AUC 0.88, it is closed by per-tenant partitioning
+        for 24\% of the cache's latency benefit, which
         dominates padding and TTL jitter; the wire execution ran over
         loopback on one host (Section~\ref{sec:eval-security}).
   \item \textbf{Construction-level theory.} Block-coordinate optimality of
@@ -184,7 +203,7 @@ statement end to end (Chapter~\ref{ch:design}):
 \label{sec:intro-scope}
 
 Every headline number in this thesis is \emph{decision quality under a stated
-system model}: a discrete-event simulator whose congestion form was
+system model}: a discrete-time simulator whose congestion form was
 calibrated against a real inference server (the fit direction errs
 \emph{against} \polyforge{}'s lean postures) and whose model-tier constants
 were checked against a real GPU latency bench. Real data enters three ways:

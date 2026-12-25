@@ -97,8 +97,7 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 Multi-tenant platforms increasingly serve \emph{hybrid} workloads --- classic
-CRUD traffic and AI inference from the same tenants on the same
-infrastructure --- through three layers that are controlled separately:
+CRUD traffic and AI inference from the same tenants --- through three layers that are controlled separately:
 replica autoscaling, semantic response caching and model-tier routing. This
 thesis asks whether those per-layer local optima compose, builds a
 controller that plans \emph{replicas, semantic-cache budget and model tier
@@ -115,29 +114,30 @@ replayed BurstGPT demand, are withdrawn. Against fair, re-tuned and equally
 constrained comparators the controller ties HPA on the composite objective,
 beats no comparator on a final level-playing-field matrix (one of eleven
 registered tests passed), and its best variant passes three of nineteen, none
-of them against a per-layer stack free of a budget gate. Coordination itself is
+of them against a capped per-layer stack on the cheapest model. Coordination itself is
 worth about 1.6\% of the objective under rate-limited steps, inside a
 registered equivalence margin, and at most 4.5\% once refused requests are
 priced; a width experiment shows why: it grows only where one interval
-can move far on a plant whose layers share capacity.
+can move far on a plant whose layers share capacity. One exception passed all twenty of its registered tests: where refused requests leave the replicas idle, the gateway and the autoscaler can keep each other refusing, and joint search gains 5.5 to 20.3\%; deciding the replicas first gives back 64 to 92\% of that.
 
-A second study turns that mechanism into an instrument. An interaction index
+A second study measures that mechanism. An interaction index
 computed from the planner's own candidate scores bounds the one-step loss of
-per-knob search; the bound held on all 1{,}386{,}936 logged decisions where it
-applies. The gain of joint control rose with step width and shared capacity
-and stayed within 0.004 of zero at one- and two-replica steps; tuned
-per-knob control tied joint control in five of six campaigns on held-out
-workloads; and in a live pilot on a real Kubernetes cluster joint horizontal
+per-knob search; it applied to 96.5\% of 1{,}436{,}736 logged decisions. The
+gain of joint control rose with step width and shared capacity
+and stayed within 0.004 of zero at one- and two-replica steps. Tuned
+per-knob control tied joint control in five of six campaigns, in which one replica could
+serve nearly every tenant. At sixteen times the load, in a registered campaign on new
+workloads, it lost 14.2\%, because its loops kept refusing tenants; knobs decided in turn
+lost 0.3\%. In a live pilot on a Kubernetes cluster joint horizontal
 and vertical scaling averaged 20--60\% below per-knob control in cost plus
-lateness, with too few pairs to exclude zero. Two campaigns
-are registered with seeds drawn from a public randomness beacon:
+lateness, with too few pairs to exclude zero. Two more registered campaigns have not run:
 \pending{WP14 and H8 results}.
 
 What else stands: a 29.6\% semantic-cache hit rate at cosine 0.85 on real
 LMSYS-Chat-1M prompts with measured hit precision; a higher Jain's index than
 FIRM- and VTC-style baselines as published, though in most campaigns not than
-corrected per-layer scalers; a defence frontier against a timing side
-channel that is itself prior art; a 24-hour soak that served 25.8 million
+corrected per-layer scalers; a defence frontier against a known timing side
+channel; a 24-hour soak that served 25.8 million
 requests with none dropped and failed two of its four criteria; and a
 reproduction gate that re-derives every
 record from the committed data.

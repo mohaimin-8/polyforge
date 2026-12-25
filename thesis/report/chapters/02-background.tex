@@ -62,12 +62,23 @@ thresholds.
 In all of these, \emph{the cache is the system}: its size is an input, not a
 decision variable, and its interaction with capacity and model choice is out
 of scope. \polyforge{} treats cache budget as one of three jointly planned
-knobs, prices its benefit per tenant in dollars, and adds two measurements
-the cache literature does not publish: hit \emph{precision} against the
-actually received response on the same real dataset
-(Section~\ref{sec:eval-cache}), and a timing side-channel analysis with a
-defense frontier (Section~\ref{sec:eval-security};
-cf.~the prompt-cache audit of \citet{promptcacheaudit2025}).
+knobs and prices its benefit per tenant in dollars.
+
+Two further questions about such caches were asked before this thesis, and it
+measures both on its own terms. The first is whether a hit gives the right
+answer. MeanCache reports the precision of its hits, 0.72 against GPTCache's
+0.52, counting a hit as right when the two queries were labelled duplicates;
+vCache~\citep{vcache2026} keeps the error rate below a bound that the user sets,
+judged against the answer the model itself would have given. Here the yardstick is
+the answer that the user of LMSYS-Chat-1M actually received
+(Section~\ref{sec:eval-cache}). The second is what a shared cache gives away.
+\citet{earlybird2025} found the timing side channel in GPTCache and proposed to
+anonymise private attributes before the lookup, \citet{promptcacheaudit2025}
+audited the prompt caches of commercial providers, and
+\citet{pang2024partition} partitioned the key--value cache of an inference engine
+by user. What is added here is the price of three defences of a semantic cache,
+partitioning, padding and expiry jitter, on one scale
+(Section~\ref{sec:eval-security}).
 
 \section{Multi-tenant fairness}
 
@@ -125,10 +136,14 @@ portfolio, in dollars, with per-tenant budget guardrails.
 
 \section{Capability gap summary}
 
-Across all surveyed systems, none co-optimizes replicas, semantic cache, and
-model tier against one multi-tenant objective; none accounts per-tenant
-dollars with budget guardrails; none publishes a security evaluation of its
-cache layer; and none pre-registers its hypotheses or publishes its nulls.
+Across the systems surveyed in this chapter, none co-optimizes replicas,
+semantic cache, and model tier against one multi-tenant objective; none plans
+under a per-tenant dollar budget (gateway products do enforce such budgets, but by
+refusing calls once the money is spent~\citep{litellmbudgets}); none of the
+serving systems evaluates the security of its own cache layer, which the papers on
+attacking and partitioning such caches named above do; and none pre-registers its
+hypotheses, which
+in a neighbouring problem has since been done~\citep{khilji2026incentives}.
 Those four rows --- one architectural, one economic, one adversarial, one
 methodological --- are the thesis's position in the literature. The full
 capability matrix, including the rows where surveyed systems dominate
