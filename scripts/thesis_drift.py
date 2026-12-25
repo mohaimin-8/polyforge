@@ -183,6 +183,13 @@ CONTRADICTED = [
      "live-fitted plant, WD-H3), and those steps raise J (WD-H5). The 53–60% "
      "layered-stack win measured a price-blind tier rule (JN-B1).",
      "RESULTS_JOINTNESS.md, RESULTS_QUALITY.md, RESULTS_HELDOUT.md, RESULTS_WIDTH.md"),
+    # --- 2026-12-25: REFUSAL and H9 found where separate search does lose --------
+    ("at most 4.5% in every registered setting",
+     r"every registered setting|at most 4\.5\\?% in every$",
+     "true for narrow steps on the plant as first registered. Where refused requests leave the "
+     "replicas idle, joint search gained 5.5 to 20.3% (REFUSAL, 20 of 20 tests), and on programme "
+     "2's plant at 16 times the load per-knob search lost 14.2% (H9, 7 of 7 claims).",
+     "RESULTS_LEVEL.md, RESULTS_REFUSAL.md"),
     # --- 2026-12-23: the demo script's reading of the layered-stack result ------
     ("the layered-stack win read as the value of coordination",
      r"clearly beats controlling|uncoordinated control does not|fair test of jointness|"
@@ -222,9 +229,9 @@ CONTRADICTED = [
     ("joint control strictly better than any single-knob baseline",
      r"strictly\s+better\s+cost-at-fixed-fairness|wins for cost-sensitive|\bwin survives",
      "not shown: with corrected comparators J ties fair and re-tuned HPA (FJ-H1, "
-     "RT-H1), and at a level field no per-layer stack without a budget gate lost "
-     "to the joint controller (LEVEL, LEVEL2). The tier-price reruns kept the "
-     "published comparators.",
+     "RT-H1), and at a level field the joint controller passed no test against the "
+     "capped stack that always uses the cheapest model (LEVEL, LEVEL2). The "
+     "tier-price reruns kept the published comparators.",
      "RESULTS_FAIR_J.md, RESULTS_RETUNED.md, RESULTS_LEVEL.md, RESULTS_LEVEL2.md"),
     ("Proposition 1 stated for the two-sweep solver",
      r"two-sweep solver (?:returns|and bounded)|solver's two fixed sweeps|"

@@ -29,12 +29,13 @@ detail — every record, the hypotheses it names, and whether the gate rebuilds 
 | [REPRODUCE.md](REPRODUCE.md) | **How to verify every published number** — run this first |
 | [DEMO.md](DEMO.md) | **How to demonstrate PolyForge live**: the platform, the controller comparison, a kind cluster, the evidence gate; what each result means |
 
-## 2. Live status (2026-12-24)
+## 2. Live status (2026-12-25)
 
 Programme 1's engineering is finished (its Phase 4, the AWS rerun, was not funded). The
-thesis, its slides and two manuscripts are written to the current record. Programme 2's two
-confirmatory campaigns (WP14 and H8) are frozen and have not run; where their results
-belong, the text says they are pending.
+thesis, its slides and two manuscripts are written to the current record. One of programme 2's
+three confirmatory campaigns, the load test H9, has run and is scored
+(`../research/registration/load/SCORE.md`). The other two, WP14 and H8, are frozen and have not
+run; where their results belong, the text says they are pending.
 
 | Document | What it is |
 |---|---|

@@ -14,7 +14,7 @@ pip install -r eval/requirements-reproduce.txt
 python scripts/reproduce.py
 ```
 
-The gate rebuilds **93 records** and **23 figures** into `reproduce_out/`
+The gate rebuilds **94 records** and **23 figures** into `reproduce_out/`
 (gitignored) and compares each one with its committed version. It never writes
 to the committed files. CI runs it on every push, on a clean checkout with no
 DuckDB file (the `reproduce` job in `.github/workflows/ci.yml`, about 11
@@ -65,7 +65,7 @@ the third only where the renderer matches.
 
 | tier | inputs | what re-derives |
 |---|---|---|
-| **git** (clean clone) | committed `eval/results/metrics_*.csv.gz` run-level exports, `agg_*.csv.gz` timeseries aggregates, security JSON/CSVs, trace-replay CSVs, and `eval/harness/trace_cache/window0.json.gz` | **all 93 gated records and all 23 figures** |
+| **git** (clean clone) | committed `eval/results/metrics_*.csv.gz` run-level exports, `agg_*.csv.gz` timeseries aggregates, security JSON/CSVs, trace-replay CSVs, and `eval/harness/trace_cache/window0.json.gz` | **all 94 gated records and all 23 figures** |
 | **archive** (Zenodo DuckDBs restored into `eval/results/`; deposit [10.5281/zenodo.22801195](https://doi.org/10.5281/zenodo.22801195)) | + `raw_sim*.duckdb`, `ablations.duckdb`, `forecasters.duckdb`, `realism.duckdb`, `fairness_v2.duckdb`, … | the same, the two break-even records, and the per-step data for any *new* analysis |
 | **rerun** (hours of compute) | `eval/experiments/*.yaml` via `python -m harness.runner`; the trace campaigns replay the 96 BurstGPT windows committed as `eval/harness/trace_cache/burstgpt96_w*.json.gz` | the raw databases themselves, seed-deterministic per run_id |
 | **live** (author-gated hosts) | `docs/WAVE3_LIVE_RUNBOOK.md`, `docs/WAVE4_RENTED_HOST_RUNBOOK.md`, `PREREG_WAVE4_LIVE_PLANE.md` | the live campaign CSVs |
@@ -148,7 +148,7 @@ pip install -r research/requirements-campaigns.txt
 python scripts/reproduce_programme2.py
 ```
 
-It runs 39 steps. Each step rebuilds its reports in place and asks `git diff`
+It runs 40 steps. Each step rebuilds its reports in place and asks `git diff`
 whether a report changed, so start from a clean checkout. In the Zenodo
 deposit's `repository/`, commit the shipped files once first: `git init -q &&
 git add -A && git -c user.name=deposit -c user.email=deposit@invalid commit -qm

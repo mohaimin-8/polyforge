@@ -9,7 +9,10 @@ does a controller that plans **replicas, semantic-cache budget, and model
 tier together** do better? It was designed to dominate on cost, SLO and
 fairness at once. The pre-registered campaigns did not show that: when each
 step is rate-limited the local optima very nearly compose, and joint planning
-improved the composite objective by at most 4.5% in every registered setting.
+improved the composite objective by at most 4.5% in every campaign on the plant as
+first registered. Two later campaigns confirmed one exception: loops that may refuse
+requests can keep each other refusing, and then deciding in turn, the replicas first, or jointly pays
+(`research/analysis/RESULTS_REFUSAL.md`, `research/registration/load/SCORE.md`).
 The 53–60% lead over a layered stack that this page used to quote measured
 that stack's price-blind tier rule, not the value of joint control
 (`research/analysis/RESULTS_MASTER.md` has the chain of evidence). What

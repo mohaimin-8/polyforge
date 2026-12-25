@@ -1,6 +1,6 @@
 # ADR 0010: Secrets resolve through a chain; login federates via OIDC+PKCE
 
-Status: accepted · 2026-07-09 · implemented and unit-tested; live Vault/Keycloak pending a cluster
+Status: accepted · 2026-07-09 · implemented and unit-tested; live Vault/Keycloak pending a cluster, and no route mounts the OIDC client yet
 
 ## Context
 

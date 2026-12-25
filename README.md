@@ -6,15 +6,19 @@ Its controller observes tenant traffic, classifies workload behavior, and decide
 
 **Start here**: [docs/INDEX.md](docs/INDEX.md) (documentation map) · [ARCHITECTURE.md](ARCHITECTURE.md) (system tour) · [research/analysis/RECORDS_INDEX.md](research/analysis/RECORDS_INDEX.md) (every record, generated) · [research/analysis/RESULTS_MASTER.md](research/analysis/RESULTS_MASTER.md) (reconciled summary of the contested results) · [eval/README.md](eval/README.md) (evaluation + results) · [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/adr/](docs/adr/) (design decisions)
 
-## Where the research stands (2026-12-23)
+## Where the research stands (2026-12-25)
 
 **In short.** The project set out to show that deciding replicas, semantic cache and
 model tier together beats controlling each layer on its own. Its registered campaigns do
 not show that. When one step may move a knob only a little, per-layer optima very nearly
-compose: joint planning improved the objective by at most 4.5% in every registered
-setting, and at a level field no per-layer stack without a budget gate lost to the joint
-controller (seven registered tests). The thesis (`thesis/report/`) states this and names
-the old claim as withdrawn.
+compose: joint planning improved the objective by at most 4.5% in every campaign on the
+plant as first registered, and at a level field the joint controller passed no test
+against the capped stack that always uses the cheapest model (six registered tests). One
+exception is confirmed by two registered campaigns, on two different simulated plants: loops that may
+refuse requests can keep each other refusing. Where refusals leave the replicas idle,
+joint planning gains 5.5 to 20.3%; on the second study's plant under heavy load, separate
+control loses 14.2%. Letting the loops decide in turn, the replicas first, gives most of that
+back without a joint planner. The thesis (`thesis/report/`) states this and names the old claim as withdrawn.
 
 - **The level field (November 2026).** Three campaigns removed the audited leaks on both
   sides: refused requests are charged, every arm is held to the cluster caps, and a
@@ -25,12 +29,27 @@ the old claim as withdrawn.
   main matrix, and against the cost-aware gated stack and capped HPA under measured GPU
   prices (`RESULTS_LEVEL2.md`). On the held-out workloads every comparator tested was
   better.
+- **What a refused request costs (December 2026).** The simulated replicas do a refused
+  request's full work, a choice nobody had examined. With a twentieth of it, the best
+  variant would pass eight of the nineteen tests, though still none against the capped
+  stack on the cheapest model (exploratory, `EXPLORATORY_RERUNS.md`, sections 14 to 19).
+  And a trap opens for a controller that lets its replicas go as soon as the load falls:
+  the gateway refuses because replicas are short, and the autoscaler drops replicas
+  because nothing arrives. A registered campaign tested that finding on demand drawn from a
+  public random round after its protocol was public, and all twenty tests passed
+  (`RESULTS_REFUSAL.md`): joint search gained 5.5 to 20.3%, and when the replicas are
+  decided first, and the gateway then decides on what has just been ordered, 64 to 92% of
+  that gain comes back without a joint search.
 - **Programme 2** ([research/PROGRAMME2.md](research/PROGRAMME2.md)) asks when joint
   control can matter at all. An interaction index (the range of what is left of a
   decision's objective after each knob's own effect is removed) bounds what per-knob
-  search can lose on that decision; the bound held on all 1,386,936 logged decisions where
-  it applies. The index ranks the gains of fresh settings only modestly, and the simulator
-  did not validate against the testbed. Two confirmatory campaigns (WP14 and H8) are
+  search can lose on that decision; the bound applied to 96.5% of 1,436,736 logged
+  decisions and held on each. The index ranks the gains of fresh settings only modestly, and the simulator
+  did not validate against the testbed. Tuned per-knob control tied joint control in five of
+  six campaigns, but one replica could serve nearly every tenant there. In a campaign
+  registered afterwards, with 16 times the load on 300 new workloads (H9,
+  `research/registration/load/SCORE.md`), it lost 14.2% [12.7, 15.7], because its loops kept
+  refusing tenants; knobs decided in turn lost 0.3%. Two more confirmatory campaigns (WP14 and H8) are
   frozen and have not run. The manuscript (`research/paper-p2/`) is a draft that marks
   their results as pending.
 
@@ -107,8 +126,8 @@ fresh, shared seeds. What the evidence now supports:
   real-trace forecasting results, the semantic-cache measurements, and the
   planning-cell scaling result.
 
-Programme 1's result tables score 181 registered tests with a p-value; 89 passed as
-registered. Of those, 66 survive a programme-wide Holm correction and 83 the milder
+Programme 1's result tables score 201 registered tests with a p-value; 109 passed as
+registered. Of those, 83 survive a programme-wide Holm correction and 102 the milder
 Benjamini–Yekutieli one. JN-C1, the directional test behind "about 2% of J",
 survives only the milder one; that coordination is worth little rests on its interval
 (`research/analysis/HYPOTHESIS_LEDGER.md`, which also lists 72 tests scored outside
@@ -147,7 +166,7 @@ The current implementation provides a persistent control-plane backend:
 - AI gateway: multi-backend chat routing by tenant plan / prompt length / daily budget (`deploy/routing.json`), native Ollama + OpenAI-compatible adapters, semantic cache, vector search, agent loop
 - tenant isolation ladder (pool → bridge → silo) with an admin promotion API, audited via the outbox (ADR 0008)
 - canary releases at two layers: Linkerd TrafficSplit manifests and an in-process weighted split with automatic error-spike rollback (ADR 0009)
-- secrets via a Vault Agent file → Vault KV (K8s auth) → env chain; OIDC code+PKCE relying party for human login (ADR 0010)
+- secrets via a Vault Agent file → Vault KV (K8s auth) → env chain; an OIDC code+PKCE client for human login, as a tested library that no service mounts yet (ADR 0010)
 - security hardening: default-deny NetworkPolicies (plain manifests and, since the audit, the application Helm chart), OWASP API Top 10 compliance doc (`docs/SECURITY.md`), gitleaks + SBOM in CI, cosign-signed release images; audit fixes (2026-09-26): redirect-refusing egress for every outbound client (SSRF), two-stage gateway admission (per-source failed-auth budget before authentication, per-tenant budget after), idempotency keys scoped to every credential, digest-pinned base images, seccomp and dropped capabilities in the chart
 - inference benchmark harness (`cmd/llmbench`, `docs/INFERENCE_BENCH.md`) for TTFT, throughput and cost, tested against a scripted provider; no live measurement is committed
 - analytical telemetry pipeline: ClickHouse schema + OTel collector config (`deploy/clickhouse/`), best-effort in-process mirror behind `POLYFORGE_CLICKHOUSE_URL` (ADR 0011, `docs/CLICKHOUSE_DESIGN.md`)
@@ -164,14 +183,14 @@ The current implementation provides a persistent control-plane backend:
 - statistical analysis: two-way ANOVA, Cohen's d vs every baseline, 95% CIs, per-component ablation significance, 12 publication figures (600-DPI PNG + vector PDF, color-blind-safe) — `research/analysis/RESULTS.md` (W36)
 - open-source packaging: `polyforge-operator` Helm chart (`deploy/helm/polyforge-operator`), architecture guide, contributor guide + templates, Zenodo artifact bundler, release checklist (`docs/RELEASE_CHECKLIST.md`, W39)
 - advanced controller work: pluggable demand forecasters (persistence / trend / damped Holt / online-seasonal) with a forecast ablation showing Holt beats the W30 trend default by ~16% on SLO violation at equal cost; self-calibrating JCAC that learns effective capacity from realized-vs-projected feedback; a reconfiguration-realism scoring mode (replica startup lag + cache warm-up) where hysteresis and self-calibration earn their keep (`research/analysis/ADVANCED.md`, figs 13–15)
-- **security contribution — cross-tenant cache timing side channel:** a shared semantic cache leaks tenant prompt membership at AUC 0.88 from response time alone; PolyForge's per-tenant bounded cache (W28) returns the attacker to chance, and demand-proportional sizing recovers 18% of a naive equal split's hit-rate penalty, so isolation still costs 24% of the hit rate (`research/security/`, `TestCacheGivesNoCrossTenantHit`, fig 16)
+- **security measurement — cross-tenant cache timing side channel** (the channel and partitioning as a defence are prior art: Early Bird, Pang et al. 2024)**:** a shared semantic cache leaks tenant prompt membership at AUC 0.88 from response time alone; PolyForge's per-tenant bounded cache (W28) returns the attacker to chance, and demand-proportional sizing recovers 18% of a naive equal split's hit-rate penalty, so isolation still costs 24% of the hit rate (`research/security/`, `TestCacheGivesNoCrossTenantHit`, fig 16)
 - **v2/v3 pre-registered evaluation campaign** (every hypothesis pushed to GitHub before its data existed; nulls published): iso-cost gate quantifying that static/cache-max postures buy their metric wins with 12–36× spend (`RESULTS_V2.md`); overload matrix in which the forecast mechanism passed its test (seasonal < trend on violation, p=6e-4; programme-wide it holds only under the milder correction) and the honest boundary — tuned reactive scalers buy attainment at 3.2–3.4× spend (`RESULTS_V3.md`); security defense frontier where per-tenant partitioning dominates padding/TTL-jitter (fig 17, `ADVANCED.md`); fairness γ-term honestly nulled under injected interference (`FAIRNESS_V2.md`)
 - **real-trace evaluation (BurstGPT v2.0, 10,632,194 real Azure OpenAI/ChatGPT requests):** reproducible fetch+ETL (`research/traces/fetch_burstgpt.py`); forecast ablation on real periodicity — damped Holt −26.9% one-step RMSE vs the trend default, and the synthetic stand-in's seasonal prediction published as *not transferring* (`FORECAST_TRACE_REAL.md`); pre-registered headline replay on real demand shape — first sample (n=16) underpowered but directionally consistent (`RESULTS_TRACE.md`); powered second sample (n=96): PolyForge beat the published HPA/KEDA/FIRM on the composite objective at p ≤ 5.5e-05 with cost −70% (`RESULTS_TRACE2.md`) — **against comparators later found handicapped; after fair accounting and budget parity the comparative cost claim was withdrawn** (`RESULTS_TRACE_PARITY.md`, `RESULTS_BUDGET_PARITY.md`)
 - **VTC-style replica baseline (a replica-level transplant of the OSDI '24 fair scheduler):** as published, tuned least-weighted-service-first pool division loses the joint objective to PolyForge (d_z=−1.12, p=3e-19) and scores lower on Jain's fairness index (0.9599 vs 0.9705, p=1.5e-6) (`VTC_FAIRNESS.md`, pre-registered). Caveats from the audit: the VTC arm carried the eviction charge and the pinned 128 MB cache, so its 55% higher cost is not like-for-like, and its fair-division rule never engaged on the tuning slice, so its tuned setting is HPA's (`TUNING_EXTENDED.md`). The lead does not extend to corrected HPA, KEDA and layered stacks, which mostly score higher than PolyForge on Jain (`RESULTS_JOINTNESS.md`, `RESULTS_LEVEL.md`)
 - **related-work position:** capability + performance matrix vs SageServe (POMACS '25), Chiron, Aladdin, VTC/Equinox/D²LPM, GPTCache/SCALM/InstCache/MeanCache — no surveyed system co-optimizes replicas, semantic cache, and model tier against one multi-tenant objective, and none publishes pre-registered nulls (`docs/RELATED_WORK.md`)
 - **Wave 5 structural-form program (session 24):** the sensitivity axis the economy reruns never touched — the simulator's *functional forms*. Three pre-registered full-matrix reruns (measured latency model, mixture-percentile p95, tier-scaled work units) all PASS with narrowed margins and SLO non-inferiority held; a solver audit measured the coordination gap **zero on every scored instance** (83 of 120; the 37 where coordinate descent fell back were not scored — the anchored rerun is exact on 120/120) and en route caught the second CD sweep exceeding the per-interval actuation clamps — adjudicated by a pre-registered clamp-fixed rerun that wins slightly *more* (MC 5/5, 5/5, 2/2), making `anchor_moves` the quotable controller; plus churn-safe/thread-safe planner state, deployment-selectable forecasters, and a multi-resolution seasonal forecaster that lets the *live* planner see daily cycles (`FORECAST_MR.md`, DEFENSE_QA #24–25)
 
-Some parts have code or manifests, but no measured run used them, and the project makes no claim about them: the ClickHouse mirror, the OIDC login and the Vault chain (all three unit-tested), the Linkerd manifests, and the default-deny network policies.
+Some parts have code or manifests, but no measured run used them, and the project makes no claim about them: the ClickHouse mirror, the OIDC login client and the Vault chain (all three unit-tested), the Linkerd manifests, and the default-deny network policies.
 
 SQLite remains the zero-infrastructure development path. PostgreSQL is the production path and requires separate admin and application roles so row-level security is testable rather than bypassed accidentally.
 
@@ -269,7 +288,7 @@ a worker pool (2 goroutines per CPU by default), and writes
 `artifacts/m1-http-baseline.json`. The run sets `POLYFORGE_LOG_LEVEL=warn` and
 disables the rate limiter so the number reflects the handler path rather than
 the logger. Latest measurement: **71,893 RPS, p99 1 ms, 0 errors** over 1.07M
-requests on an 8-CPU Windows laptop (roadmap gate: ≥ 30,000 RPS). Windows'
+requests on a Windows laptop with 8 logical CPUs (roadmap gate: ≥ 30,000 RPS). Windows'
 ~0.5 ms timer granularity makes sub-millisecond percentiles such as p50
 unreliable; throughput is measured over the full run and unaffected.
 
@@ -335,7 +354,7 @@ compares them with the committed text (Python 3.13; details, and the documents t
 cannot be rebuilt this way, in [docs/REPRODUCE.md](docs/REPRODUCE.md)):
 
 ```bash
-# Programme 1: 93 records and 23 figures, into a scratch folder
+# Programme 1: 94 records and 23 figures, into a scratch folder
 pip install -r eval/requirements-reproduce.txt
 python scripts/reproduce.py    # or --check to verify, --out <dir> to set output
 
@@ -403,11 +422,12 @@ protocols written after that mirror (`PREREG_FAIR_J`, `PREREG_STRUCTURAL_MISMATC
 git-anchored, each push timed server-side by the GitHub Actions run it triggered;
 JOINTNESS and ACTUATION also have a Software Heritage snapshot taken before their
 first run (QUALITY's was taken after its campaign started, and the HELDOUT and WIDTH
-save requests were accepted but their archival visits failed). Eight more followed.
-LEVEL, LEVEL_LAG and LEVEL2 were pushed before their first runs. REVIEWER_FOLLOWUP,
+save requests were accepted but their archival visits failed). Nine more followed.
+LEVEL, LEVEL_LAG and LEVEL2 were pushed before their first runs, and REFUSAL half an hour
+before the public random round its seeds are made from was due. REVIEWER_FOLLOWUP,
 TRACE_AUDITED, CACHE_SENSITIVITY, BUDGET_MATCHED and SHED_ACCOUNTING were committed
 before their runs but published only afterwards, so their order rests on commit times
-the author controls. That makes 65 protocols; `scripts/check_prereg_timing.py` checks
+the author controls. That makes 66 protocols; `scripts/check_prereg_timing.py` checks
 that each campaign ran after its protocol (two did not, and are disclosed).
 
 ## Limitations (honest boundaries)

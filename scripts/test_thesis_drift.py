@@ -85,6 +85,13 @@ def test_the_committed_report_is_what_a_fresh_build_produces():
      r"Both propositions hold \emph{by construction of the deployed solver}".replace(r"\emph{", "").replace("}", "")),
     ("GPU tier latency ratio 1:1.5:16.6", r"GPU-time costs --- the tier bench measured 1:1.5:16.6 latency ratios on real"),
     ("GPU tier latency ratio 1:1.5:16.6", r"bench measured 1:1.516:16.64 (same ordering, compressed scale). The"),
+    # 2026-12-25: the central claim before the two campaigns that found its exception.
+    ("at most 4.5% in every registered setting",
+     "improved the composite objective by at most 4.5% in every registered setting."),
+    ("at most 4.5% in every registered setting",
+     r"planning them separately in every registered setting, and at a level field the"),
+    ("at most 4.5% in every registered setting",
+     "> all of it: joint planning improved the objective by at most 4.5% in every"),
     # 2026-12-23: what docs/DEMO.md told the author to say at the defence.
     ("the layered-stack win read as the value of coordination",
      "> The honest answer: joint control clearly beats controlling the three"),
@@ -302,3 +309,12 @@ def test_the_thesis_cites_the_records_behind_every_figure_it_includes():
     for record in ("RESULTS.md", "ADVANCED.md", "RESULTS_RISK.md", "RESULTS_RISK_BUDGET.md",
                    "RESULTS_WAVE4_CALIBRATED.md", "RESULTS_WAVE4_DWELL.md"):
         assert record not in names, f"a figure from {record} is in the thesis but the record is never cited"
+
+
+def test_the_thesis_abstract_has_the_length_the_department_asks_for():
+    """350 to 500 words. The text that stands for a pending result counts, because the result will take its place."""
+    tex = (REPO_ROOT / "thesis" / "report" / "main.tex").read_text(encoding="utf-8")
+    body = tex.split(r"\addcontentsline{toc}{chapter}{Abstract}")[1].split(r"\clearpage")[0]
+    body = re.sub(r"\\pending\{([^}]*)\}", r"\1", body)
+    words = [w for w in re.split(r"[\s~]+", re.sub(r"\\[a-zA-Z]+|[{}$]", " ", body)) if re.search(r"\w", w)]
+    assert 350 <= len(words) <= 500, len(words)

@@ -17,12 +17,12 @@ version predated the evidence site, the AWS sittings and the caption gate.)
 
 ## 2. Records and pre-registrations — done, gated
 
-- 93 records regenerate byte-identically (`scripts/reproduce.py`; CI
+- 94 records regenerate byte-identically (`scripts/reproduce.py`; CI
   `reproduce` job; 23 figures with identical plotted data and captions); 18
-  more carry a stated reason in `UNGATED`; 65 pre-registrations;
+  more carry a stated reason in `UNGATED`; 66 pre-registrations;
   `check_preregs.py` proves no registered text moved after its result existed,
-  and `check_prereg_timing.py` judges that 75 of the 77 campaigns with run data
-  ran after their protocol (the other 2 are disclosed). Counts as of 2026-12-24.
+  and `check_prereg_timing.py` judges that 79 of the 81 campaigns with run data
+  ran after their protocol (the other 2 are disclosed). Counts as of 2026-12-25.
 - `research/analysis/RECORDS_INDEX.md` (generated) enumerates all of them;
   `OSF_REGISTRATION.md` carries the 29 OSF rows.
 - [ ] The 9 protocols written after the OSF mirror (FAIR_J, STRUCTURAL_MISMATCH,
@@ -37,13 +37,17 @@ version predated the evidence site, the AWS sittings and the caption gate.)
       their archival visits failed, so neither has a snapshot. (This item said
       HELDOUT was archived; corrected 2026-10-22.) **Human:** add them to the OSF
       project as a post-run registration, stated as such.
-- [ ] Eight more protocols followed and are git-only too. LEVEL, LEVEL_LAG and
-      LEVEL2 were pushed before their first runs; REVIEWER_FOLLOWUP, TRACE_AUDITED,
-      CACHE_SENSITIVITY, BUDGET_MATCHED and SHED_ACCOUNTING were committed before
-      their runs and published afterwards. **Human:** add them in the same
-      post-run registration.
+- [ ] Nine more protocols followed and are git-only too. LEVEL, LEVEL_LAG and
+      LEVEL2 were pushed before their first runs, and REFUSAL half an hour before the
+      public random round its seeds are made from was due; REVIEWER_FOLLOWUP,
+      TRACE_AUDITED, CACHE_SENSITIVITY, BUDGET_MATCHED and SHED_ACCOUNTING were
+      committed before their runs and published afterwards. **Human:** add them in the
+      same post-run registration.
 - [ ] Programme 2's WP14 and H8: **human:** register both on OSF before their
-      runs; `research/PROGRAMME2.md` lists the values the registration records.
+      runs; `research/PROGRAMME2.md` lists the values the registration records. Its
+      small campaign H9 (`research/registration/PROTOCOL_LOAD.md`) was registered like
+      REFUSAL, by the push and a public round half an hour later, and has run.
+      **Human:** add it to the post-run registration as well.
 - [x] OSF mirror registered 2026-09-19: **https://doi.org/10.17605/OSF.IO/DYZKV**
       (all 48 protocols + index + commit map, frozen and public; project
       https://osf.io/wt7em/). A post-run witness, stated as such; the git
@@ -67,9 +71,10 @@ version predated the evidence site, the AWS sittings and the caption gate.)
 - [x] DOI in `README.md`, `docs/REPRODUCE.md`, the thesis (traceability
       appendix, discussion, `references.bib` entry `polyforge2026zenodo`)
 - [ ] **Human:** publish version 4 of this deposit. Version 3 stops at QUALITY.
-      Since then 27 run databases and 10 protocols were added (HELDOUT, WIDTH,
+      Since then 27 run databases and 11 protocols were added (HELDOUT, WIDTH,
       REVIEWER_FOLLOWUP, TRACE_AUDITED, CACHE_SENSITIVITY, BUDGET_MATCHED,
-      SHED_ACCOUNTING, LEVEL, LEVEL_LAG, LEVEL2), and the conference paper, the
+      SHED_ACCOUNTING, LEVEL, LEVEL_LAG, LEVEL2, and REFUSAL, whose runs are four
+      CSV files instead of databases), and the conference paper, the
       journal manuscript and the thesis cite this DOI for their run data. Rebuild
       with the command above, upload as *New version*, add the version DOI to the
       list; citations do not change.
