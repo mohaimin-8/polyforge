@@ -46,8 +46,10 @@ def test_mmpp_bursts_are_not_periodic():
 def test_held_out_classes_are_unseen_by_every_other_experiment():
     # PREREG_LEVEL's held-out campaign re-runs these workloads as a scored,
     # never-tuned substrate (its comparators are tuned on tune.py's slice,
-    # checked below); every other experiment must not touch them.
-    scored_on_held_out = {"matrix_heldout.yaml", "matrix_level_heldout.yaml", "matrix_level2_heldout.yaml"}
+    # checked below), and PREREG_REFUSAL's runs untuned searches on them; every
+    # other experiment must not touch them.
+    scored_on_held_out = {"matrix_heldout.yaml", "matrix_level_heldout.yaml", "matrix_level2_heldout.yaml",
+                          "matrix_refusal_heldout.yaml"}
     for path in (EVAL_DIR / "experiments").glob("*.yaml"):
         if path.name in scored_on_held_out:
             continue

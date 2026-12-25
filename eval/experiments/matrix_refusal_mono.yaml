@@ -1,0 +1,23 @@
+# PREREG_REFUSAL.md (2026-12-25) -- a gateway that may refuse, on the design points
+# with AI traffic. The main matrix with LEVEL's monotone agent latencies.
+# This file names the design points and repetitions; the seeds come from a public random round
+# (research/analysis/REFUSAL_DRAW.json). research/analysis/refusal_campaign.py runs every arm on
+# them: LEVEL's controller searching jointly, separately, and in one round with the replicas or
+# the tier first; LEVEL2's variant searching jointly and separately; and the plant whose replicas
+# do a twentieth of a refused request's work, or all of it. No arm is tuned.
+name: matrix_refusal_mono
+backend: sim
+steps: 120
+reps: 5
+shared_seeds: true
+model_form:
+  agent_latency_small: 937.5
+  agent_latency_mid: 2500
+  agent_latency_large: 6250
+systems: [jcac_level]
+workloads: [ai_cacheable, ai_uncacheable, agentic]
+tenant_mixes: [uniform, premium_heavy, besteffort_heavy, whale]
+cluster_sizes: [small, medium, large]
+output: eval/results/raw_sim_refusal_mono.duckdb
+retries: 2
+timeseries_reps: 0
