@@ -1,0 +1,203 @@
+{
+ "workloads": 300,
+ "alpha": 0.05,
+ "settings": {
+  "B load": {
+   "plant": "B",
+   "mix": "own",
+   "budget": "enforced",
+   "load": 16.0,
+   "quality": 0.0,
+   "width": 2,
+   "arms": {
+    "joint": {
+     "switch_penalty": 0.0853004,
+     "horizon_steps": 1,
+     "forecast_method": "holt",
+     "weight_beta": 2.56952,
+     "weight_gamma": 1.15964
+    },
+    "per_knob": {
+     "switch_penalty": 0.108593,
+     "horizon_steps": 5,
+     "forecast_method": "holt",
+     "weight_beta": 0.55183,
+     "weight_gamma": 1.2502
+    },
+    "one_knob": {
+     "switch_penalty": 0.00564429,
+     "horizon_steps": 1,
+     "forecast_method": "holt",
+     "weight_beta": 2.05,
+     "weight_gamma": 1.5436
+    },
+    "layers": {
+     "forecast_method": "persistence",
+     "horizon_steps": 4,
+     "pool_signal": "queue",
+     "pool_target_utilisation": 0.101745,
+     "pool_target_queue": 0.624997,
+     "pool_weight": 0.342672,
+     "hit_value_usd": 0.000143142,
+     "router_latency_weight": 17.0548
+    },
+    "rules": {
+     "hpa_metric": "utilisation",
+     "hpa_target_utilisation": 0.729797,
+     "hpa_target_queue": 0.903139,
+     "cache_hits_per_mb_s": 0.000393853,
+     "router_tier": "small"
+    }
+   }
+  },
+  "B load and quality": {
+   "plant": "B",
+   "mix": "own",
+   "budget": "enforced",
+   "load": 16.0,
+   "quality": 1.0,
+   "width": 2,
+   "arms": {
+    "joint": {
+     "switch_penalty": 0.0820874,
+     "horizon_steps": 1,
+     "forecast_method": "holt",
+     "weight_beta": 0.720687,
+     "weight_gamma": 0.738377,
+     "quality_weight": 1.41573
+    },
+    "per_knob": {
+     "switch_penalty": 0.194862,
+     "horizon_steps": 1,
+     "forecast_method": "trend",
+     "weight_beta": 0.488237,
+     "weight_gamma": 1.43245,
+     "quality_weight": 0.92836
+    },
+    "one_knob": {
+     "switch_penalty": 0.0610539,
+     "horizon_steps": 4,
+     "forecast_method": "holt",
+     "weight_beta": 3.10201,
+     "weight_gamma": 1.78445,
+     "quality_weight": 0.573901
+    },
+    "layers": {
+     "forecast_method": "holt",
+     "horizon_steps": 4,
+     "pool_signal": "queue",
+     "pool_target_utilisation": 0.675417,
+     "pool_target_queue": 0.330694,
+     "pool_weight": 0.0830007,
+     "hit_value_usd": 3.42097e-06,
+     "router_latency_weight": 7.74257,
+     "quality_weight": 1.36814
+    },
+    "rules": {
+     "hpa_metric": "utilisation",
+     "hpa_target_utilisation": 0.729797,
+     "hpa_target_queue": 0.903139,
+     "cache_hits_per_mb_s": 0.000393853,
+     "router_tier": "small"
+    }
+   }
+  }
+ },
+ "tests": {
+  "H9a": {
+   "measure": "J",
+   "claim": "per-knob search is more than 2% worse than joint search",
+   "contrasts": [
+    {
+     "B load": {
+      "per_knob": 1,
+      "joint": -1.02
+     }
+    }
+   ]
+  },
+  "H9b": {
+   "measure": "J",
+   "claim": "one knob at a time gives back more than half of what per-knob search loses",
+   "contrasts": [
+    {
+     "B load": {
+      "per_knob": 1,
+      "joint": 1,
+      "one_knob": -2
+     }
+    }
+   ]
+  },
+  "H9c": {
+   "measure": "J",
+   "claim": "one knob at a time is within 2% of joint search",
+   "contrasts": [
+    {
+     "B load": {
+      "joint": 1.02,
+      "one_knob": -1
+     }
+    },
+    {
+     "B load": {
+      "one_knob": 1,
+      "joint": -0.98
+     }
+    }
+   ]
+  },
+  "H9d": {
+   "measure": "refused",
+   "claim": "per-knob search refuses tenants for longer than joint search",
+   "contrasts": [
+    {
+     "B load": {
+      "per_knob": 1,
+      "joint": -1
+     }
+    }
+   ]
+  },
+  "H9e": {
+   "measure": "J",
+   "claim": "a price on lost answer quality takes away more than half of what per-knob search loses",
+   "contrasts": [
+    {
+     "B load": {
+      "per_knob": 1,
+      "joint": -1
+     },
+     "B load and quality": {
+      "per_knob": -2,
+      "joint": 2
+     }
+    }
+   ]
+  },
+  "H9f": {
+   "measure": "J",
+   "claim": "with that price, per-knob search is still worse than joint search",
+   "contrasts": [
+    {
+     "B load and quality": {
+      "per_knob": 1,
+      "joint": -1
+     }
+    }
+   ]
+  },
+  "H9g": {
+   "measure": "J",
+   "claim": "independent layers lose less than per-knob search",
+   "contrasts": [
+    {
+     "B load": {
+      "per_knob": 1,
+      "layers": -1
+     }
+    }
+   ]
+  }
+ }
+}
