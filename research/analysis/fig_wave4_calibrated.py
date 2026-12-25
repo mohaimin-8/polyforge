@@ -45,6 +45,9 @@ ARM_LABELS = {
     "cache-only": "cache-only",
     "tier-only": "tier-only",
 }
+# Ran with one tenant pinned to the largest tier (ERRATUM_WAVE4_REPLICA_ONLY.md):
+# drawn, as the record scored it, and never counted as beaten.
+VOID_ARMS = {"replica-only"}
 CELL_LABELS = {"ai_cacheable": "ai_cacheable", "tier_mixed": "tier_mixed",
                "crud_bursty": "crud_bursty", "joint_stress": "joint_stress (primary)"}
 
@@ -132,12 +135,13 @@ def draw(costs: dict, deltas: list[dict]) -> tuple[object, str]:
     F._style(ax_delta, xgrid=True)
     fig.tight_layout(w_pad=2.0, rect=(0, 0.06, 1, 1))
 
-    won = [d["arm"] for d in deltas if d["beats"]]
-    lost = [d["arm"] for d in deltas if not d["beats"]]
+    won = [d["arm"] for d in deltas if d["beats"] and d["arm"] not in VOID_ARMS]
+    lost = [d["arm"] for d in deltas if not d["beats"] and d["arm"] not in VOID_ARMS]
+    void = [ARM_LABELS[d["arm"]] for d in deltas if d["arm"] in VOID_ARMS]
     caption = (
         "B1′ on one L40S host, five arms × four cells × two reps. Left: total cost "
         "per run at iso-fairness (every arm's Jain index is within 0.01 of the "
-        "calibrated arm's in every cell shown; the record lists the exceptions). "
+        "calibrated arm's in every cell). "
         "Dots are the mean of two reps, ticks the reps. Right: the pre-registered primary "
         "reading — in joint_stress the calibrated joint controller's cost per 10-s bucket "
         "minus each arm's, paired by position within the load window, as a percentage of "
@@ -145,6 +149,8 @@ def draw(costs: dict, deltas: list[dict]) -> tuple[object, str]:
         "seed 20260915); a CI entirely left of zero is a win. "
         + (f"Won against {', '.join(ARM_LABELS[a] for a in won)}" if won else "Won against none")
         + (f"; not won against {', '.join(ARM_LABELS[a] for a in lost)}." if lost else ".")
+        + (f" The {', '.join(void)} row is void: that arm ran misconfigured "
+           "(ERRATUM_WAVE4_REPLICA_ONLY.md)." if void else "")
     )
     return fig, caption
 

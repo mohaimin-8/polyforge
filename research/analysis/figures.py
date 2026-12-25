@@ -22,6 +22,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+import figure_captions as captions  # noqa: E402  (computed from the data drawn)
 import figure_content  # noqa: E402  (platform-independent content dump)
 import stats  # noqa: E402  (research/analysis/stats.py)
 
@@ -48,8 +49,7 @@ SYSTEM_COLORS = {
     "jcac_nofairness": "#e34948",
 }
 SYSTEM_LABELS = {
-    "jcac": "PolyForge", "hpa": "HPA", "keda": "KEDA", "firm": "FIRM",
-    "static": "Static", "gptcache": "GPTCache",
+    **captions.NAMES,
     "jcac_noclassifier": "− classifier", "jcac_nojoint": "− joint ctrl",
     "jcac_noeviction": "− cost-aware evict", "jcac_nofairness": "− fairness",
 }
@@ -177,19 +177,14 @@ def fig_cost(summary):
     fig, ax = plt.subplots(figsize=(3.6, 2.2))
     _pointrange(ax, summary, "total_cost_usd", SYSTEM_ORDER, log=True)
     ax.set_xlabel("total cost per run (USD, log)")
-    save(fig, "fig01_cost_by_system",
-         "PolyForge spends the least of any controller (mean ± 95% CI over all "
-         "300 matrix cells per system, log scale) — joint control converts "
-         "visibility into savings rather than over-provisioning.")
+    save(fig, "fig01_cost_by_system", captions.cost(summary))
 
 
 def fig_violation(summary):
     fig, ax = plt.subplots(figsize=(3.6, 2.2))
     _pointrange(ax, summary, "mean_violation", SYSTEM_ORDER)
     ax.set_xlabel("mean SLO violation (0–1)")
-    save(fig, "fig02_violation_by_system",
-         "SLO violations by system (mean ± 95% CI): PolyForge holds violations "
-         "near the over-provisioned floor at a fraction of its cost.")
+    save(fig, "fig02_violation_by_system", captions.violation(summary))
 
 
 def fig_pareto(summary):
@@ -217,10 +212,7 @@ def fig_pareto(summary):
     ax.set_xlabel("total cost per run (USD, log)")
     ax.set_ylabel("mean SLO violation")
     _style(ax)
-    save(fig, "fig03_pareto_cost_violation",
-         "The cost–violation plane (means ± 95% CI): PolyForge sits on the "
-         "bottom-left frontier — every baseline is dominated on at least one "
-         "axis without winning the other.")
+    save(fig, "fig03_pareto_cost_violation", captions.plane(summary))
 
 
 def fig_jain_by_mix(df):
@@ -243,9 +235,7 @@ def fig_jain_by_mix(df):
     ax.set_ylabel("Jain fairness index")
     ax.legend(ncol=6, loc="lower left", bbox_to_anchor=(0, 1.01), columnspacing=1.0)
     _style(ax)
-    save(fig, "fig04_jain_by_tenant_mix",
-         "Fairness by tenant composition (mean ± 95% CI): the whale mix is where "
-         "fairness is hard, and where the fairness-aware objective earns its term.")
+    save(fig, "fig04_jain_by_tenant_mix", captions.jain_by_mix(df))
 
 
 def fig_hit_rate(df):
@@ -265,10 +255,7 @@ def fig_hit_rate(df):
     ax.set_ylabel("realized cache hit rate")
     ax.legend(ncol=6, loc="lower left", bbox_to_anchor=(0, 1.01), columnspacing=1.0)
     _style(ax)
-    save(fig, "fig05_cache_hit_by_workload",
-         "Realized semantic-cache hit share on AI traffic: adaptive cache sizing "
-         "doubles the fixed-cache baselines on cacheable workloads and correctly "
-         "declines to spend memory on uncacheable ones.")
+    save(fig, "fig05_cache_hit_by_workload", captions.hit_rate(df))
 
 
 def fig_cost_by_cluster(df):
@@ -286,10 +273,7 @@ def fig_cost_by_cluster(df):
     ax.set_ylabel("mean cost per run (USD, log)")
     ax.legend(ncol=2)
     _style(ax)
-    save(fig, "fig06_cost_by_cluster_size",
-         "Cost scaling with cluster headroom: static and cache-max policies pay "
-         "for whatever exists; feedback controllers' spend is demand-shaped, and "
-         "PolyForge stays lowest at every size.")
+    save(fig, "fig06_cost_by_cluster_size", captions.cost_by_cluster(df))
 
 
 def fig_violation_by_workload(df):
@@ -312,10 +296,7 @@ def fig_violation_by_workload(df):
     ax.set_ylabel("mean SLO violation")
     ax.legend(ncol=6, loc="lower left", bbox_to_anchor=(0, 1.01), columnspacing=1.0)
     _style(ax)
-    save(fig, "fig07_violation_by_workload",
-         "Where baselines break, by taxonomy class (mean ± 95% CI): replica-only "
-         "controllers cannot fix agentic latency (it needs the tier knob), which "
-         "is the taxonomy's control-implication column made measurable.")
+    save(fig, "fig07_violation_by_workload", captions.violation_by_workload(df))
 
 
 def fig_ablation(df_abl):
@@ -365,7 +346,12 @@ def fig_ablation(df_abl):
          f"* = p < 0.01): {len(carrying)} of the {len(ABLATION_ORDER)} components "
          "carry statistically significant weight"
          + (f"; removing the {', '.join(idle)} component degrades no metric at "
-            "p < 0.01." if idle else "."))
+            "p < 0.01." if idle else ".")
+         # Audit 2026-12-25: these two bars stood here without what they measure.
+         + " Two bars need their context: without joint control the arm is the layered stack as "
+           "published, whose tier rule was defective (with a competent one the cost difference "
+           "shrinks by 86%, RESULTS_LAYERED_FIX.md), and without cost-aware eviction the arm pays "
+           "the charge the plant makes for a plain LRU cache.")
 
 
 def fig_adaptation(ts_jcac, ts_hpa):
@@ -382,12 +368,7 @@ def fig_adaptation(ts_jcac, ts_hpa):
     axes[0].legend(ncol=2, loc="lower left", bbox_to_anchor=(0, 1.02))
     for ax in axes:
         _style(ax)
-    save(fig, "fig09_adaptation_trace",
-         "One agentic run, blow by blow: within the first minute PolyForge "
-         "fills its replica budget *and* quadruples the semantic cache — the "
-         "forecast says bursts will keep coming — while HPA chases every burst "
-         "with the only knob it has and never touches the cache. Joint control "
-         "in a single trace.")
+    save(fig, "fig09_adaptation_trace", captions.adaptation(ts_jcac, ts_hpa))
 
 
 def fig_p95(summary):
@@ -397,19 +378,14 @@ def fig_p95(summary):
     _pointrange(axes[1], summary, "ai_p95_ms", SYSTEM_ORDER, log=True)
     axes[1].set_xlabel("AI p95 (ms, log)")
     axes[1].set_yticks([])
-    save(fig, "fig10_latency_p95",
-         "Tail latency by traffic family (mean ± 95% CI, log): PolyForge holds "
-         "both families' tails near the SLO-clean systems while spending an "
-         "order of magnitude less than they do.")
+    save(fig, "fig10_latency_p95", captions.latency(summary))
 
 
 def fig_violation_share(summary):
     fig, ax = plt.subplots(figsize=(3.6, 2.2))
     _pointrange(ax, summary, "violation_step_share", SYSTEM_ORDER)
     ax.set_xlabel("share of tenant-steps with any violation")
-    save(fig, "fig11_violation_step_share",
-         "How often anyone is violating at all: the incidence view of SLO "
-         "compliance, complementing fig. 2's severity view.")
+    save(fig, "fig11_violation_step_share", captions.incidence(summary))
 
 
 def fig_objective(df):
@@ -426,10 +402,7 @@ def fig_objective(df):
     summary = pd.DataFrame(rows).set_index("system")
     _pointrange(ax, summary, "J", SYSTEM_ORDER, log=True)
     ax.set_xlabel("composite objective J (log; lower is better)")
-    save(fig, "fig12_composite_objective",
-         "The paper's composite objective (J = cost + 2·violation + 0.5·(1−Jain), "
-         "normalized per tenant-step): the single-number ranking every other "
-         "figure decomposes.")
+    save(fig, "fig12_composite_objective", captions.objective())
 
 
 def main() -> None:

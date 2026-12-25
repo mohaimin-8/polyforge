@@ -17,13 +17,14 @@ request-counting re-run) were committed before their runs and pushed only
 afterwards. The first seven were
 \evfile{PREREG\_V2.md}, \evfile{PREREG\_V3.md}, \evfile{PREREG\_TRACE.md},
 \evfile{PREREG\_TRACE2.md}, \evfile{PREREG\_VTC.md}, plus the v1 gate and
-the Phase-4 acceptance frozen in the roadmap documents. There are now 65
-\evfile{PREREG\_*.md} files, each with its push timestamp as the anchor. The
-first 48 are mirrored --- frozen, public and DOI-bearing --- on the Open
+the Phase-4 acceptance frozen in the roadmap documents. There are now 66
+\evfile{PREREG\_*.md} files. The first 48 are mirrored --- frozen, public and DOI-bearing --- on the Open
 Science Framework (\url{https://doi.org/10.17605/OSF.IO/DYZKV}; index
 \evfile{OSF\_REGISTRATION.md}), a mirror made after their campaigns ran and
-stated as such. The 17 written later, the protocols of
-Chapter~\ref{ch:level} among them, rest on the repository's history alone. A
+stated as such. The 18 written later, the protocols of
+Chapter~\ref{ch:level} among them, rest on the repository's history alone; the last of
+them, REFUSAL, needs no clock of ours, because its seeds are made from a public random
+round that was due half an hour after GitHub had received its protocol. A
 gate (\evfile{scripts/check\_preregs.py}) proves from that history that no
 registered text was altered after its result existed. Protocol changes
 forced by feasibility (e.g.\ the LMSYS similarity matrix that would not fit
@@ -167,8 +168,8 @@ population); the planner's tenant-count scaling is measured separately
 \emph{arithmetic on committed model constants} --- burst climbs exceeding
 the shared $\pm2$-replicas-per-interval actuation clamp --- pinned by unit
 tests, not tuned by trial runs, with a same-envelope
-\texttt{ramp\_gentle} control cell where the hypothesized advantage should
-not (and does not) appear.
+\texttt{ramp\_gentle} control cell where no advantage was expected; none
+appeared, and the treatment did clearly worse there (Section~\ref{sec:eval-v3}).
 
 \section{Honest-nulls policy}
 \label{sec:method-nulls}

@@ -189,6 +189,8 @@ constants that would break the bound if mis-set ($\eta$ pushing below 0.5,
 $\delta$ overshooting 1) are neutralized by the explicit
 $\max/\min$ projections — the safety does not depend on tuning.
 
+**Correction (2026-12-25).** "Safe to ship on by default" says too much. The proposition bounds the scale; it says nothing about the service. Under reconfiguration realism, the setting the mechanism was built for, it raised violation from 0.043 to 0.052 (d_z = +0.46, p = 0.029, `ADVANCED.md`): a humbler capacity estimate projects more spend, and the budget filter then sheds AI service more often.
+
 ---
 
 *These are construction-level guarantees about the deployed solver, stated

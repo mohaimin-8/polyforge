@@ -82,8 +82,8 @@ win.''} The cells were sized by arithmetic on committed model constants,
 pinned by unit tests, not tuned by trial runs. Three protections: the
 pre-registration named the sole treatment and hypotheses before any run; a
 same-envelope control cell (\texttt{ramp\_gentle}) exists where the alleged
-advantage should not appear --- and it does not; and the confirmatory H1$'$
-still \emph{failed}. A designed regime with an honest null inside it is
+advantage should not appear --- it does not, and the treatment is clearly worse
+there than the tuned scalers; and the confirmatory H1$'$ still \emph{failed}. A designed regime with an honest null inside it is
 evidence of measurement, not of rigging.
 
 \paragraph{``$p=10^{-33}$? Really?''} At hundreds of paired seeded simulator
@@ -267,7 +267,7 @@ are read against that one claim.
   \item \textbf{Pre-registration is anchored in git forensics}, not an
         external registry, and it is not spotless. The timing gate
         (\evfile{scripts/check\_prereg\_timing.py}) finds two campaigns of the
-        77 it can judge whose first run came before the protocol's commit,
+        81 it can judge whose first run came before the protocol's commit,
         EVICTION\_PARITY by 37 minutes and ORDER\_PERMUTATION by 4; both are
         disclosed. Five later protocols (RV, TA, CS, BM and the
         request-counting re-run) were committed before their runs but pushed
@@ -281,11 +281,12 @@ are read against that one claim.
         extrapolation is now measured one level down
         (\evfile{research/analysis/PSEUDO\_TENANT.md}): the same traces split
         by Model\,$\times$\,Log-Type into 19 sub-streams reproduce the
-        boundary with zero counterexamples (PT-H1), every periodic sub-stream
-        shows the seasonal win (PT-H2), and three different forecasters win
-        across sub-streams (PT-H3) --- exactly what a pluggable per-tenant
-        forecasting layer exists to exploit. True per-tenant SaaS series
-        remain unavailable, and that limit stands.
+        boundary with zero counterexamples (PT-H1), seasonal beats trend on
+        every periodic sub-stream (PT-H2), and three different forecasters win
+        across sub-streams (PT-H3), which is what a pluggable per-tenant
+        forecasting layer is for. The wins are uneven: persistence is best on
+        14 of the 19, so the measured gain from choosing per tenant is small.
+        True per-tenant SaaS series remain unavailable, and that limit stands.
   \item \textbf{Failures are tested in simulation; the live fallback is not.}
         The failure-injection campaign ran in the scoring engine with
         controllers blind (\evfile{research/analysis/RESULTS\_CHAOS\_SIM.md},
