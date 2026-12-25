@@ -31,6 +31,27 @@ def test_a_static_controller_is_scored_against_the_references():
     assert s["vs_lb2"]["mean"] == pytest.approx((row["J"] - row["lb2"]) / (row["static"] - row["lb2"]))
 
 
+def test_load_multiplies_the_work_and_keeps_the_demand():
+    import baselines
+    import tune
+
+    args = tune.parse_args(["--plant", "B", "--mix", "own"])
+    run = tune.build_runs(args, ["pop002"])["pop002"]
+    heavy = bench.with_load(run, 16.0)
+    form, heavier = dict(run.model_form), dict(heavy.model_form)
+    assert heavier.pop("replica_capacity_wu") == form.pop("replica_capacity_wu") / 16.0 and heavier == form
+    assert dataclasses.replace(heavy, model_form=run.model_form) == run     # the seed, so the demand, too
+
+    light, loaded = (bench.score(baselines.StaticController, {}, load=load, **TINY).iloc[0] for load in (1.0, 16.0))
+    assert loaded["J"] > light["J"] and loaded["static"] > light["static"]  # the references carry it as well
+
+
+def test_a_load_that_is_not_positive_is_refused(capsys):
+    with pytest.raises(SystemExit):
+        bench.main(["--controller", "baselines:StaticController", "--load", "0"])
+    assert "--load must be positive" in capsys.readouterr().err
+
+
 class AtTheCeiling:
     """Every tenant at its own replica ceiling: 8 x 16 replicas against the large cluster's 96."""
 
@@ -101,16 +122,16 @@ def test_cap_overflow_counts_steps_over_a_cap_never_at_it():
         bench.cap_overflow_share([], limits)
 
 
-def test_the_command_line_takes_every_workload_as_zero(monkeypatch, capsys):
+def test_the_command_line_takes_every_workload_as_zero_and_passes_the_load(monkeypatch, capsys):
     seen = {}
 
-    def fake(factory, params, plant, mix, workloads, steps):
-        seen["workloads"] = workloads
+    def fake(factory, params, plant, mix, workloads, steps, load):
+        seen.update(workloads=workloads, load=load)
         return pd.DataFrame({"workload": ["w"], "J": [0.2]})
 
     monkeypatch.setattr(bench, "score", fake)
-    assert bench.main(["--controller", "baselines:StaticController", "--workloads", "0"]) == 0
-    assert seen["workloads"] is None and '"workloads": 1' in capsys.readouterr().out
+    assert bench.main(["--controller", "baselines:StaticController", "--workloads", "0", "--load", "4"]) == 0
+    assert seen == {"workloads": None, "load": 4.0} and '"workloads": 1' in capsys.readouterr().out
     with pytest.raises(SystemExit):
         bench.main(["--controller", "baselines:StaticController", "--workloads", "-1"])
 
