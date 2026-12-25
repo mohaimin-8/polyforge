@@ -115,3 +115,5 @@ manifest:
     comment: "WP12 pilot report: python after_wp11b.py --report-only (in testbed/wp12)"
   - file: "testbed/wp12/pilot.json"
     comment: "WP12 pilot report: python after_wp11b.py --report-only (in testbed/wp12)"
+  - file: "research/registration/load/SCORE.md"
+    comment: "H9 load test score: python load_score.py (in research/registration)"

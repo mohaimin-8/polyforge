@@ -144,6 +144,7 @@ STEPS = [
                                                       "../validation/calibration", "--scaling", "recorded"],
      ["plans.json"], ["plans.json"]),
     ("WP12 pilot report", T / "wp12", ["after_wp11b.py", "--report-only"], ["PILOT.md", "pilot.json"], ["runs"]),
+    ("H9 load test score", R / "registration", ["load_score.py"], ["load/SCORE.md"], ["load/runs.csv.gz"]),
 ]
 
 
