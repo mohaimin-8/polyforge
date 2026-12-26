@@ -4,7 +4,7 @@
 #   hvpa/smoke*      one 7-minute run per arm on the laptop's calibration: does the machinery work?
 #   hvpa/calibrate*  the service's curves on such a machine, then the fitted plant and the twin's
 #                    predictions, before any live run -> artifact "calibration"
-#   hvpa/pilot*      the pilot: six schedules per live regime -> artifacts "runs-<number>"
+#   hvpa/pilot*      the pilot: six schedules per live regime -> artifacts "runs-<number>-<attempt>"
 #   hvpa/main*       the registered campaign, one job per schedule of the committed plan
 #
 # A schedule whose job fails starts again as a whole, on another machine ("re-run failed jobs").
@@ -84,7 +84,8 @@ jobs:
       - name: The fitted plant, and the twin's predictions on it
         run: |
           python research/hvpa/calibration.py --curves curves --node-cpu-file curves/node_cpu.json --out curves/calibration.json
-          python research/hvpa/twin_predict.py --calibration curves/calibration.json --out curves/predictions.json
+          python research/hvpa/twin_predict.py --calibration curves/calibration.json --out curves/predictions.json --rate-pair
+          python research/hvpa/grid_edge.py --calibration curves/calibration.json --predictions curves/predictions.json --out curves/GRID_EDGE.md
       - uses: actions/upload-artifact@v4
         with:
           name: calibration
@@ -116,7 +117,7 @@ jobs:
   schedule:
     needs: plan
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 240
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 18
@@ -125,7 +126,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/hvpa-machine
-      - name: One schedule, its three arms back to back
+      - name: One schedule, its four arms back to back
         env:
           PLAN: ${{ needs.plan.outputs.plan }}
           NUMBER: ${{ matrix.number }}

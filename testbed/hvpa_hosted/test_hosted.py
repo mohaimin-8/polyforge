@@ -53,13 +53,63 @@ def test_the_horizontal_points_fit_three_cores_and_the_lattice():
         assert hosted.cs.replica_points(3.35) == list(hosted.POINTS)
 
 
-def test_the_pilots_plan_is_pilot_py():
+def test_inside_the_block_the_live_code_knows_four_arms(tmp_path):
+    plan = hosted.pilot_plan(PREDICTIONS)
+    orders = [tuple(sc["order"]) for sc in plan["regimes"][0]["schedules"]]
+    with pytest.raises(ValueError, match="once each"):
+        hosted.pilot.run_schedule(tmp_path, 2, 0.2, 0, {}, {}, tmp_path, report_only=True, arms=orders[0])
+    with hosted.fitted():
+        for arms in orders:
+            assert hosted.pilot.run_schedule(tmp_path, 2, 0.2, 0, {}, {}, tmp_path, report_only=True, arms=arms) == {}
+        assert set(hosted.smoke_live.pilot_targets(PREDICTIONS)) == {"A1", "A2", "A3", "A4"}
+    assert hosted.pilot.ARMS == ("A4", "A3", "A1") and len(hosted.pilot.ORDERS) == 6
+
+
+def decision(before: int, after: int, *statuses: int) -> dict:
+    acts = [["scale", after, 200], *(["resize", f"pod{i}", status] for i, status in enumerate(statuses))]
+    return {"replicas": before, "next": [after, 0.5], "acts": acts, "rate_rps": 10.0}
+
+
+def test_a_resize_may_miss_only_the_pods_its_own_decision_scaled_away():
+    fine = [decision(5, 3, 200, 404, 200, 200, 404)] * 6
+    one_more = [*fine, decision(5, 4, 404, 404)]
+    growing, refused = [*fine, decision(3, 5, 404)], [*fine, decision(5, 3, 422)]
+    with hosted.fitted():
+        assert hosted.smoke_live.planner_checks(fine, 10.0) == []
+        for wrong in (one_more, growing, refused):
+            assert "1 planner acts not answered 2xx" in hosted.smoke_live.planner_checks(wrong, 10.0)[0]
+    assert "404" in hosted.smoke_live.planner_checks(fine, 10.0)[0]
+
+
+def objects(rate: str | None, advised: bool) -> dict:
+    metric = [{"external": {"current": {"averageValue": rate}}}] if rate else None
+    advice = {"recommendation": {"containerRecommendations": [{"target": {"cpu": "250m"}}]}} if advised else {}
+    return {"hpa": [{"currentMetrics": metric}], "vpa": [advice]}
+
+
+def test_a2_worked_when_its_hpa_read_a_rate_and_its_vpa_gave_advice():
+    assert hosted.rate_checks(objects("5075m", True)) == []
+    assert ["request rate" in p for p in hosted.rate_checks(objects("0", True))] == [True]
+    assert ["request rate" in p for p in hosted.rate_checks(objects(None, True))] == [True]
+    assert ["recommendation" in p for p in hosted.rate_checks(objects("5", False))] == [True]
+
+
+def test_the_smoke_run_of_a2_keeps_what_its_autoscalers_read(monkeypatch, tmp_path):
+    monkeypatch.setattr(hosted.smoke_live, "OUT", tmp_path)
+    monkeypatch.setattr(hosted.smoke_live, "run_arm", lambda arm, *rest: {"arm": arm, "problems": []})
+    monkeypatch.setattr(hosted.smoke_live, "a1_objects", lambda: objects("0", True))
+    assert hosted.smoke_arm("A1", 0.2, {}, 10.0) == {"arm": "A1", "problems": []}
+    rec = hosted.smoke_arm("A2", 5.0, {}, 10.0)
+    assert len(rec["problems"]) == 1 and json.loads((tmp_path / "A2.json").read_text(encoding="utf-8")) == rec
+
+
+def test_the_pilots_plan_is_pilot_py_with_a_fourth_arm():
     plan = hosted.pilot_plan(PREDICTIONS)
     assert [(r["width"], r["sigma"]) for r in plan["regimes"]] == [(2, 0.2), (4, 0.2), (4, 0.05)]
     for r in plan["regimes"]:
-        assert set(r["targets"]) == set(hosted.pilot.ARMS)
+        assert set(r["targets"]) == set(hosted.four_arms.ARMS)
         assert [sc["seed"] for sc in r["schedules"]] == [sc["k"] for sc in r["schedules"]] == list(range(6))
-        assert [tuple(sc["order"]) for sc in r["schedules"]] == [hosted.pilot.order(k) for k in range(6)]
+        assert [tuple(sc["order"]) for sc in r["schedules"]] == [hosted.four_arms.order(k) for k in range(6)]
     assert len(hosted.numbered(plan)) == 18
 
 
@@ -72,7 +122,7 @@ def test_a_schedule_runs_its_arms_in_the_plans_order_and_names_what_is_missing(m
 
     monkeypatch.setattr(hosted.pilot, "run_schedule", run_schedule)
     assert hosted.run_schedule(plan, 8, RESEARCH / "calibration.json", tmp_path) == ["A1"]
-    assert calls == [(4, 0.2, 2, hosted.pilot.order(2), "ramp", 2, 360)]
+    assert calls == [(4, 0.2, 2, hosted.four_arms.order(2), "ramp", 2, 360)]
 
 
 @pytest.fixture
