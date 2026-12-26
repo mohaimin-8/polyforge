@@ -11,7 +11,8 @@ load is a share of the rate at which the pool answered a full batch in the calib
   load     requests offered over 600 s, over what the pool's full batches answer in 600 s
   prompts  databricks-dolly-15k, those that the loops did not use, in a random order
 
-    python gpu_cells.py --parameters loops/parameters.json --design-seed N --schedule-seed M --out cells
+    python gpu_cells.py --parameters loops/parameters.json --draw draw.json --out cells
+    python gpu_cells.py --parameters loops/parameters.json --out DIR       # a rehearsal: a made-up master seed
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
 import io
 import json
 import sys
@@ -28,13 +30,16 @@ from typing import Mapping, Sequence
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-for p in (HERE, HERE.parent / "validation"):
+for p in (HERE, HERE.parent / "validation", HERE.parents[1] / "research" / "registration"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
 import cell_schedules as cs  # noqa: E402
 import gpu_load  # noqa: E402
+import small_draw  # noqa: E402
 
+PROTOCOL = HERE / "PROTOCOL_GPU.md"
+REHEARSAL_MASTER = hashlib.sha256(b"GPU cells, rehearsal: not a registered draw").hexdigest()
 N = 20
 ROUNDS = 2
 LOAD = (0.50, 1.10)
@@ -92,11 +97,12 @@ def write_table(path: Path, rows: Sequence[Mapping]) -> None:
         f.write(text.getvalue().encode("utf-8"))
 
 
-def build(parameters: Mapping, prompts: int, design_seed: int, schedule_seed: int, population: Mapping,
-          counts: Mapping[str, np.ndarray], day_bins: int, out: Path) -> dict:
+def build(parameters: Mapping, prompts: int, master: str, population: Mapping, counts: Mapping[str, np.ndarray],
+          day_bins: int, out: Path) -> dict:
     """Draw everything and write cells.json and a table per cell; refuses a folder that has cells."""
     if (out / "cells.json").exists():
         raise SystemExit(f"{out / 'cells.json'} exists: the cells are drawn once")
+    design_seed, schedule_seed = (small_draw.seed_of(master, f"GPU {what}") for what in ("cells", "schedules"))
     cells = []
     for c in design(design_seed):
         rows, source = schedule(c, parameters["tiers"][c["tier"]]["capacity_rps"], counts[c["stream"]], day_bins,
@@ -104,7 +110,7 @@ def build(parameters: Mapping, prompts: int, design_seed: int, schedule_seed: in
                                 range(gpu_load.CALIBRATION_PROMPTS, prompts), schedule_seed)
         write_table(out / "inputs" / f"cell{c['cell']:02d}.csv.gz", rows)
         cells.append({**c, **source})
-    doc = {"design_seed": design_seed, "schedule_seed": schedule_seed, "duration_s": cs.DURATION_S,
+    doc = {"master_seed": master, "rehearsal": master == REHEARSAL_MASTER, "duration_s": cs.DURATION_S,
            "warmup_s": cs.WARMUP_S, "slo_s": parameters["slo_s"], "targets": TARGETS,
            **order_of_runs(cells, schedule_seed), "cells": cells}
     (out / "cells.json").write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -114,17 +120,17 @@ def build(parameters: Mapping, prompts: int, design_seed: int, schedule_seed: in
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--parameters", type=Path, required=True)
-    ap.add_argument("--design-seed", type=int, required=True)
-    ap.add_argument("--schedule-seed", type=int, required=True)
+    ap.add_argument("--draw", type=Path, help="small_draw.py's record of the protocol; none: a rehearsal")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
+    master = small_draw.load(PROTOCOL, args.draw)["master_seed"] if args.draw else REHEARSAL_MASTER
     native = cs.mk.research_module("native")
     population = json.loads(cs.mk.POPULATION.read_text(encoding="utf-8"))
     with np.load(native.COUNTS) as z:
         counts = {s: z[s.replace("/", "__")] for s in STREAMS}
     prompts = json.loads((args.parameters.parent / "meta.json").read_text(encoding="utf-8"))["prompts"]
-    doc = build(json.loads(args.parameters.read_text(encoding="utf-8")), prompts, args.design_seed,
-                args.schedule_seed, population, counts, native.DAY_BINS, args.out)
+    doc = build(json.loads(args.parameters.read_text(encoding="utf-8")), prompts, master, population, counts,
+                native.DAY_BINS, args.out)
     for c in doc["cells"]:
         print(f"cell {c['cell']:2d}: {c['tier']} x{c['replicas']}, load {c['load']:.2f}, {c['stream']}, "
               f"{c['requests']} requests, dispersion {c['dispersion_10s']:.1f}, {c['passes']} pass(es)")
