@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 HERE = Path(__file__).resolve().parent
@@ -15,6 +17,7 @@ sys.path.insert(0, str(HERE))
 
 import cell_hits  # noqa: E402
 import cell_schedules as cs  # noqa: E402
+import november  # noqa: E402
 import predict_queue as pq  # noqa: E402
 import queue_sim as qs  # noqa: E402
 
@@ -130,3 +133,20 @@ def test_the_two_forms_agree_on_a_quiet_cell():
 def test_cost_is_pods_times_cores_times_price():
     assert pq.cost_usd({"pools": [3, 1]}) == pytest.approx(5 * pq.PRICE_CORE_HR * 480 / 3600)
     assert cell_hits.DEFAULT_THRESHOLD == 0.95
+
+
+def test_a_cell_is_predicted_from_its_table_and_one_without_scored_requests_is_named(monkeypatch, tmp_path):
+    pd.DataFrame({"doc": DOCS, "key_bytes": KEYB}).to_parquet(tmp_path / "x.meta.parquet")
+    np.save(tmp_path / "x.f32.npy", VEC)
+    monkeypatch.setattr(cs, "wp6_meta_path", lambda: tmp_path / "x.meta.parquet")
+    parameters = tmp_path / "parameters.json"
+    parameters.write_text(json.dumps(november.parameters()), encoding="utf-8")
+    for cell, rows in ((3, [(5.0, "t00", 0), (150.0, "t00", 1), (300.0, "t01", 2)]), (4, [(5.0, "t00", 0)])):
+        table = [{**r, "warmup": int(r["warmup"])} for r in table_of(*rows)]
+        cs.write_table(tmp_path / f"cell{cell:02d}.csv.gz", table)
+    full = pq.predict_cell(CELL, tmp_path, parameters, replications=3)
+    empty = pq.predict_cell({**CELL, "cell": 4}, tmp_path, parameters, replications=3)
+    assert full["requests"] == 2 and full["slo_ms"] == november.SLO_MS
+    for form in (full, full["steps"], full["apart"]):
+        assert 0.0 <= form["attainment"] <= 1.0 and form["throughput_rps"] == pytest.approx(2 / 480, rel=0.01)
+    assert set(empty) == {"cell", "slo_ms", "scored_s", "requests", "cost"} and empty["requests"] == 0
