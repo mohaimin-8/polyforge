@@ -1,0 +1,7 @@
+{
+ "draft": true,
+ "about": "The registered campaign on hosted machines (H11), scored by campaign.py. The protocol fixes every value, sets draft to false, and freezes this file with it.",
+ "alpha": 0.05,
+ "equivalence_margin": 0.02,
+ "H8_rank": {"predictor": "mean_index", "gain_of": "A3", "rank_correlation_min": 0.8}
+}

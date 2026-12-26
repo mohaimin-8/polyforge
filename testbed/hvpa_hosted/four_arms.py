@@ -12,10 +12,11 @@ A1's; H8 left it out for the laptop's time.
 
 from __future__ import annotations
 
+import contextlib
 import math
 import sys
 from pathlib import Path
-from typing import Mapping
+from typing import Iterator, Mapping
 
 HERE = Path(__file__).resolve().parent
 for p in (HERE.parent / "hvpa", HERE.parents[1] / "research" / "hvpa"):
@@ -30,6 +31,19 @@ ARMS = ("A4", "A3", "A1", "A2")
 ORDERS = tuple(tuple(ARMS[(row + arm) % len(ARMS)] for arm in (0, 1, 3, 2)) for row in range(len(ARMS)))
 BLOCK = 12
 _three = pilot.contrasts
+
+
+@contextlib.contextmanager
+def changed(*changes: tuple[object, str, object]) -> Iterator[None]:
+    """(module, name, value): the names have these values inside the block, and their own again after it."""
+    kept = [(module, name, getattr(module, name)) for module, name, _ in changes]
+    for module, name, value in changes:
+        setattr(module, name, value)
+    try:
+        yield
+    finally:
+        for module, name, value in kept:
+            setattr(module, name, value)
 
 
 def order(k: int) -> tuple[str, ...]:

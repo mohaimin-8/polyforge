@@ -95,19 +95,13 @@ def on_pods(check: Callable[..., list[str]]) -> Callable[..., list[str]]:
 def fitted() -> Iterator[None]:
     """testbed/hvpa's modules fitted to a hosted machine inside the block."""
     reserve = cs.cpu_cores(GENERATOR_CPU) + PLANNER_CPU
-    changes = ((live, "k6_job", smaller(live.k6_job)), (cs, "job", smaller(cs.job)), (cs, "REPLICA_POINTS", POINTS),
-               (cs, "LIVE_RESERVE", reserve), (pilot, "ATTEMPTS", 1), (cs, "set_level", settled(cs.set_level)),
-               (live, "reset", settled(live.reset)), (smoke_live, "planner_checks", on_pods(smoke_live.planner_checks)),
-               (pilot, "ARMS", four_arms.ARMS), (pilot, "ORDERS", four_arms.ORDERS),
-               (pilot, "contrasts", four_arms.contrasts))
-    kept = [(module, name, getattr(module, name)) for module, name, _ in changes]
-    for module, name, value in changes:
-        setattr(module, name, value)
-    try:
+    with four_arms.changed(
+            (live, "k6_job", smaller(live.k6_job)), (cs, "job", smaller(cs.job)), (cs, "REPLICA_POINTS", POINTS),
+            (cs, "LIVE_RESERVE", reserve), (pilot, "ATTEMPTS", 1), (cs, "set_level", settled(cs.set_level)),
+            (live, "reset", settled(live.reset)), (smoke_live, "planner_checks", on_pods(smoke_live.planner_checks)),
+            (pilot, "ARMS", four_arms.ARMS), (pilot, "ORDERS", four_arms.ORDERS),
+            (pilot, "contrasts", four_arms.contrasts)):
         yield
-    finally:
-        for module, name, value in kept:
-            setattr(module, name, value)
 
 
 def node_free(ask: Callable[..., str] = live.kubectl) -> dict:
