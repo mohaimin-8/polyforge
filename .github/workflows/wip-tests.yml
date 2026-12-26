@@ -1,0 +1,21 @@
+# Only on the throwaway branch wip/checks: the new folders' tests side by side, so one failure does not hide another.
+name: wip-tests
+on:
+  push:
+    branches: ["wip/checks"]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        what: ["testbed/validation", "testbed/measure testbed/gpu", "research/registration", "research/plant2 research/gpu"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r eval/requirements.txt pyarrow
+      - run: python -m pytest ${{ matrix.what }} -q --durations=8

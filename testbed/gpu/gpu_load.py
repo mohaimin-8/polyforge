@@ -10,8 +10,8 @@ one or more replicas; a replica is a vLLM server on GPUs of its own. Two kinds o
 A pool's requests are balanced as the testbed's proxy does it: two random picks among the replicas, with
 replacement, the second one only if it holds fewer requests. One row per request, on the client's clock.
 
-    python bench.py loops --out OUT
-    python bench.py cells --design cells.json --round 0 --out OUT
+    python gpu_load.py loops --out OUT
+    python gpu_load.py cells --design cells.json --round 0 --out OUT
 """
 
 from __future__ import annotations
