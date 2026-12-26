@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -84,7 +85,7 @@ def test_the_reports_hold_the_tests_and_name_every_arm(runs):
         assert "| **more** | `B load` | 2% worse | J(per-knob) − 1.02 J(joint) |" in text
         assert "J(joint) − J(best fixed plan)" in text or "J(rules) − J(best fixed plan)" in text
         assert "| B own | independent layers | " in text and "36 runs, 0 failed" in text
-        assert "nan" not in text.lower().split("## readings")[1]
+        assert not re.search(r"\bnan\b", text)
     assert "at Holm's strictest threshold (0.0250)" in before and "drand round 35,000,000" in after
 
 

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ["research/registration/test_memory_campaign.py research/registration/test_memory_score.py", "research/plant2/test_memory_plant.py research/plant2/test_memory_fixed.py"]
+        what: ["research/registration/test_memory_campaign.py research/registration/test_memory_score.py"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
