@@ -30,14 +30,13 @@ def statements : Array Name := #[
 run_cmd do
   let env ← getEnv
   let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
-  let own := env.constants.map₁.toList.filterMap fun (name, _) => do
-    let idx ← env.getModuleIdxFor? name
-    if (`InteractionIndex).isPrefixOf env.header.moduleNames[idx.toNat]! then some name else none
+  let own : Array Name := (env.header.moduleNames.zip env.header.moduleData).flatMap fun (m, data) =>
+    if (`InteractionIndex).isPrefixOf m then data.constNames else #[]
   for name in statements do
     unless own.contains name do throwError "{name} is not a declaration of the project"
   for name in own do
     for used in ← liftCoreM (collectAxioms name) do
       unless allowed.contains used do throwError "{name} rests on {used}"
-  logInfo m!"{statements.size} statements and {own.length} declarations in all rest on the standard axioms alone"
+  logInfo m!"{statements.size} statements and {own.size} declarations in all rest on the standard axioms alone"
 
 end InteractionIndex

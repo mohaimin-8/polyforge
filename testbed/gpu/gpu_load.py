@@ -11,7 +11,7 @@ A pool's requests are balanced as the testbed's proxy does it: two random picks 
 replacement, the second one only if it holds fewer requests. One row per request, on the client's clock.
 
     python gpu_load.py loops --out OUT
-    python gpu_load.py cells --design cells.json --round 0 --out OUT
+    python gpu_load.py cells --design cells/cells.json --round 0 --out OUT      # drawn by gpu_cells.py
 """
 
 from __future__ import annotations
@@ -276,8 +276,16 @@ def do_loops(prompts: Sequence[str], out: Path) -> dict:
     return record
 
 
-def do_cells(design: Mapping, round_: int, prompts: Sequence[str], out: Path) -> dict:
+def read_table(path: Path) -> tuple[list[float], list[int]]:
+    """A cell's times and prompt numbers."""
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    return [float(r["t"]) for r in rows], [int(r["prompt"]) for r in rows]
+
+
+def do_cells(folder: Path, round_: int, prompts: Sequence[str], out: Path) -> dict:
     """One round of the cells: a model's cells together, in the round's order, then its single requests again."""
+    design = json.loads((folder / "cells.json").read_text(encoding="utf-8"))
     cells = {c["cell"]: c for c in design["cells"]}
     record: dict = {}
     for tier, order in design["rounds"][round_]:
@@ -285,9 +293,9 @@ def do_cells(design: Mapping, round_: int, prompts: Sequence[str], out: Path) ->
             async def work(send: Send) -> None:
                 pool = Pool(MODELS[tier].replicas, design["pick_seeds"][round_])
                 for number in order:
-                    c, t0 = cells[number], time.time()
-                    name = f"cell{number:02d}"
-                    rows = await run_cell(name, c["times"], c["prompts"], prompts, c["replicas"], pool, send)
+                    name, t0 = f"cell{number:02d}", time.time()
+                    times, chosen = read_table(folder / "inputs" / f"{name}.csv.gz")
+                    rows = await run_cell(name, times, chosen, prompts, cells[number]["replicas"], pool, send)
                     write_rows(out / f"{name}.csv.gz", rows)
                     record[name] = {"tier": tier, "started_unix": t0}
                     # no latency here: nobody looks at one before every run is done
@@ -329,7 +337,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                              stdout=open(args.out / "gpu.csv", "wb"))
     try:
         record = (do_loops(prompts, args.out) if args.kind == "loops"
-                  else do_cells(json.loads(args.design.read_text(encoding="utf-8")), args.round, prompts, args.out))
+                  else do_cells(args.design.parent, args.round, prompts, args.out))
     finally:
         watch.terminate()
     meta = {"kind": args.kind, "round": args.round, "environment": environment(), "slots": SLOTS,
