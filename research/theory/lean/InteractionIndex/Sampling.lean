@@ -40,7 +40,7 @@ theorem sampled_range [Nonempty α] (R : α → ℝ) (hi lo : ℝ) (m : ℕ)
     (hhi : (1 / 20 : ℝ) * Fintype.card α ≤ #{x | hi ≤ R x}) (hlo : (1 / 20 : ℝ) * Fintype.card α ≤ #{x | R x ≤ lo}) :
     1 - 2 * (19 / 20 : ℝ) ^ m ≤
       (#{s : Fin m → α | ∃ a b, hi - lo ≤ R (s a) - R (s b)} : ℝ) / (Fintype.card α : ℝ) ^ m := by
-  set n : ℝ := Fintype.card α with hn
+  set n : ℝ := (Fintype.card α : ℝ) with hn
   have hpos : 0 < n := by
     rw [hn]
     exact_mod_cast Fintype.card_pos

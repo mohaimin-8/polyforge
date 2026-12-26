@@ -1,6 +1,7 @@
 import InteractionIndex.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.Int.Interval
+import Mathlib.Data.Pi.Interval
 import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
@@ -23,9 +24,11 @@ variable {K : Type*} [Fintype K] [DecidableEq K] {G : K → Set ℤ} {r ρ : ℤ
 def Reach (G : K → Set ℤ) (r : ℤ) (x y : K → ℤ) : Prop :=
   ∀ k, y k ∈ G k ∧ |y k - x k| ≤ r
 
+omit [Fintype K] [DecidableEq K] in
 theorem Reach.refl {x : K → ℤ} (hr : 0 ≤ r) (hx : ∀ k, x k ∈ G k) : Reach G r x x :=
   fun k => ⟨hx k, by simpa using hr⟩
 
+omit [Fintype K] in
 /-- A step's reach is a product, so the remainder is defined everywhere in it. -/
 theorem Reach.defined {x y : K → ℤ} (hr : 0 ≤ r) (hx : ∀ k, x k ∈ G k) (hy : Reach G r x y) :
     Defined (Reach G r x) x y := by
@@ -37,8 +40,11 @@ theorem Reach.defined {x y : K → ℤ} (hr : 0 ≤ r) (hx : ∀ k, x k ∈ G k)
 
 theorem reach_finite (x : K → ℤ) : {y | Defined (Reach G r x) x y}.Finite := by
   refine (Set.finite_Icc (fun k => x k - r) fun k => x k + r).subset fun y hy => ?_
-  constructor <;> intro k <;> have h := abs_le.1 (hy.point k).2 <;> simp only <;> linarith [h.1, h.2]
+  have hy' : Reach G r x y := Defined.point hy
+  have h := fun k => abs_le.1 (hy' k).2
+  exact ⟨fun k => show x k - r ≤ y k by linarith [(h k).1], fun k => show y k ≤ x k + r by linarith [(h k).2]⟩
 
+omit [Fintype K] in
 /-- Every value of a per-knob choice is reachable by itself, so their combination is reachable. -/
 theorem IsPerKnob.reach {φ : (K → ℤ) → ℝ} {x d : K → ℤ} (h : IsPerKnob φ (Reach G r x) x d) : Reach G r x d :=
   fun k => by simpa using (h k).1 k
@@ -47,28 +53,31 @@ theorem IsPerKnob.reach {φ : (K → ℤ) → ℝ} {x d : K → ℤ} (h : IsPerK
 def Grows (G : K → Set ℤ) (α : ℝ) (φ : (K → ℤ) → ℝ) (m : K → ℤ) : Prop :=
   ∀ x, (∀ k, x k ∈ G k) → ∀ k, α * |(x k : ℝ) - m k| ≤ φ x - φ m
 
+omit [Fintype K] [DecidableEq K] in
 theorem Grows.eq_of_le {φ : (K → ℤ) → ℝ} {m x : K → ℤ} (h : Grows G α φ m) (hα : 0 < α) (hx : ∀ k, x k ∈ G k)
     (hle : φ x ≤ φ m) : x = m := by
   funext k
   have h1 := h x hx k
   have h2 : |(x k : ℝ) - m k| ≤ 0 := by
     by_contra hpos
-    push_neg at hpos
-    have := mul_pos hα hpos
+    have := mul_pos hα (not_le.1 hpos)
     linarith
   have h3 : (x k : ℝ) = m k := sub_eq_zero.1 (abs_eq_zero.1 (le_antisymm h2 (abs_nonneg _)))
   exact_mod_cast h3
 
+omit [Fintype K] [DecidableEq K] in
 theorem Grows.min {φ : (K → ℤ) → ℝ} {m x : K → ℤ} (h : Grows G α φ m) (hα : 0 < α) (hx : ∀ k, x k ∈ G k) :
     φ m ≤ φ x := by
   by_contra! hlt
   exact absurd (h.eq_of_le hα hx hlt.le) (by rintro rfl; exact lt_irrefl _ hlt)
 
+omit [Fintype K] [DecidableEq K] in
 /-- From within reach of the best point, the best point is the joint choice, and the only one. -/
 theorem Grows.isJoint {φ : (K → ℤ) → ℝ} {m x : K → ℤ} (h : Grows G α φ m) (hα : 0 < α) (hm : ∀ k, m k ∈ G k)
     (hnear : ∀ k, |x k - m k| ≤ r) : IsJoint φ (Reach G r x) m :=
   ⟨fun k => ⟨hm k, by rw [abs_sub_comm]; exact hnear k⟩, fun _ hy => h.min hα fun k => (hy k).1⟩
 
+omit [Fintype K] [DecidableEq K] in
 theorem Grows.joint_eq {φ : (K → ℤ) → ℝ} {m x j : K → ℤ} (h : Grows G α φ m) (hα : 0 < α) (hm : ∀ k, m k ∈ G k)
     (hnear : ∀ k, |x k - m k| ≤ r) (hj : IsJoint φ (Reach G r x) j) : j = m :=
   h.eq_of_le hα (fun k => (hj.1 k).1) (hj.2 m (h.isJoint hα hm hnear).1)
@@ -82,6 +91,7 @@ theorem Grows.per_knob_step {φ : (K → ℤ) → ℝ} {m x d : K → ℤ} (h : 
   have h1 := per_knob_loss (reach_finite x) hd hj (hd.reach.defined hr hx) (Reach.defined hr hx hj.1)
   exact ⟨h1.1, h1.2.1.trans h1.2.2⟩
 
+omit [Fintype K] [DecidableEq K] in
 /-- A loss of at most `α (r - ρ)` leaves every knob within `r - ρ` of the best point, so within `r` of the next. -/
 theorem Grows.stays_near {φ : (K → ℤ) → ℝ} {m m' d : K → ℤ} (h : Grows G α φ m) (hα : 0 < α)
     (hd : ∀ k, d k ∈ G k) (hloss : φ d - φ m ≤ α * ((r : ℝ) - ρ)) (hdrift : ∀ k, |m' k - m k| ≤ ρ) (k : K) :

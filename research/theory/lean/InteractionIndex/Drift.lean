@@ -1,5 +1,6 @@
 import InteractionIndex.Run
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 
@@ -105,8 +106,9 @@ theorem perKnob_run (t : ℕ) : IsPerKnob (cost t) (Reach grid 1 (perKnob t)) (p
 theorem remainder_start (x : Fin 2 → ℤ) : remainder (cost 0) (perKnob 0) x =
     1.01 * (|(x 0 : ℝ) - x 1| - |(x 0 : ℝ) - 1| - |(x 1 : ℝ) - 1|) := by
   have h : |(1 : ℝ) - x 1| = |(x 1 : ℝ) - 1| := abs_sub_comm _ _
-  simp only [remainder, effect, cost, perKnob, Fin.sum_univ_two, update_self, ne_eq, one_ne_zero, zero_ne_one,
-    not_false_eq_true, update_of_ne, if_true, Nat.cast_zero, add_zero, Int.cast_one, sub_self, abs_zero, abs_one, h]
+  have hstart : ∀ i, perKnob 0 i = 1 := fun _ => rfl
+  simp only [remainder, effect, cost, Fin.sum_univ_two, update_self, update_zero_one, update_one_zero, hstart,
+    ↓reduceIte, Nat.cast_zero, add_zero, Int.cast_one, sub_self, abs_zero, abs_one, h]
   ring
 
 /-- The decision at step 0 has the index 2.02. -/
@@ -140,8 +142,8 @@ theorem index_later (t : ℕ) :
     index (cost (t + 1)) (Reach grid 1 (perKnob (t + 1))) (perKnob (t + 1)) = 0 := by
   have hzero : ∀ x, remainder (cost (t + 1)) (perKnob (t + 1)) x = 0 := by
     intro x
-    simp only [remainder, effect, cost, Fin.sum_univ_two, update_self, ne_eq, one_ne_zero, zero_ne_one,
-      not_false_eq_true, update_of_ne, Nat.add_eq_zero, and_false, if_false, add_zero]
+    simp only [remainder, effect, cost, Fin.sum_univ_two, update_self, update_zero_one, update_one_zero,
+      if_neg (Nat.succ_ne_zero t)]
     ring
   have himage : remainder (cost (t + 1)) (perKnob (t + 1)) ''
       {x | Defined (Reach grid 1 (perKnob (t + 1))) (perKnob (t + 1)) x} = {0} := by
@@ -151,7 +153,7 @@ theorem index_later (t : ℕ) :
       exact hzero x
     · rintro rfl
       exact ⟨perKnob (t + 1), defined_self (Reach.refl zero_le_one fun _ => trivial), hzero _⟩
-  simp [index, himage]
+  rw [index, himage, csSup_singleton, csInf_singleton, sub_self]
 
 /-- What the per-knob run pays beyond the joint run at every step. -/
 theorem excess_step (t : ℕ) : cost t (perKnob (t + 1)) - cost t (joint (t + 1)) = 2 := by

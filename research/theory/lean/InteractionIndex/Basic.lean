@@ -70,6 +70,11 @@ theorem remainder_axis (φ : (∀ k, V k) → ℝ) (x₀ : ∀ k, V k) (k : K) (
   rw [remainder, h, effect]
   ring
 
+/-- Two knobs: changing one leaves the other. -/
+theorem update_zero_one {β : Type*} (x : Fin 2 → β) (v : β) : update x 0 v 1 = x 1 := by simp
+
+theorem update_one_zero {β : Type*} (x : Fin 2 → β) (v : β) : update x 1 v 0 = x 0 := by simp
+
 theorem remainder_sub_le_index (hfin : {x | Defined F x₀ x}.Finite) (hx : Defined F x₀ x) (hy : Defined F x₀ y) :
     remainder φ x₀ x - remainder φ x₀ y ≤ index φ F x₀ :=
   sub_le_sub (le_csSup (hfin.image _).bddAbove ⟨x, hx, rfl⟩) (csInf_le (hfin.image _).bddBelow ⟨y, hy, rfl⟩)

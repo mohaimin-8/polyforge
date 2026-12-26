@@ -1,5 +1,6 @@
 import InteractionIndex.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
@@ -45,6 +46,9 @@ theorem remainder_table (a b ab : ℝ) (x : Two) :
   cases x 0 <;> cases x 1 <;> simp
   ring
 
+theorem table_both (a b ab : ℝ) : table a b ab (fun _ => true) = ab := by
+  simp [table]
+
 /-- With every point feasible the index at the origin is the size of the one mixed difference. -/
 theorem index_table {a b ab : ℝ} (h : 0 ≤ ab - a - b) : index (table a b ab) always origin = ab - a - b := by
   have hmax : IsGreatest (remainder (table a b ab) origin '' {x | Defined always origin x}) (ab - a - b) := by
@@ -73,11 +77,12 @@ theorem bound_is_tight {ρ η : ℝ} (hη : 0 < η) (hρ : η < ρ) :
     refine ⟨trivial, fun v _ => ?_⟩
     fin_cases k <;> cases v <;> simp [hη.le]
   · intro x _
-    simp only [table_first, if_true, table]
+    rw [table_first, if_pos rfl, table]
     split_ifs <;> linarith
-  · rw [index_table (by linarith)]
+  · have h : 0 ≤ ρ - 2 * η - -η - -η := by linarith
+    rw [index_table h]
     ring
-  · simp only [table_first, if_true, table]
+  · rw [table_both, table_first, if_pos rfl]
     ring
 
 /-- With ties broken towards the move, Theorem 1 holds with equality: the loss is the whole index. -/
@@ -89,11 +94,12 @@ theorem per_knob_loss_attained {ρ : ℝ} (hρ : 0 ≤ ρ) :
     refine ⟨trivial, fun v _ => ?_⟩
     fin_cases k <;> cases v <;> simp
   · intro x _
-    simp only [table_origin, table]
+    rw [table_origin, table]
     split_ifs <;> linarith
-  · rw [index_table (by linarith)]
+  · have h : 0 ≤ ρ - 0 - 0 := by linarith
+    rw [index_table h]
     ring
-  · simp [table]
+  · rw [table_both, table_origin, sub_zero]
 
 /-- Theorem 2 holds with equality too: a coordinate-wise minimum that loses minus the remainder of the optimum. -/
 theorem one_knob_loss_attained {ρ : ℝ} (hρ : 0 ≤ ρ) :
@@ -103,9 +109,10 @@ theorem one_knob_loss_attained {ρ : ℝ} (hρ : 0 ≤ ρ) :
   · intro k v _
     fin_cases k <;> cases v <;> simp
   · intro x _
-    simp only [table]
-    split_ifs <;> simp [hρ]
-  · simp [table]
+    rw [table_both, table]
+    split_ifs <;> linarith
+  · rw [table_both, table_origin]
+    ring
   · simp [remainder_table]
 
 /-- Feasible points of the next example: all but the second knob's move alone. -/
@@ -133,11 +140,11 @@ theorem hypothesis_needed :
       cases v <;> simp
     · refine ⟨by simp [noSecondAlone, origin], fun v hv => ?_⟩
       cases v
-      · simp [origin]
+      · simp [table, origin]
       · simp [noSecondAlone, origin] at hv
   · simp [noSecondAlone]
   · intro x _
-    simp only [table]
+    rw [table_both, table]
     split_ifs <;> norm_num
   · rw [hdef]
     simp [origin]
@@ -151,8 +158,8 @@ theorem hypothesis_needed :
         simp [remainder_table, h1]
       · rintro rfl
         exact ⟨origin, (hdef _).2 (by simp [origin]), remainder_self _ _⟩
-    simp [index, himage]
-  · simp only [table_first, if_true, table]
+    rw [index, himage, csSup_singleton, csInf_singleton, sub_self]
+  · rw [table_both, table_first, if_pos rfl]
     norm_num
 
 end InteractionIndex

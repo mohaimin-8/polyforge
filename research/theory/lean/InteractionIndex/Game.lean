@@ -32,6 +32,7 @@ theorem shared_isExactPotential : IsExactPotential φ (fun _ : K => φ) :=
 theorem isNash_iff_isCoordMin : IsNash (fun _ : K => φ) x ↔ IsCoordMin φ (fun _ => True) x :=
   ⟨fun h => ⟨trivial, fun k v _ => h k v⟩, fun h k v => h.2 k v trivial⟩
 
+omit [DecidableEq K] in
 /-- T6, 3: on a finite box no sequence of strictly improving moves goes on for ever, so iterated one-knob search
 stops; and it stops only where no single-knob move improves, which is a coordinate-wise minimum. -/
 theorem improvement_stops [Finite (∀ k, V k)] (s : ℕ → ∀ k, V k) : ∃ n, ¬φ (s (n + 1)) < φ (s n) := by
@@ -92,11 +93,9 @@ theorem misaligned_at_index_zero :
     (∀ x₀ x, remainder value x₀ x = 0) ∧ IsNash thrift (fun _ => false) ∧
       value (fun _ => false) - value (fun _ => true) = 2 := by
   refine ⟨fun x₀ x => ?_, fun k v => ?_, ?_⟩
-  · simp only [remainder, effect, value, Fin.sum_univ_two, update_self, ne_eq, one_ne_zero, not_false_eq_true,
-      update_of_ne, zero_ne_one]
+  · simp only [remainder, effect, value, Fin.sum_univ_two, update_self, update_zero_one, update_one_zero]
     ring
-  · simp only [thrift]
-    split_ifs <;> norm_num
+  · cases v <;> simp [thrift]
   · norm_num [value]
 
 end InteractionIndex
