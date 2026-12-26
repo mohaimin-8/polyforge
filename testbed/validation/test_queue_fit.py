@@ -94,6 +94,24 @@ def test_the_warm_up_loop_is_not_used(calibration, tmp_path):
     assert qf.fit(rows, meta) == qf.fit(without, meta)
 
 
+def test_a_loop_that_was_measured_again_replaces_the_first(calibration, tmp_path):
+    points = [p for p in cq.plan() if p.name in ("warm", "mid_slots_4", "small_r1")]
+    rows = [r for p in points for r in loop_rows(p, np.random.default_rng(1))]
+    cq.write_rows(tmp_path / "requests.csv.gz", rows)
+    meta = {"started": "c", "finished": "d", "points": [{**cq.describe(p), "took_s": 7.0} for p in points]}
+    (tmp_path / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    first, before = qf.read_calibration(calibration)
+    both, after = qf.with_repeats(calibration, tmp_path)
+    again = ("mid_slots_4", "small_r1")
+    assert [r for r in both if r.point not in again] == [r for r in first if r.point not in again]
+    assert [r for r in both if r.point in again] == [r for r in qf.read_calibration(tmp_path)[0] if r.point in again]
+    assert [p["name"] for p in after["points"]] == [p["name"] for p in before["points"]]
+    assert {p["name"] for p in after["points"] if p.get("took_s") == 7.0} == set(again)
+    assert "Measured again" in qf.report(qf.fit(both, after), after)
+    assert "Measured again" not in qf.report(qf.fit(first, before), before)
+    assert qf.with_repeats(calibration, None) == (first, before)
+
+
 def test_failed_requests_are_left_out(calibration, tmp_path):
     rows = list(csv.DictReader(qf.gzip.open(calibration / "requests.csv.gz", "rt", encoding="utf-8")))
     empty = dict.fromkeys(("prompt_n", "prompt_ms", "predicted_n", "predicted_ms"), "")

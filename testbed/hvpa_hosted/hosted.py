@@ -3,8 +3,9 @@
 What runs is testbed/hvpa's own code, which H8 froze: live.py, pilot.py, calibrate_service.py, smoke_live.py. `fitted`
 changes, for the length of a block, only what four cores cannot give and what a fresh machine makes needless:
 
-  - the load generators (k6, and the calibration's) ask the scheduler for 0.1 core instead of one. They used at most
-    0.05 on the laptop. Their limit stays one core;
+  - the load generators (k6, and the calibration's) ask the scheduler for 0.1 core instead of one. The
+    calibration's used at most 0.05 of its core on the laptop (testbed/hvpa/DEVIATIONS.md, 16 November). Their
+    limit stays one core;
   - the calibration measures the horizontal points that fit three cores (POINTS);
   - a run is made once. When it is not a measurement, its whole schedule starts again on another machine.
 
