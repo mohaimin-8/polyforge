@@ -15,7 +15,11 @@ Everything is read from calibrate_queue.py's rows; no cell takes part.
           one theta per tier and one gamma, least squares over all loops with
           equal weights and no intercept: one request alone has speed 1.
 
-    python queue_fit.py --calibration calibration_v3   # parameters.json, CALIBRATION.md
+The rate at which a pool of n pods gets through the calibration's requests with
+every slot taken is written as WP11's curves are (small_r1/ and so on), where
+cell_schedules.py looks for the capacity that scales a cell's demand.
+
+    python queue_fit.py --calibration calibration_v3   # parameters.json, CALIBRATION.md, <tier>_r<n>/
 """
 
 from __future__ import annotations
@@ -160,6 +164,25 @@ def load_plant(path: Path) -> qs.Plant:
     return plant(json.loads(path.read_text(encoding="utf-8")))
 
 
+def capacities(p: Mapping) -> dict[tuple[str, int], float]:
+    """Requests per second of every pool that was measured full with its tier alone."""
+    out = {}
+    for m in p["loops"]:
+        tier, _, pods = m["point"].partition("_r")
+        if tier in TIERS and pods.isdigit():
+            out[tier, int(pods)] = m["speed"] * int(pods) / p["tiers"][tier]["l0_s"]
+    return out
+
+
+def write_capacities(p: Mapping, folder: Path) -> None:
+    for (tier, pods), rate in capacities(p).items():
+        target = folder / f"{tier}_r{pods}"
+        target.mkdir(exist_ok=True)
+        meta = {"tier": tier, "replicas": pods, "mu_trace_rps": rate, "source": f"queue_fit.py, loop {target.name}"}
+        text = json.dumps(meta, indent=1) + "\n"
+        (target / "load_curve_meta.json").write_text(text, encoding="utf-8", newline="\n")
+
+
 def report(p: Mapping, meta: Mapping) -> str:
     e = p["standard_errors"]
     out = ["# WP11c: the short calibration", "",
@@ -179,6 +202,13 @@ def report(p: Mapping, meta: Mapping) -> str:
             "|---|---|---:|---:|---:|---:|---:|---:|"]
     out += [f"| {m['point']} | {m['tier']} | {m['in_service']} | {m['others']} | {m['requests']} | {m['speed']:.3f} | "
             f"{m['fitted']:.3f} | {m['speed'] / m['fitted']:.3f} |" for m in p["loops"]]
+    pools = [f"{tier} x{pods} {rate:.3f}" for (tier, pods), rate in capacities(p).items()]
+    out += ["", f"Requests per second with every slot taken: {', '.join(pools)}."]
+    if clocks := [x["clock"] for x in meta["points"] if x.get("clock")]:
+        mhz = [c["mean_mhz"] for c in clocks]
+        out += ["", f"The processor's clock was held at {clocks[0]['held_mhz']} MHz. Its mean over a loop lay between "
+                f"{min(mhz):.0f} and {max(mhz):.0f} MHz, the package's power at most at "
+                f"{max(c['mean_watt'] for c in clocks):.1f} W."]
     return "\n".join([*out, ""])
 
 
@@ -189,6 +219,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     rows, meta = read_calibration(args.calibration)
     p = fit(rows, meta)
     (args.calibration / "parameters.json").write_text(json.dumps(p, indent=1) + "\n", encoding="utf-8", newline="\n")
+    write_capacities(p, args.calibration)
     text = report(p, meta)
     (args.calibration / "CALIBRATION.md").write_text(text, encoding="utf-8", newline="\n")
     print(text)

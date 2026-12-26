@@ -21,7 +21,9 @@ A run whose generator fell behind (p99 schedule lag over MAX_P99_LAG_MS) or
 whose posture did not read back is marked invalid and rerun by
 --redo-invalid. Order: three rounds, each all 20 cells in a fresh seeded
 permutation, so drift over the campaign does not line up with any factor.
-A finished valid run is skipped on a rerun.
+A finished valid run is skipped on a rerun. With --hold-clock (WP11c) the
+processor's clock is held and recorded during the whole campaign, and a run
+during which it left its limit is no measurement (validation/host_clock.py).
 
     python run_cells.py --schedules ../out/schedules --tokens ../out/tokens.json \
         --admin-key-file ../out/admin-key.txt --out ../out/validation
@@ -30,6 +32,7 @@ A finished valid run is skipped on a rerun.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import ctypes
 import json
 import os
@@ -37,18 +40,19 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Callable, Iterator, Sequence
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
 TESTBED = HERE.parent
 REPO = TESTBED.parent
-for p in (TESTBED / "actuator", TESTBED / "scripts"):
+for p in (TESTBED / "actuator", TESTBED / "scripts", HERE):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
 import actuate  # noqa: E402
+import host_clock  # noqa: E402
 from check_run import prometheus_query  # noqa: E402
 
 SEED = 20261114
@@ -64,6 +68,7 @@ READY_TIMEOUT_S = 600.0
 QUIET_TIMEOUT_S = 900.0
 POLL_S = 5.0
 PREDICTIONS = HERE / "predictions.json"
+ClockOf = Callable[[float, float], "dict | None"]
 
 
 def run_order(cells: Sequence[int], rounds: int = ROUNDS, seed: int = SEED) -> list[tuple[int, int]]:
@@ -227,8 +232,16 @@ def k6_lag_p99(summary_path: Path) -> float:
         return float("inf")
 
 
+@contextlib.contextmanager
+def steady_clock(log: Path) -> Iterator[ClockOf]:
+    """The clock held at its limit for the block; what it gives says how the clock was between two times."""
+    mhz = host_clock.HELD_MHZ
+    with host_clock.held(mhz), host_clock.Watch(log) as watch:
+        yield lambda start, end: host_clock.summary(watch.between(start, end), mhz)
+
+
 def run_one(cell: dict, run: int, schedule_dir: Path, tokens: Path, out: Path, actuator: actuate.Actuator,
-            slo_ms: float, commit: str, order: int) -> dict:
+            slo_ms: float, commit: str, order: int, clock: ClockOf = lambda start, end: None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     pins = json.loads((schedule_dir / "pins.json").read_text(encoding="utf-8"))
     rec: dict = {"cell": cell["cell"], "run": run, "order": order, "pools": cell["pools"],
@@ -267,9 +280,36 @@ def run_one(cell: dict, run: int, schedule_dir: Path, tokens: Path, out: Path, a
         problems.append("no k6 samples")
     if (power := power_problem(rec)) is not None:
         problems.append(power)
+    rec["clock"] = clock(rec["start_unix"], rec["end_unix"])
+    if (unsteady := host_clock.problem(rec["clock"])) is not None:
+        problems.append(unsteady)
     rec.update(problems=problems, valid=not problems, complete=True)
     (out / "run.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
     return rec
+
+
+def run_all(order: Sequence[tuple[int, int]], cells: dict, preds: dict, args: argparse.Namespace,
+            actuator: actuate.Actuator, commit: str, clock: ClockOf) -> None:
+    """Every run of the order that is not finished; one run's trouble does not end the campaign."""
+    for i, (c, r) in enumerate(order):
+        run_dir = args.out / f"cell{c:02d}" / f"run{r}"
+        done = run_dir / "run.json"
+        if done.exists():
+            prev = json.loads(done.read_text(encoding="utf-8"))
+            if should_skip(prev, args.redo_invalid):
+                continue
+            if prev.get("complete"):
+                print(f"cell {c} run {r}: redone, the earlier record kept in {keep_replaced(run_dir)}", flush=True)
+        try:
+            rec = run_one(cells[c], r, args.schedules / f"cell{c:02d}", args.tokens, run_dir, actuator,
+                          preds[c]["slo_ms"], commit, i, clock)
+        except Exception as err:  # one run's trouble (a timeout, a kubectl error) must not end the campaign
+            rec = {"cell": c, "run": r, "order": i, "complete": True, "valid": False, "k6_exit": None,
+                   "lag_p99_ms": float("nan"), "problems": [f"{type(err).__name__}: {err}"[:400]]}
+            run_dir.mkdir(parents=True, exist_ok=True)
+            done.write_text(json.dumps(rec, indent=1), encoding="utf-8")
+        print(f"[{i + 1}/{len(order)}] cell {c} run {r}: k6 {rec['k6_exit']}, lag p99 {rec['lag_p99_ms']:.0f} ms, "
+              f"{'valid' if rec['valid'] else 'INVALID: ' + '; '.join(rec['problems'])}", flush=True)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -284,6 +324,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="print the order and stop")
     ap.add_argument("--cells", type=Path, default=HERE / "cells.json")
     ap.add_argument("--predictions", type=Path, default=PREDICTIONS)
+    ap.add_argument("--hold-clock", action="store_true", help="hold and record the processor's clock (WP11c)")
     args = ap.parse_args(argv)
     design = json.loads(args.cells.read_text(encoding="utf-8"))
     cells = {c["cell"]: c for c in design["cells"]}
@@ -297,25 +338,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     actuator = actuate.Actuator(bounds=bounds, kube=actuate.KubectlKube(bounds.namespace, context=CONTEXT),
                                 knobs=actuate.GatewayKnobs(GATEWAY, actuate.admin_key(args.admin_key_file)),
                                 log=actuate.jsonl_logger(args.out / "actuator.jsonl"))
-    for i, (c, r) in enumerate(order):
-        run_dir = args.out / f"cell{c:02d}" / f"run{r}"
-        done = run_dir / "run.json"
-        if done.exists():
-            prev = json.loads(done.read_text(encoding="utf-8"))
-            if should_skip(prev, args.redo_invalid):
-                continue
-            if prev.get("complete"):
-                print(f"cell {c} run {r}: redone, the earlier record kept in {keep_replaced(run_dir)}", flush=True)
-        try:
-            rec = run_one(cells[c], r, args.schedules / f"cell{c:02d}", args.tokens, run_dir, actuator,
-                          preds[c]["slo_ms"], commit, i)
-        except Exception as err:  # one run's trouble (a timeout, a kubectl error) must not end the campaign
-            rec = {"cell": c, "run": r, "order": i, "complete": True, "valid": False, "k6_exit": None,
-                   "lag_p99_ms": float("nan"), "problems": [f"{type(err).__name__}: {err}"[:400]]}
-            run_dir.mkdir(parents=True, exist_ok=True)
-            done.write_text(json.dumps(rec, indent=1), encoding="utf-8")
-        print(f"[{i + 1}/{len(order)}] cell {c} run {r}: k6 {rec['k6_exit']}, lag p99 {rec['lag_p99_ms']:.0f} ms, "
-              f"{'valid' if rec['valid'] else 'INVALID: ' + '; '.join(rec['problems'])}", flush=True)
+    clock = steady_clock(args.out / "clock.csv") if args.hold_clock else contextlib.nullcontext(lambda start, end: None)
+    with clock as clock_of:
+        run_all(order, cells, preds, args, actuator, commit, clock_of)
     return 0
 
 

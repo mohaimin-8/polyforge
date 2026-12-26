@@ -145,8 +145,10 @@ def report(p: Mapping, meta: Mapping, failed: Mapping[str, int]) -> str:
         out.append(f"| {tier} | {x['l0_s']:.3f} | {x['alone_mean_s']:.3f} | {a['per_prompt_token_s']:.5f} | "
                    f"{a['per_answer_token_s']:.4f} | {a['r2']:.3f} | {x['capacity_rps']:.2f} | "
                    f"{math.exp(x['gamma']) - 1:+.1%} |")
-    out += ["", f"The latency target of the cells is {SLO_FACTOR:g} times the {SLO_TIER} tier's L0: {p['slo_s']:.3f} s.",
-            "", "| loop | replica | in flight | other busy replicas | requests | speed | seconds per request |",
+    out += ["",
+            f"The latency target of the cells is {SLO_FACTOR:g} times the {SLO_TIER} tier's L0: {p['slo_s']:.3f} s.",
+            "",
+            "| loop | replica | in flight | other busy replicas | requests | speed | seconds per request |",
             "|---|---:|---:|---:|---:|---:|---:|"]
     for x in p["tiers"].values():
         out += [f"| {m['loop']} | {m['replica']} | {m['in_flight']} | {m['others']} | {m['requests']} | "

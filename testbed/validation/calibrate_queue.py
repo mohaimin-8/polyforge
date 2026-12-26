@@ -18,9 +18,10 @@ from offset 100,000), which no cell uses. One CSV row per request: its loop,
 its start and end on the client's clock, and the server's own token counts and
 times. Before every point the pools are set through the actuator, every pod is
 ready and no model server holds a request. A first loop warms the processor up
-and is not used. Parameters are fitted by queue_fit.py. `--points` repeats
-some of the points later, with the same prompts, to see whether the host's
-speed has changed.
+and is not used. The processor's clock is held and recorded all the time
+(host_clock.py); a loop during which it left its limit does not count.
+Parameters are fitted by queue_fit.py. `--points` repeats some of the points
+later, with the same prompts, to see whether the host's speed has changed.
 
     python calibrate_queue.py --prompts ../out/calibration_prompts.json --out calibration_v3
     python calibrate_queue.py --prompts ../out/calibration_prompts.json --out calibration_v3_after \
@@ -49,6 +50,7 @@ for p in (HERE, TESTBED / "measure"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+import host_clock  # noqa: E402
 import load_curve  # noqa: E402
 
 SLOTS = load_curve.SLOTS
@@ -161,8 +163,9 @@ def describe(point: Point) -> dict:
 
 
 def run(points: Sequence[Point], senders: Mapping[str, Send], prepare: Callable[[Point], None], out: Path,
-        facts: Mapping) -> dict:
-    """Measure the points in order; the files are rewritten after each, so a stop loses one point."""
+        facts: Mapping, clock: Callable[[float, float], dict] = lambda start, end: {}) -> dict:
+    """Measure the points in order; the files are rewritten after each, so a stop loses one point. `clock` says what
+    the processor's clock was between two times."""
     out.mkdir(parents=True, exist_ok=True)
     rows: list[dict] = []
     meta: dict = {**facts, "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "points": [], "slots": SLOTS,
@@ -174,7 +177,7 @@ def run(points: Sequence[Point], senders: Mapping[str, Send], prepare: Callable[
         rows += new
         failed = sum(1 for r in new if r["error"])
         meta["points"].append({**describe(point), "started_unix": t0, "took_s": round(time.time() - t0, 1),
-                               "requests": len(new), "failed": failed})
+                               "requests": len(new), "failed": failed, "clock": clock(t0, time.time())})
         meta["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         write_rows(out / "requests.csv.gz", rows)
         (out / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8", newline="\n")
@@ -214,8 +217,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     facts = {"host": load_curve.host_facts(), "prompts": len(prompts),
              "cluster": {t: load_curve.deployment_facts(DEPLOYMENT[t], "pf-testbed", "kind-polyforge-testbed")
                          for t in PORT}}
-    meta = run(points, senders, testbed_prepare(args.out / "actuator.jsonl"), args.out, facts)
-    return 1 if any(p["failed"] for p in meta["points"]) else 0
+    mhz = host_clock.HELD_MHZ
+    with host_clock.held(mhz), host_clock.Watch(args.out / "clock.csv") as watch:
+        meta = run(points, senders, testbed_prepare(args.out / "actuator.jsonl"), args.out, facts,
+                   lambda start, end: host_clock.summary(watch.between(start, end), mhz))
+    unsteady = {p["name"]: x for p in meta["points"] if (x := host_clock.problem(p["clock"]))}
+    print("\n".join([f"{name}: {x}" for name, x in unsteady.items()] or ["the clock kept to its limit in every loop"]))
+    return 1 if unsteady or any(p["failed"] for p in meta["points"]) else 0
 
 
 if __name__ == "__main__":

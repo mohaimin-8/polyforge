@@ -126,9 +126,25 @@ def test_the_step_form_remembers_an_overload():
     assert before[20.25] > 9.0                               # two steps after the burst its queue is still there
 
 
-def test_nobody_stays_longer_than_the_timeout_in_the_step_form():
-    out = stays(qs.fluid({"small": [60] * 12, "mid": [0] * 12}, {"small": 1, "mid": 1}, plant(timeout_s=30.0)))
-    assert max(out.values()) <= 30.5
+def test_who_would_wait_past_the_timeout_has_left_the_queue_of_the_step_form():
+    counts = {"small": [60] * 12 + [1] * 6, "mid": [0] * 18}
+    out = qs.fluid(counts, {"small": 1, "mid": 1}, plant(theta=0.0, timeout_s=30.0))
+    assert 29.0 <= max(x.wait_s for x in out) <= 30.0
+    assert stays(out)[175.25] == pytest.approx(2.4, abs=0.2)     # 55 s after the overload nothing is left of it
+
+
+def test_a_request_of_the_step_form_counts_itself_in_the_crowd_it_finds():
+    out = stays(qs.fluid({"small": [2.5] * 12, "mid": [0] * 12}, {"small": 1, "mid": 1}, plant(theta=0.0)))
+    assert out[60.25] == pytest.approx(2.0 * 1.5, abs=0.02)      # half a request is there: 0.25/s, 2 s each
+    two = stays(qs.fluid({"small": [5.0] * 12, "mid": [0] * 12}, {"small": 2, "mid": 1}, plant(theta=0.0)))
+    assert two[60.25] == pytest.approx(2.0, abs=0.02)            # one request in two pods: it finds an empty one
+
+
+def test_a_request_of_the_step_form_waits_for_a_slot_and_is_then_served_in_a_full_pod():
+    out = [x for x in qs.fluid({"small": [40, 0, 0], "mid": [0] * 3}, {"small": 1, "mid": 1},
+                               plant(theta=0.0, timeout_s=1e6)) if x.t == 9.75]
+    assert out[0].wait_s == pytest.approx((39.0 - 4) * 2.0 - 9.75, abs=0.6)     # 39 of 40 came before, 4 in service
+    assert out[0].service_s == pytest.approx(4 * 2.0)
 
 
 def test_the_step_form_agrees_with_the_requests_when_there_are_many():

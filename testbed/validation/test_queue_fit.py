@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import calibrate_queue as cq  # noqa: E402
+import cell_schedules as cs  # noqa: E402
 import queue_fit as qf  # noqa: E402
 import queue_sim as qs  # noqa: E402
 
@@ -51,6 +52,25 @@ def calibration(tmp_path_factory) -> Path:
     meta = {"started": "a", "finished": "b", "points": [cq.describe(p) for p in points]}
     (out / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     return out
+
+
+def test_the_capacity_of_every_full_pool_is_written_where_the_schedules_look_for_it(calibration, tmp_path):
+    p = qf.fit(*qf.read_calibration(calibration))
+    qf.write_capacities(p, tmp_path)
+    assert sorted(x.name for x in tmp_path.iterdir()) == ["mid_r1", "mid_r2", "small_r1", "small_r2", "small_r3"]
+    for tier, pods in (("small", 3), ("mid", 2)):
+        others = (pods - 1) * qs.CORES[tier]
+        rate = pods * qs.SLOTS ** THETA[tier] * math.exp(GAMMA * others) / p["tiers"][tier]["l0_s"]
+        assert cs.capacity(tmp_path, tier, pods) == pytest.approx(rate, rel=0.01)
+
+
+def test_the_report_says_how_steady_the_clock_was(calibration):
+    rows, meta = qf.read_calibration(calibration)
+    clock = {"held_mhz": 1200, "samples": 9, "mean_mhz": 1207.4, "mean_watt": 8.9}
+    held = {**meta, "points": [{**p, "clock": clock} for p in meta["points"]]}
+    p = qf.fit(rows, meta)
+    assert "held at 1200 MHz. Its mean over a loop lay between 1207 and 1207 MHz" in qf.report(p, held)
+    assert "clock" not in qf.report(p, meta)
 
 
 def test_the_fit_recovers_the_laws_and_the_lone_line(calibration):

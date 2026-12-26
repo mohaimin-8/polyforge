@@ -22,8 +22,10 @@ short calibration, calibrate_queue.py):
             still unanswered after `timeout_s` leaves, as k6's client does.
   steps     `fluid`: the same laws for the number of requests in each tier,
             without chance: a step's arrivals come evenly over it and fill the
-            tier's pods evenly. It needs nothing but counts per step, so a
-            campaign of whole days can run it.
+            tier's pods evenly. A request waits until fewer than all slots are
+            ahead of it, and is then served at the speed of the crowd it finds
+            there, itself included. This needs nothing but counts per step, so
+            a campaign of whole days can run it.
 
 The sizes of single requests are not known in advance: `simulate` is given
 draws from the calibration's requests, `fluid` their lognormal spread.
@@ -62,6 +64,10 @@ class Tier:
     def speed(self, k: float) -> float:
         """How fast a pod works with k requests in service, one alone being 1. Below one it is idle at times."""
         return k ** self.theta if k > 1.0 else k
+
+    def service_s(self, k: float) -> float:
+        """Mean seconds a request takes in service with k in its pod."""
+        return self.l0_s * k / self.speed(k)
 
 
 @dataclass(frozen=True)
@@ -218,7 +224,7 @@ def lognormal_cdf(x: float, mean: float, sigma: float) -> float:
 @dataclass(frozen=True)
 class Slice:
     """Requests that arrived together in the step form: their number, and the certain wait and the mean
-    service time of each."""
+    service time of each. Where the two together pass the time-out, the client has left without an answer."""
     tier: str
     t: float
     n: float
@@ -260,18 +266,18 @@ class _Flow:
         self.inside = max(0.0, came - left)
 
     def slices(self, name: str, dt: float, plant: Plant) -> list[Slice]:
-        """How long the arrivals of each sub-step stayed: until as many have left as came before them."""
-        left = np.asarray(self.left)
-        full = self.tier.l0_s * plant.slots / self.tier.speed(plant.slots)
+        """The wait and the service time of each sub-step's arrivals, those of the request in their middle."""
+        came, left = np.asarray(self.came), np.asarray(self.left)
+        room, last = plant.slots * self.pods, len(self.slowdown) - 1
         out = []
         for s, n in enumerate(self.arrivals):
             if n <= 0:
                 continue
-            middle = 0.5 * (self.came[s] + self.came[s + 1])
-            j = int(np.searchsorted(left, middle))
-            stay = max(self.tier.l0_s, (j - s - 0.5) * dt)
-            service = min(stay, full * self.slowdown[s])
-            out.append(Slice(name, (s + 0.5) * dt, float(n), stay - service, service))
+            ahead = 0.5 * (came[s] + came[s + 1])
+            enters = min(max(s, int(np.searchsorted(left, ahead - room))), last)
+            crowd = min(came[enters] - left[enters] + 1.0, room) / self.pods
+            out.append(Slice(name, (s + 0.5) * dt, float(n), (enters - s - 0.5) * dt if enters > s else 0.0,
+                             self.tier.service_s(crowd) * self.slowdown[enters]))
         return out
 
 

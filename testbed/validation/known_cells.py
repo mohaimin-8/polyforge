@@ -1,10 +1,11 @@
 """The queue model on the 40 cells that were known when it was chosen (WP11c, before its registration).
 
-No validation: the model's form was chosen with the cells of WP11 and WP11b in view. It shows where the registered
-parameters stand on them, through the very tools that will predict and score the new cells, and how often a set of
-20 cells like these would meet both targets: sets of 20 drawn from the 40 without replacement.
+No validation: the model's form was chosen with the cells of WP11 and WP11b in view. It shows where the model stands
+on them, through the very tools that will predict and score the new cells, with the parameters of the speed the host
+had when they ran (november.py: fitted to loops, not to a cell); and how often a set of 20 cells like these would meet
+both targets: sets of 20 drawn from the 40 without replacement.
 
-    python known_cells.py --parameters calibration_v3/parameters.json --out KNOWN_CELLS_V3.md
+    python known_cells.py --parameters november_parameters.json --out KNOWN_CELLS_V3.md
 """
 
 from __future__ import annotations

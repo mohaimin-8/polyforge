@@ -1,0 +1,102 @@
+# H10 (research/registration/PROTOCOL_MEMORY.md): programme 2's comparison on a plant that
+# remembers, on GitHub Actions while the laptop runs the live testbed.
+#
+#   memory/tune*  before the protocol: WP9's arms tuned on that plant (memory_tuning.py), one
+#                 shard per job, then the chosen configurations -> artifact "tuning"
+#   memory/run*   the registered campaign (memory_campaign.py) at the commit that holds its
+#                 protocol, its design and its draw; it runs once -> artifact "campaign"
+#
+# Nothing is committed here: the artifacts are checked and committed by hand.
+name: memory
+
+on:
+  push:
+    branches: ["memory/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONHASHSEED: "0"
+  PYTHONUNBUFFERED: "1"
+  SHARDS: "20"
+
+jobs:
+  tune:
+    if: startsWith(github.ref_name, 'memory/tune')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: research/requirements-campaigns.txt
+      - run: pip install -r research/requirements-campaigns.txt
+      - name: This shard's tuning runs
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: >
+          python research/registration/memory_tuning.py tune --shard "$SHARD" --shards "$SHARDS"
+          --out "rows/$SHARD.csv.gz" --processes 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rows-${{ matrix.shard }}
+          path: rows
+          if-no-files-found: error
+          retention-days: 30
+
+  select:
+    needs: tune
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: research/requirements-campaigns.txt
+      - run: pip install -r research/requirements-campaigns.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rows-*
+          path: shards
+      - name: Every run there once, and the choices
+        run: python research/registration/memory_tuning.py select --rows shards --out tuning
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tuning
+          path: tuning
+          if-no-files-found: error
+          retention-days: 90
+
+  campaign:
+    if: startsWith(github.ref_name, 'memory/run')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: research/requirements-campaigns.txt
+      - run: pip install -r research/requirements-campaigns.txt
+      - name: The registered campaign, once
+        run: python research/registration/memory_campaign.py --processes 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign
+          path: research/registration/memory
+          retention-days: 90

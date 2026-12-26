@@ -2,9 +2,10 @@
 
   prepare  from the draw: the cells, their schedules, and every form's predictions. These are committed and
            time-stamped (research/registration/timestamps.py) before any run.
-  run      only if that is so: every cell three times (run_cells.py), up to PASSES passes over the runs that are not
-           measurements, the calibration's single requests once more (did the host's speed change?), the runs' data
-           copied into the repository, and the score. It can be started again after a stop: finished runs are kept.
+  run      only if that is so: every cell three times (run_cells.py) with the processor's clock held as in the
+           calibration (host_clock.py), up to PASSES passes over the runs that are not measurements, the
+           calibration's single requests once more (did the host's speed change?), the runs' data copied into the
+           repository, and the score. It can be started again after a stop: finished runs are kept.
 
     python wp11c.py prepare
     python wp11c.py run          # for the laptop: tools/detach.py + tools/keepawake.py
@@ -33,7 +34,7 @@ import small_draw  # noqa: E402
 import timestamps  # noqa: E402
 
 PROTOCOL, DRAW, STAMPS = HERE / "PROTOCOL_V3.md", HERE / "draw_v3.json", HERE / "stamps_v3"
-NOVEMBER, CALIBRATION, AFTER = HERE / "calibration", HERE / "calibration_v3", HERE / "calibration_v3_after"
+CALIBRATION, AFTER = HERE / "calibration_v3", HERE / "calibration_v3_after"
 CELLS, INPUTS = HERE / "cells_v3.json", HERE / "inputs_v3"
 PREDICTIONS, OLD = HERE / "predictions_v3.json", HERE / "predictions_v3_wp11b.json"
 RUNS, REPORT, PLOT = HERE / "runs_v3", HERE / "VALIDATION_V3.md", HERE / "validation_v3_bland_altman.png"
@@ -42,6 +43,7 @@ SCHEDULES, RAW = OUT / "schedules_v3", OUT / "validation_v3"
 PROMPT_OFFSET = 50_000          # no earlier cell or calibration read a turn between here and 100,000
 PASSES = 3
 RUN_FILES = ("k6-samples.csv.gz", "k6-summary.json", "check.json", "run.json")
+CAMPAIGN_FILES = ("actuator.jsonl", "clock.csv")
 DRIFT_POINTS = ("warm", "small_alone_last", "mid_alone_last")
 
 
@@ -56,12 +58,12 @@ def derived_seeds(master: str) -> dict[str, int]:
 def prepare_steps(seeds: Mapping[str, int]) -> list[list[str]]:
     return [
         tool("cells.py", "--seed", seeds["cells"], "--out", CELLS),
-        tool("cell_schedules.py", "cells", "--cells", CELLS, "--curves", NOVEMBER, "--out", SCHEDULES,
+        tool("cell_schedules.py", "cells", "--cells", CELLS, "--curves", CALIBRATION, "--out", SCHEDULES,
              "--inputs", INPUTS, "--seed", seeds["schedules"], "--prompt-offset", PROMPT_OFFSET),
         tool("predict_queue.py", "--parameters", CALIBRATION / "parameters.json", "--cells", CELLS,
              "--inputs", INPUTS, "--out", PREDICTIONS),
-        tool("predict.py", "--calibration", NOVEMBER, "--cells", CELLS, "--inputs", INPUTS,
-             "--replica-scaling", "fitted", "--out", OLD)]
+        tool("predict_old.py", "--parameters", CALIBRATION / "parameters.json", "--cells", CELLS,
+             "--inputs", INPUTS, "--out", OLD)]
 
 
 def execute(steps: Sequence[Sequence[str]]) -> None:
@@ -116,22 +118,27 @@ def keep_runs(raw: Path, kept: Path) -> int:
         for name in RUN_FILES:
             if (run / name).exists():
                 shutil.copyfile(run / name, target / name)
-    if (raw / "actuator.jsonl").exists():
-        shutil.copyfile(raw / "actuator.jsonl", kept / "actuator.jsonl")
+    for name in CAMPAIGN_FILES:
+        if (raw / name).exists():
+            shutil.copyfile(raw / name, kept / name)
     return len(runs)
+
+
+def cells_step() -> list[str]:
+    return tool("run_cells.py", "--cells", CELLS, "--predictions", PREDICTIONS, "--schedules", SCHEDULES,
+                "--tokens", OUT / "tokens.json", "--admin-key-file", OUT / "admin-key.txt", "--out", RAW,
+                "--hold-clock")
 
 
 def campaign() -> None:
     check_registered()
     order = run_cells.run_order([c["cell"] for c in json.loads(CELLS.read_text(encoding="utf-8"))["cells"]])
-    cells = tool("run_cells.py", "--cells", CELLS, "--predictions", PREDICTIONS, "--schedules", SCHEDULES,
-                 "--tokens", OUT / "tokens.json", "--admin-key-file", OUT / "admin-key.txt", "--out", RAW)
-    execute([cells])
+    execute([cells_step()])
     for _ in range(PASSES):
         if not (left := to_redo(RAW, order)):
             break
         print(f"not measurements yet: {left}", flush=True)
-        execute([[*cells, "--redo-invalid"]])
+        execute([[*cells_step(), "--redo-invalid"]])
     if not (AFTER / "meta.json").exists():
         execute([tool("calibrate_queue.py", "--prompts", OUT / "calibration_prompts.json", "--out", AFTER,
                       "--points", *DRIFT_POINTS)])

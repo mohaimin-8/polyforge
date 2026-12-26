@@ -35,10 +35,16 @@ def test_every_step_reads_what_an_earlier_one_or_the_calibration_wrote():
     cells, schedules, queue, old = wp11c.prepare_steps({"cells": 11, "schedules": 22})
     assert cells[1:4] == ["cells.py", "--seed", "11"]
     assert schedules[schedules.index("--seed") + 1] == "22" and "50000" in schedules
-    assert str(wp11c.CALIBRATION / "parameters.json") in queue and str(wp11c.NOVEMBER) in old
+    assert schedules[schedules.index("--curves") + 1] == str(wp11c.CALIBRATION)
+    for step in (queue, old):
+        assert step[step.index("--parameters") + 1] == str(wp11c.CALIBRATION / "parameters.json")
     for step in (schedules, queue, old):
         assert str(wp11c.CELLS) in step and str(wp11c.INPUTS) in step
-    assert old[old.index("--replica-scaling") + 1] == "fitted"
+    assert old[1] == "predict_old.py" and (HERE / old[1]).exists()
+
+
+def test_every_cell_runs_with_the_clock_held():
+    assert "--hold-clock" in wp11c.cells_step() and wp11c.cells_step()[1] == "run_cells.py"
 
 
 def test_only_runs_that_are_no_measurement_are_redone(tmp_path):

@@ -16,7 +16,8 @@ short calibration (queue_fit.py); nothing measured in a cell takes part.
   apart     descriptive: `requests` with gamma = 0, every pod on a processor
             of its own, to show what the shared host is worth.
 
-On time means answered within SLO_MS, the target of WP11 and WP11b. Scored:
+On time means answered within the latency target of WP11 and WP11b, carried
+from November's speed of the host to the calibration's (november.py). Scored:
 the requests after the warm-up. Every metric is defined as score.measure_run
 defines it for a run.
 
@@ -46,12 +47,12 @@ for p in (HERE, HERE.parent / "scripts"):
 
 import cell_hits  # noqa: E402
 import cell_schedules as cs  # noqa: E402
+import november  # noqa: E402
 import queue_fit  # noqa: E402
 import queue_sim as qs  # noqa: E402
 from cell_hits import COMPLETION_BYTES, NEIGHBOURS, NeighborIndex, TenantCache  # noqa: E402
 from check_run import quantile  # noqa: E402
 
-SLO_MS = 9724.033            # WP11's and WP11b's: 3 x the small tier's L0 as measured in November
 REPLICATIONS = 60
 SEED = 20261227
 SCORED_S = cs.DURATION_S - cs.WARMUP_S
@@ -211,16 +212,17 @@ def cost_usd(cell: Mapping) -> float:
 def predict_cell(cell: Mapping, inputs: Path, parameters: Path, replications: int = REPLICATIONS) -> dict:
     path = inputs / f"cell{cell['cell']:02d}.csv.gz"
     table = cs.read_table(path)
-    plant = queue_fit.load_plant(parameters)
+    fitted = json.loads(parameters.read_text(encoding="utf-8"))
+    plant, slo_ms = queue_fit.plant(fitted), november.slo_ms(fitted)
     meta = cs.wp6_meta_path()
     known = pd.read_parquet(meta, columns=["doc", "key_bytes"])
     vectors = np.load(str(meta).replace(".meta.parquet", ".f32.npy"), mmap_mode="r")
     docs, key_bytes = known["doc"].tolist(), known["key_bytes"].to_numpy()
     knob = {t: cs.CACHE_KNOB_MB[cell["cache"]] for t in cs.TENANTS}
-    cache, slo_s = CellCache(table, vectors, docs, key_bytes, knob), SLO_MS / 1000
+    cache, slo_s = CellCache(table, vectors, docs, key_bytes, knob), slo_ms / 1000
     cost = cost_usd(cell)
     apart = dataclasses.replace(plant, gamma=0.0)
-    return {"cell": cell["cell"], "slo_ms": SLO_MS, "scored_s": SCORED_S,
+    return {"cell": cell["cell"], "slo_ms": slo_ms, "scored_s": SCORED_S,
             "requests": sum(not r["warmup"] for r in table), "cost": cost,
             **by_requests(cell, table, plant, cache, slo_s, replications),
             "steps": {**by_steps(cell, table, plant, HitReplay(vectors, docs, key_bytes, knob), slo_s), "cost": cost},
@@ -235,7 +237,7 @@ def predict_all(cells: Path, inputs: Path, parameters: Path, workers: int, repli
         predictions = [j.result() for j in jobs]
     p = json.loads(parameters.read_text(encoding="utf-8"))
     return {"rules": {"primary": "requests", "secondary_with_the_same_targets": "steps", "descriptive": "apart",
-                      "slo_ms": SLO_MS, "warmup_s": cs.WARMUP_S, "replications": replications, "seed": SEED,
+                      "slo_ms": november.slo_ms(p), "warmup_s": cs.WARMUP_S, "replications": replications, "seed": SEED,
                       "slots": qs.SLOTS, "timeout_s": qs.TIMEOUT_S, "price_core_hr": PRICE_CORE_HR},
             "parameters": {"sha256": hashlib.sha256(parameters.read_bytes()).hexdigest(), "gamma": p["gamma"],
                            "tiers": {t: {k: x[k] for k in ("l0_s", "theta", "cores")} for t, x in p["tiers"].items()}},

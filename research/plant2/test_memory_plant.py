@@ -105,6 +105,28 @@ def test_the_law_is_the_step_form_of_the_testbed_model(plant_b):
         assert late[k] == pytest.approx(1 - within / n if n else 0.0, abs=1e-6)
 
 
+def test_after_a_scale_down_a_newcomer_waits_for_the_replicas_that_are_left(plant_b):
+    plant, many = plant_b(), dataclasses.replace(ONE_SMALL, replicas=10)
+    plant.evaluate(PREMIUM, many, rps(9 * CAPACITY))             # ten replicas keep up, some hundred are in service
+    plant.evaluate(PREMIUM, ONE_SMALL, rps(0.1 * CAPACITY))
+    line = plant.lines["a"]
+    ahead = line.came[mp.PER_STEP] - line.left[mp.PER_STEP]
+    until_a_slot = (ahead - mp.SLOTS) / CAPACITY
+    assert ahead > 5 * mp.SLOTS and until_a_slot > 5.0
+    first = mp.entries([line.came[k] for k in range(mp.PER_STEP + 1)], line.left, [640] * mp.PER_STEP + [64] * 400)
+    assert (first[-1] - mp.PER_STEP) * mp.DT_S == pytest.approx(until_a_slot, abs=1.0)
+    late = plant.late_shares(line)
+    assert late[0] < 0.6 and late[1] > 0.95
+
+
+def test_who_comes_later_never_gets_a_slot_earlier():
+    rng = np.random.default_rng(0)
+    came, left, room = np.cumsum(rng.integers(0, 9, 60)), np.cumsum(rng.integers(0, 7, 60)), rng.integers(1, 5, 60) * 4
+    got = mp.entries(came.tolist(), left.tolist(), room.tolist())
+    slow = [next((j for j in range(s, 60) if came[s] - left[j] <= room[j]), 59) for s in range(60)]
+    assert got.tolist() == slow and (np.diff(got) >= 0).all()
+
+
 def test_a_refused_tenant_loses_its_new_requests_while_the_line_drains(plant_b):
     plant = plant_b()
     plant.evaluate(PREMIUM, ONE_SMALL, rps(3 * CAPACITY))

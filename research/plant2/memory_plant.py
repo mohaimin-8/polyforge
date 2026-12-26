@@ -6,6 +6,8 @@ under the simulator, for mode B's tenants, whose pools share no processor:
 
   - the admitted misses of a step arrive evenly over it and are served first come, first served;
   - a replica serves up to SLOTS of them at once, k together at k ** theta times the speed of one;
+  - a request waits until there is a slot behind those before it, under the replicas then in force, and is served at
+    the speed of the crowd it finds there, itself included;
   - a request that is not answered after TIMEOUT_S leaves.
 
 L0 is the plant's single-stream latency of the tier and theta gives a full replica the plant's measured capacity, so
@@ -30,7 +32,7 @@ import sys
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterator, Mapping
+from typing import Iterator, Mapping, Sequence
 
 import numpy as np
 
@@ -119,6 +121,19 @@ class Line:
         self.tiers.append(tier)
 
 
+def entries(ahead: Sequence[float], left: Sequence[float], room: Sequence[float]) -> np.ndarray:
+    """For the arrivals of every sub-step the first sub-step, from their own on, in which the `ahead` requests that
+    came before them, less those that have left, fit into the slots (or the last one). Who comes later never enters
+    earlier, so one pass over the sub-steps finds them all, also when the pool shrinks in between."""
+    out, j = [], 0
+    for s, before in enumerate(ahead):
+        j = max(j, s)
+        while j < len(room) - 1 and before - left[j] > room[j]:
+            j += 1
+        out.append(j)
+    return np.array(out)
+
+
 def on_time(target_s: np.ndarray, wait_s: np.ndarray, service_s: np.ndarray, sigma: float) -> np.ndarray:
     """The chance of each request to be answered within its target after its wait."""
     return np.array([model._lognormal_cdf(t - w, s, sigma) for t, w, s in zip(target_s, wait_s, service_s)])
@@ -170,13 +185,11 @@ class MemoryPlant:
         came, left = np.array(line.came), np.array(line.left)
         replicas = np.array(line.replicas)
         n = PER_STEP * len(line.steps)
-        new = np.diff(came)[:n]
-        served_to = np.maximum.accumulate(left[:-1] + SLOTS * replicas)     # whoever is before this has a slot
-        s = np.arange(n)
-        entry = np.minimum(np.maximum(np.searchsorted(served_to, came[:n] + 0.5 * new), s), len(replicas) - 1)
+        new, s = np.diff(came)[:n], np.arange(n)
+        entry = entries((came[:n] + 0.5 * new).tolist(), line.left, (SLOTS * replicas).tolist())
         wait = np.where(entry > s, (entry - s - 0.5) * DT_S, 0.0)
-        inside = came[:-1] - left[:-1]
-        crowd = np.minimum(inside, SLOTS * replicas)[entry] / replicas[entry]
+        found = came[:-1] - left[:-1]
+        crowd = np.minimum(found + 1.0, SLOTS * replicas)[entry] / replicas[entry]
         service = np.array([self.services[line.tiers[j]].time_s(k) for j, k in zip(entry, crowd)])
         target = np.repeat([x.target_s for x in line.steps], PER_STEP)
         within = (new * np.where(new > 0.0, on_time(target, wait, service, self.sigma), 0.0)).reshape(-1, PER_STEP)
