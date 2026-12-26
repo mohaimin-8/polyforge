@@ -91,7 +91,13 @@ theorem perKnob_run (t : ℕ) : IsPerKnob (cost t) (Reach grid 1 (perKnob t)) (p
     refine ⟨reach_iff.2 fun i => ?_, fun v hv => ?_⟩
     · by_cases h : i = k
       · subst h
-        simp [perKnob]
+        rw [update_self]
+        have hstep : perKnob (t + 1 + 1) i - perKnob (t + 1) i = -1 := by
+          change (1 : ℤ) - ((t + 1 : ℕ) : ℤ) - (1 - (t : ℤ)) = -1
+          push_cast
+          ring
+        rw [hstep]
+        norm_num
       · simp [perKnob, update_of_ne h]
     · have hstep : |v - (1 - (t : ℤ))| ≤ 1 := by simpa [perKnob] using reach_iff.1 hv k
       have hlow : (1 : ℝ) ≤ (v : ℝ) + (t + 1) := by
@@ -143,7 +149,7 @@ theorem index_later (t : ℕ) :
   have hzero : ∀ x, remainder (cost (t + 1)) (perKnob (t + 1)) x = 0 := by
     intro x
     simp only [remainder, effect, cost, Fin.sum_univ_two, update_self, update_zero_one, update_one_zero,
-      if_neg (Nat.succ_ne_zero t)]
+      ite_eq_right (Nat.succ_ne_zero t)]
     ring
   have himage : remainder (cost (t + 1)) (perKnob (t + 1)) ''
       {x | Defined (Reach grid 1 (perKnob (t + 1))) (perKnob (t + 1)) x} = {0} := by

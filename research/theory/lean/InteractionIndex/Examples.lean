@@ -77,12 +77,12 @@ theorem bound_is_tight {ρ η : ℝ} (hη : 0 < η) (hρ : η < ρ) :
     refine ⟨trivial, fun v _ => ?_⟩
     fin_cases k <;> cases v <;> simp [hη.le]
   · intro x _
-    rw [table_first, if_pos rfl, table]
+    rw [table_first, ite_eq_left rfl, table]
     split_ifs <;> linarith
   · have h : 0 ≤ ρ - 2 * η - -η - -η := by linarith
     rw [index_table h]
     ring
-  · rw [table_both, table_first, if_pos rfl]
+  · rw [table_both, table_first, ite_eq_left rfl]
     ring
 
 /-- With ties broken towards the move, Theorem 1 holds with equality: the loss is the whole index. -/
@@ -159,7 +159,7 @@ theorem hypothesis_needed :
       · rintro rfl
         exact ⟨origin, (hdef _).2 (by simp [origin]), remainder_self _ _⟩
     rw [index, himage, csSup_singleton, csInf_singleton, sub_self]
-  · rw [table_both, table_first, if_pos rfl]
+  · rw [table_both, table_first, ite_eq_left rfl]
     norm_num
 
 end InteractionIndex
