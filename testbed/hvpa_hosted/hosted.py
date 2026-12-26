@@ -1,0 +1,183 @@
+"""WP17's live code on a hosted machine: smoke, calibration, and one schedule at a time (programme 2).
+
+What runs is testbed/hvpa's own code, which H8 froze: live.py, pilot.py, calibrate_service.py, smoke_live.py. `fitted`
+changes, for the length of a block, only what four cores cannot give and what a fresh machine makes needless:
+
+  - the load generators (k6, and the calibration's) ask the scheduler for 0.1 core instead of one. They used at most
+    0.05 on the laptop. Their limit stays one core;
+  - the calibration measures the horizontal points that fit three cores (POINTS);
+  - a run is made once. When it is not a measurement, its whole schedule starts again on another machine.
+
+  smoke        one 7-minute run per arm: does the machinery work? No number of it enters anything.
+  calibrate    the service's curves and the CPU that the node leaves for it, for research/hvpa/calibration.py.
+  pilot-plan   the pilot's schedules (pilot.py's six per live regime) in the form of a plan.
+  numbers      the numbers of a plan's schedules, for the workflow's matrix.
+  schedule     one schedule of a plan: its three arms back to back on this machine. It refuses a machine that is not
+               as fast as the calibration's or leaves the service another share of its CPU, and ends with exit code 1
+               unless all three runs are measurements.
+
+    python hosted.py schedule --plan plan.json --number 7 --calibration DIR --machine machine.json --out runs
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import copy
+import json
+import sys
+from pathlib import Path
+from typing import Callable, Iterator, Mapping, Sequence
+
+HERE = Path(__file__).resolve().parent
+TESTBED = HERE.parent
+REPO = TESTBED.parent
+for p in (HERE, TESTBED / "hvpa", REPO / "research" / "hvpa"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+import calibrate_service as cs  # noqa: E402
+import live  # noqa: E402
+import machine  # noqa: E402
+import pilot  # noqa: E402
+
+GENERATOR_CPU, PLANNER_CPU = "100m", 0.25      # what a load generator asks for; hvpa_arms.planner's cores
+POINTS = ((2, 1.0), (3, 1.0), (6, 0.5), (8, 0.25))   # (pods, cores per pod), at most three cores
+SPEED_TOLERANCE = 0.10    # of the calibration machine's, as host_speed.TOLERANCE for the laptop
+NODE_TOLERANCE = 0.01     # cores
+CALIBRATION, MACHINE = "calibration.json", "machine.json"      # in a calibration's folder
+
+
+def smaller(make: Callable[..., dict]) -> Callable[..., dict]:
+    """The same Job, its container asking for GENERATOR_CPU; the limit stays."""
+    def job(*args: object, **kwargs: object) -> dict:
+        made = copy.deepcopy(make(*args, **kwargs))
+        made["spec"]["template"]["spec"]["containers"][0]["resources"]["requests"]["cpu"] = GENERATOR_CPU
+        return made
+    return job
+
+
+@contextlib.contextmanager
+def fitted() -> Iterator[None]:
+    """testbed/hvpa's modules fitted to a hosted machine inside the block."""
+    reserve = cs.cpu_cores(GENERATOR_CPU) + PLANNER_CPU
+    changes = ((live, "k6_job", smaller(live.k6_job)), (cs, "job", smaller(cs.job)), (cs, "REPLICA_POINTS", POINTS),
+               (cs, "LIVE_RESERVE", reserve), (pilot, "ATTEMPTS", 1))
+    kept = [(module, name, getattr(module, name)) for module, name, _ in changes]
+    for module, name, value in changes:
+        setattr(module, name, value)
+    try:
+        yield
+    finally:
+        for module, name, value in kept:
+            setattr(module, name, value)
+
+
+def node_free(ask: Callable[..., str] = live.kubectl) -> dict:
+    """What the node leaves for the service, as the calibration counts it (calibrate_service.free_cpu)."""
+    node = json.loads(ask("get", "nodes", "-o", "json"))["items"][0]
+    return cs.free_cpu(node, json.loads(ask("get", "pods", "-A", "-o", "json"))["items"])
+
+
+def pilot_plan(predictions: Mapping) -> dict:
+    """The pilot of testbed/hvpa/pilot.py as a plan: schedule k has shape k mod 6, order k mod 6 and seed k."""
+    import workloads
+
+    shapes = workloads.all_shapes()
+    schedules = [{"k": k, "shape": shapes[k % len(shapes)], "order": list(pilot.order(k)), "seed": k}
+                 for k in range(pilot.PAIRS)]
+    return {"design": "WP17 live pilot on hosted machines: testbed/hvpa/pilot.py's schedules",
+            "regimes": [{"width": w, "sigma": s, "targets": targets, "schedules": schedules}
+                        for w, s, targets, _ in pilot.regimes(pilot.contrasts(predictions))]}
+
+
+def numbered(plan: Mapping) -> list[tuple[dict, dict]]:
+    """Every (regime, schedule) of a plan, in the plan's order: a schedule's number is its place here."""
+    return [(r, sc) for r in plan["regimes"] for sc in r["schedules"]]
+
+
+def refusal(now: Mapping, free: Mapping, calibration: Path) -> str | None:
+    """Why this machine is not the one that was calibrated, if so."""
+    then = json.loads((calibration / MACHINE).read_text(encoding="utf-8"))
+    if not machine.as_fast(now, then, SPEED_TOLERANCE):
+        return f"the machine hashes {now['sha256_mb_s']} MB/s, the calibration's {then['sha256_mb_s']}"
+    cores = json.loads((calibration / CALIBRATION).read_text(encoding="utf-8"))["node_cpu"]
+    if abs(free["node_cpu"] - cores) > NODE_TOLERANCE:
+        return f"the node leaves {free['node_cpu']:.2f} cores for the service, the calibration's {cores:.2f}"
+    return None
+
+
+def run_schedule(plan: Mapping, number: int, calibration: Path, out: Path) -> list[str]:
+    """The arms of one schedule, back to back; the names of those without a measurement."""
+    import service_plant
+
+    regime, sc = numbered(plan)[number]
+    plant = service_plant.from_calibration(calibration)
+    demand = live.schedule(sc["shape"], regime["sigma"], sc["seed"], plant.slo_s, plant)
+    js = pilot.run_schedule(out, regime["width"], regime["sigma"], sc["k"], regime["targets"], demand, calibration,
+                            arms=tuple(sc["order"]))
+    return [arm for arm in sc["order"] if arm not in js]
+
+
+def smoke(calibration: Path, predictions: Path, out: Path) -> int:
+    """smoke_live.py's check with its files and folders given; 1 when an arm's check fails."""
+    import run_pilot
+    import service_plant
+    import smoke_live
+    import workloads
+
+    run_pilot.CALIBRATION, smoke_live.OUT, smoke_live.SCRATCH = calibration, out, out / "scratch"
+    targets = smoke_live.pilot_targets(json.loads(predictions.read_text(encoding="utf-8")))
+    plant = service_plant.from_calibration(calibration)
+    regime, base = smoke_live.smoke_regime(plant), workloads.base_rps(plant)
+    recs = [smoke_live.run_arm(arm, float(targets[arm]), regime, base) for arm in pilot.ARMS]
+    return smoke_live.write(smoke_live.report(recs, base, ""), 1 if any(r["problems"] for r in recs) else 0)
+
+
+def schedule(args: argparse.Namespace) -> int:
+    plan = json.loads(args.plan.read_text(encoding="utf-8"))
+    regime, sc = numbered(plan)[args.number]
+    now, free = json.loads(args.machine.read_text(encoding="utf-8")), node_free()
+    place = pilot.record_path(args.out, regime["width"], regime["sigma"], sc["k"], "A4").parent
+    place.mkdir(parents=True, exist_ok=True)
+    (place / MACHINE).write_text(json.dumps({**now, "node": free}, indent=1) + "\n", encoding="utf-8", newline="\n")
+    if why := refusal(now, free, args.calibration):
+        print(f"no run on this machine: {why}")
+        return 1
+    missing = run_schedule(plan, args.number, args.calibration / CALIBRATION, args.out)
+    print(f"schedule {args.number} (w{regime['width']} s{regime['sigma']} k{sc['k']}): "
+          + (f"no measurement of {', '.join(missing)}" if missing else "every arm measured"))
+    return 1 if missing else 0
+
+
+def parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name, options in (("smoke", ("calibration", "predictions", "out")), ("calibrate", ("out",)),
+                          ("pilot-plan", ("predictions", "out")), ("numbers", ("plan",)),
+                          ("schedule", ("plan", "calibration", "machine", "out"))):
+        one = sub.add_parser(name)
+        for option in options:
+            one.add_argument(f"--{option}", type=Path, required=True)
+        if name == "schedule":
+            one.add_argument("--number", type=int, required=True)
+    return ap
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    if args.cmd == "numbers":
+        print(json.dumps(list(range(len(numbered(json.loads(args.plan.read_text(encoding="utf-8"))))))))
+        return 0
+    if args.cmd == "pilot-plan":
+        plan = pilot_plan(json.loads(args.predictions.read_text(encoding="utf-8")))
+        args.out.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8", newline="\n")
+        return 0
+    with fitted():
+        if args.cmd == "calibrate":
+            return cs.main(["--out", str(args.out)])
+        return smoke(args.calibration, args.predictions, args.out) if args.cmd == "smoke" else schedule(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

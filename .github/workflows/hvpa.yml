@@ -1,0 +1,140 @@
+# WP17 on hosted machines (testbed/hvpa_hosted): the live runs of the second system, a fresh Arm
+# machine with four cores of its own per job.
+#
+#   hvpa/smoke*      one 7-minute run per arm on the laptop's calibration: does the machinery work?
+#   hvpa/calibrate*  the service's curves on such a machine, then the fitted plant and the twin's
+#                    predictions, before any live run -> artifact "calibration"
+#   hvpa/pilot*      the pilot: six schedules per live regime -> artifacts "runs-<number>"
+#   hvpa/main*       the registered campaign, one job per schedule of the committed plan
+#
+# A schedule whose job fails starts again as a whole, on another machine ("re-run failed jobs").
+# Nothing is committed here: the artifacts are checked and committed by hand.
+name: hvpa
+
+on:
+  push:
+    branches: ["hvpa/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+  HOSTED: testbed/hvpa_hosted
+
+jobs:
+  smoke:
+    if: startsWith(github.ref_name, 'hvpa/smoke')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/hvpa-machine
+      - run: >
+          python "$HOSTED/hosted.py" smoke --calibration research/hvpa/calibration.json
+          --predictions research/hvpa/predictions.json --out smoke
+      - if: always()
+        run: kubectl get pods -A -o wide; kubectl describe node | sed -n '/Non-terminated/,$p'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: |
+            smoke
+            machine.json
+          retention-days: 30
+
+  calibrate:
+    if: startsWith(github.ref_name, 'hvpa/calibrate')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/hvpa-machine
+      - run: python "$HOSTED/hosted.py" calibrate --out curves
+      - run: cp machine.json curves/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: curves
+          path: curves
+          if-no-files-found: error
+          retention-days: 90
+
+  predict:
+    needs: calibrate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: research/requirements-campaigns.txt
+      - run: pip install -q -r research/requirements-campaigns.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: curves
+          path: curves
+      - name: The fitted plant, and the twin's predictions on it
+        run: |
+          python research/hvpa/calibration.py --curves curves --node-cpu-file curves/node_cpu.json --out curves/calibration.json
+          python research/hvpa/twin_predict.py --calibration curves/calibration.json --out curves/predictions.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibration
+          path: curves
+          if-no-files-found: error
+          retention-days: 90
+
+  plan:
+    if: startsWith(github.ref_name, 'hvpa/pilot') || startsWith(github.ref_name, 'hvpa/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      plan: ${{ steps.which.outputs.plan }}
+      numbers: ${{ steps.which.outputs.numbers }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r research/requirements-campaigns.txt
+      - id: which
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          case "$BRANCH" in hvpa/pilot*) plan=pilot_plan.json;; *) plan=main_plan.json;; esac
+          echo "plan=$HOSTED/$plan" >> "$GITHUB_OUTPUT"
+          echo "numbers=$(python "$HOSTED/hosted.py" numbers --plan "$HOSTED/$plan")" >> "$GITHUB_OUTPUT"
+
+  schedule:
+    needs: plan
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        number: ${{ fromJSON(needs.plan.outputs.numbers) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/hvpa-machine
+      - name: One schedule, its three arms back to back
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+          NUMBER: ${{ matrix.number }}
+        run: >
+          python "$HOSTED/hosted.py" schedule --plan "$PLAN" --number "$NUMBER"
+          --calibration "$HOSTED/calibration" --machine machine.json --out runs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runs-${{ matrix.number }}-${{ github.run_attempt }}
+          path: runs
+          retention-days: 90
