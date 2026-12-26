@@ -27,8 +27,9 @@ times the speed of one. These cards do not follow a power (`research/gpu/SERVING
 every `k` is the measured one.
 
 **Forms.** `requests` (primary): every request of a cell, 20 runs, a metric is predicted by its mean. `steps`
-(secondary): the same laws on the counts per 10 s step, without chance. `static` (described, no target): the
-simulator's registered step model with these pools' measured latency and capacity.
+(secondary): the same laws on the counts per 10 s step, without chance; a request waits until fewer than all slots
+are ahead of it, and is then served at the speed of the crowd it finds, itself included. `static` (described, no
+target): the simulator's registered step model with these pools' measured latency and capacity.
 
 **Parameters.** Fitted once by `gpu_fit.py` to closed loops on the same kind of machine (`loops/`,
 @@LOOPS@@). No cell takes part.
