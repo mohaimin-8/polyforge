@@ -1,0 +1,199 @@
+"""The queue model's parameters from the short calibration (programme 2, WP11c).
+
+Everything is read from calibrate_queue.py's rows; no cell takes part.
+
+  alone   a request's lone time is a line in its prompt tokens and its answer
+          tokens, fitted by least squares to the requests that ran one at a
+          time. Every calibration request gets its lone time from that line,
+          so L0 and the sizes rest on all of them.
+  speed   what a pod gets done in a loop's window: the lone seconds of the
+          requests it served there (one served partly inside the window counts
+          in proportion), per second and pod. A request's service is the last
+          prompt_ms + predicted_ms before its answer, the server's own times.
+  laws    log speed = theta x log(requests in service)
+                      + gamma x cores kept busy by other pods,
+          one theta per tier and one gamma, least squares over all loops with
+          equal weights and no intercept: one request alone has speed 1.
+
+    python queue_fit.py --calibration calibration_v3   # parameters.json, CALIBRATION.md
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import json
+import math
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Mapping, Sequence
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import queue_sim as qs  # noqa: E402
+
+TIERS = ("small", "mid")
+SHORTEST_S = 1e-3        # a lone time below this is a line extended too far
+
+
+@dataclass(frozen=True)
+class Served:
+    """One answered request of a calibration loop."""
+    point: str
+    tier: str
+    start_s: float
+    end_s: float
+    prompt: float
+    answer: float
+    service_s: float
+
+
+@dataclass(frozen=True)
+class Speed:
+    """One tier in one loop: what the laws are fitted to."""
+    point: str
+    tier: str
+    in_service: int          # requests in service in each of its pods
+    others: int              # cores that other pods keep busy
+    speed: float             # lone seconds got through per second and pod
+    requests: int
+
+
+def read_calibration(folder: Path) -> tuple[list[Served], dict]:
+    with gzip.open(folder / "requests.csv.gz", "rt", encoding="utf-8") as f:
+        rows = [Served(r["point"], r["tier"], float(r["start_s"]), float(r["end_s"]), float(r["prompt_n"]),
+                       float(r["predicted_n"]), (float(r["prompt_ms"]) + float(r["predicted_ms"])) / 1000)
+                for r in csv.DictReader(f) if not r["error"]]
+    return rows, json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+
+
+def lone_line(rows: Sequence[Served]) -> tuple[np.ndarray, float]:
+    """(intercept, seconds per prompt token, seconds per answer token) and R squared."""
+    x = np.array([[1.0, r.prompt, r.answer] for r in rows])
+    y = np.array([r.end_s - r.start_s for r in rows])
+    beta, *_ = np.linalg.lstsq(x, y, rcond=None)
+    left = y - x @ beta
+    return beta, 1.0 - float(left @ left) / float(((y - y.mean()) ** 2).sum())
+
+
+def lone_seconds(r: Served, line: Sequence[float]) -> float:
+    return max(SHORTEST_S, float(line[0] + line[1] * r.prompt + line[2] * r.answer))
+
+
+def speed(rows: Sequence[Served], line: Sequence[float], window: Sequence[float], pods: int) -> float:
+    lo, hi = window
+    done = 0.0
+    for r in rows:
+        inside = max(0.0, min(r.end_s, hi) - max(r.end_s - r.service_s, lo))
+        done += lone_seconds(r, line) * inside / r.service_s
+    return done / (hi - lo) / pods
+
+
+def other_busy_cores(point: Mapping, tier: str) -> int:
+    """Cores kept busy, beside one pod of `tier`, by the pods that the point's loops load."""
+    pods = dict(zip(TIERS, point["pools"]))
+    return sum(qs.CORES[t] * pods[t] for t in point["workers"]) - qs.CORES[tier]
+
+
+def speeds(rows: Sequence[Served], meta: Mapping, lines: Mapping[str, Sequence[float]]) -> list[Speed]:
+    out = []
+    for point in meta["points"]:
+        if point["kind"] not in ("slots", "full", "together"):
+            continue
+        for tier, workers in point["workers"].items():
+            own = [r for r in rows if r.point == point["name"] and r.tier == tier]
+            pods = point["pools"][TIERS.index(tier)]
+            out.append(Speed(point["name"], tier, min(qs.SLOTS, workers // pods), other_busy_cores(point, tier),
+                             speed(own, lines[tier], point["window_s"], pods), len(own)))
+    return out
+
+
+def laws(measured: Sequence[Speed]) -> tuple[dict[str, float], dict[str, float], np.ndarray]:
+    """theta per tier and gamma, their standard errors, and the residuals of log speed."""
+    names = [*(f"theta_{t}" for t in TIERS), "gamma"]
+    x = np.array([[math.log(m.in_service) if m.tier == t else 0.0 for t in TIERS] + [float(m.others)]
+                  for m in measured])
+    y = np.log([m.speed for m in measured])
+    beta, *_ = np.linalg.lstsq(x, y, rcond=None)
+    left = y - x @ beta
+    freedom = len(y) - x.shape[1]
+    cov = np.linalg.inv(x.T @ x) * float(left @ left) / freedom
+    return dict(zip(names, beta.tolist())), dict(zip(names, np.sqrt(np.diag(cov)).tolist())), left
+
+
+def fit(rows: Sequence[Served], meta: Mapping) -> dict:
+    alone = {p["name"] for p in meta["points"] if p["kind"] == "alone"}
+    used = {p["name"] for p in meta["points"] if p["kind"] != "warm"}
+    lines, tiers = {}, {}
+    for tier in TIERS:
+        own = [r for r in rows if r.tier == tier and r.point in used]
+        ran_alone = [r for r in own if r.point in alone]
+        line, r2 = lone_line(ran_alone)
+        seconds = [lone_seconds(r, line) for r in own]
+        l0 = float(np.mean(seconds))
+        lines[tier] = line
+        tiers[tier] = {"l0_s": l0, "cores": qs.CORES[tier], "sizes": [round(s / l0, 6) for s in seconds],
+                       "line": {"intercept_s": float(line[0]), "per_prompt_token_s": float(line[1]),
+                                "per_answer_token_s": float(line[2]), "r2": r2, "requests": len(ran_alone)},
+                       "alone_mean_s": float(np.mean([r.end_s - r.start_s for r in ran_alone]))}
+    measured = speeds(rows, meta, lines)
+    values, errors, left = laws(measured)
+    for tier in TIERS:
+        tiers[tier]["theta"] = values[f"theta_{tier}"]
+    return {"tiers": tiers, "gamma": values["gamma"], "standard_errors": errors,
+            "residual_sd": float(np.std(left, ddof=3)),
+            "loops": [{**m.__dict__, "fitted": m.speed / math.exp(e)} for m, e in zip(measured, left)]}
+
+
+def plant(parameters: Mapping) -> qs.Plant:
+    return qs.Plant({t: qs.Tier(p["l0_s"], p["theta"], p["cores"], tuple(p["sizes"]))
+                     for t, p in parameters["tiers"].items()}, parameters["gamma"])
+
+
+def load_plant(path: Path) -> qs.Plant:
+    return plant(json.loads(path.read_text(encoding="utf-8")))
+
+
+def report(p: Mapping, meta: Mapping) -> str:
+    e = p["standard_errors"]
+    out = ["# WP11c: the short calibration", "",
+           "Generated by `testbed/validation/queue_fit.py` from the loops of `calibrate_queue.py` "
+           f"({meta['started']} to {meta['finished']}). No cell takes part.", "",
+           "| tier | L0 s | ran alone, mean s | s per prompt token | s per answer token | R2 of the line | requests | "
+           "theta (se) |", "|---|---:|---:|---:|---:|---:|---:|---|"]
+    for t, x in p["tiers"].items():
+        a = x["line"]
+        out.append(f"| {t} | {x['l0_s']:.3f} | {x['alone_mean_s']:.3f} | {a['per_prompt_token_s']:.4f} | "
+                   f"{a['per_answer_token_s']:.4f} | {a['r2']:.3f} | {len(x['sizes'])} | {x['theta']:.3f} "
+                   f"({e['theta_' + t]:.3f}) |")
+    out += ["", f"A pod's log speed changes by {p['gamma']:+.3f} (se {e['gamma']:.3f}) with every core that other "
+            f"pods keep busy: {math.exp(p['gamma']) - 1:+.1%}. The residuals of log speed have a standard deviation of "
+            f"{p['residual_sd']:.3f}.", "",
+            "| loop | tier | in service per pod | other busy cores | requests | speed | fitted | ratio |",
+            "|---|---|---:|---:|---:|---:|---:|---:|"]
+    out += [f"| {m['point']} | {m['tier']} | {m['in_service']} | {m['others']} | {m['requests']} | {m['speed']:.3f} | "
+            f"{m['fitted']:.3f} | {m['speed'] / m['fitted']:.3f} |" for m in p["loops"]]
+    return "\n".join([*out, ""])
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--calibration", type=Path, required=True)
+    args = ap.parse_args(argv)
+    rows, meta = read_calibration(args.calibration)
+    p = fit(rows, meta)
+    (args.calibration / "parameters.json").write_text(json.dumps(p, indent=1) + "\n", encoding="utf-8", newline="\n")
+    text = report(p, meta)
+    (args.calibration / "CALIBRATION.md").write_text(text, encoding="utf-8", newline="\n")
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

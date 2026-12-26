@@ -1,0 +1,31 @@
+# The theorems of research/theory/INDEX_THEORY.md, checked by Lean 4 against Mathlib
+# (research/theory/lean): the build compiles every proof, fails on any step left out and
+# on any axiom beyond Lean's standard three (InteractionIndex/Axioms.lean), and leanchecker
+# replays the finished proofs in Lean's kernel, apart from the elaborator that built them.
+name: lean
+
+on:
+  push:
+    branches-ignore: ["offload/**"]
+    paths: ["research/theory/lean/**", ".github/workflows/lean.yml"]
+  pull_request:
+    paths: ["research/theory/lean/**", ".github/workflows/lean.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: research/theory/lean
+          leanchecker: true
+      - name: The dependencies' versions
+        if: always()
+        run: cat research/theory/lean/lake-manifest.json

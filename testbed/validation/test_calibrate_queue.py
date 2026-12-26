@@ -10,6 +10,8 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
@@ -99,3 +101,11 @@ def test_an_existing_calibration_is_never_overwritten(tmp_path) -> None:
         assert "already" in str(stop)
     else:
         raise AssertionError("overwrote a calibration")
+
+
+def test_points_can_be_repeated_by_name_in_the_order_of_the_plan() -> None:
+    assert cq.chosen(None) == cq.plan()
+    again = cq.chosen(["mid_alone_last", "warm", "small_alone_last"])
+    assert [p.name for p in again] == ["warm", "small_alone_last", "mid_alone_last"]
+    with pytest.raises(SystemExit, match="no such point: small_r9"):
+        cq.chosen(["warm", "small_r9"])

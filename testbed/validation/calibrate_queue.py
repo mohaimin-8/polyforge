@@ -18,9 +18,13 @@ from offset 100,000), which no cell uses. One CSV row per request: its loop,
 its start and end on the client's clock, and the server's own token counts and
 times. Before every point the pools are set through the actuator, every pod is
 ready and no model server holds a request. A first loop warms the processor up
-and is not used. Parameters are fitted by queue_fit.py.
+and is not used. Parameters are fitted by queue_fit.py. `--points` repeats
+some of the points later, with the same prompts, to see whether the host's
+speed has changed.
 
     python calibrate_queue.py --prompts ../out/calibration_prompts.json --out calibration_v3
+    python calibrate_queue.py --prompts ../out/calibration_prompts.json --out calibration_v3_after \
+        --points warm small_alone_last mid_alone_last
 """
 
 from __future__ import annotations
@@ -98,6 +102,14 @@ def plan() -> tuple[Point, ...]:
     )
 
 
+def chosen(names: Sequence[str] | None) -> tuple[Point, ...]:
+    """The plan's points of these names, in the plan's order; the whole plan for None."""
+    points = plan()
+    if unknown := set(names or ()) - {p.name for p in points}:
+        raise SystemExit(f"no such point: {', '.join(sorted(unknown))}")
+    return points if names is None else tuple(p for p in points if p.name in names)
+
+
 @dataclass
 class Rows:
     rows: list[dict] = field(default_factory=list)
@@ -165,7 +177,7 @@ def run(points: Sequence[Point], senders: Mapping[str, Send], prepare: Callable[
                                "requests": len(new), "failed": failed})
         meta["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         write_rows(out / "requests.csv.gz", rows)
-        (out / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+        (out / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8", newline="\n")
         print(f"{point.name}: {len(new)} requests, {failed} failed, {time.time() - t0:.0f} s", flush=True)
     return meta
 
@@ -191,7 +203,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--prompts", type=Path, required=True, help="calibration prompts (cell_schedules.py)")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--points", nargs="+", default=None, help="only these points of the plan (default: all)")
     args = ap.parse_args(argv)
+    points = chosen(args.points)
     if (args.out / "meta.json").exists():
         raise SystemExit(f"{args.out} holds a calibration already; choose another folder")
     prompts = load_curve.schedule_prompts(str(args.prompts))
@@ -200,7 +214,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     facts = {"host": load_curve.host_facts(), "prompts": len(prompts),
              "cluster": {t: load_curve.deployment_facts(DEPLOYMENT[t], "pf-testbed", "kind-polyforge-testbed")
                          for t in PORT}}
-    meta = run(plan(), senders, testbed_prepare(args.out / "actuator.jsonl"), args.out, facts)
+    meta = run(points, senders, testbed_prepare(args.out / "actuator.jsonl"), args.out, facts)
     return 1 if any(p["failed"] for p in meta["points"]) else 0
 
 

@@ -1,0 +1,100 @@
+"""The parameter fit gives back the parameters of loops that were made from known ones."""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import calibrate_queue as cq  # noqa: E402
+import queue_fit as qf  # noqa: E402
+import queue_sim as qs  # noqa: E402
+
+THETA, GAMMA = {"small": 0.25, "mid": 0.4}, -0.22
+LINE = {"small": (0.05, 0.011, 0.05), "mid": (0.08, 0.017, 0.065)}
+
+
+def loop_rows(point: cq.Point, rng: np.random.Generator) -> list[dict]:
+    """The rows of a closed loop whose pods keep all their slots busy at the laws' speed."""
+    pods = dict(zip(("small", "mid"), point.pools))
+    rows = []
+    for tier, workers in point.workers.items():
+        k = min(qs.SLOTS, workers // pods[tier])
+        others = sum(qs.CORES[t] * pods[t] for t in point.workers) - qs.CORES[tier]
+        each = 1.0 if point.kind == "alone" else k ** (THETA[tier] - 1) * math.exp(GAMMA * others)
+        for slot in range(k * pods[tier]):
+            now, i = 0.0, 0
+            while (i < cq.ALONE_N) if point.seconds is None else (now < point.seconds):
+                p, a = int(rng.integers(5, 600)), int(rng.integers(4, 49))
+                service = (LINE[tier][0] + LINE[tier][1] * p + LINE[tier][2] * a) / each
+                now, i = now + service, i + 1
+                rows.append({"point": point.name, "tier": tier, "worker": slot, "i": i, "start_s": now - service,
+                             "end_s": now, "prompt_n": p, "prompt_ms": 400 * service, "predicted_n": a,
+                             "predicted_ms": 600 * service, "error": ""})
+    return rows
+
+
+@pytest.fixture(scope="module")
+def calibration(tmp_path_factory) -> Path:
+    out = tmp_path_factory.mktemp("cal")
+    rng = np.random.default_rng(0)
+    points = cq.plan()
+    cq.write_rows(out / "requests.csv.gz", [r for p in points for r in loop_rows(p, rng)])
+    meta = {"started": "a", "finished": "b", "points": [cq.describe(p) for p in points]}
+    (out / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    return out
+
+
+def test_the_fit_recovers_the_laws_and_the_lone_line(calibration):
+    p = qf.fit(*qf.read_calibration(calibration))
+    assert p["gamma"] == pytest.approx(GAMMA, abs=1e-3)
+    for tier in ("small", "mid"):
+        got = p["tiers"][tier]
+        assert got["theta"] == pytest.approx(THETA[tier], abs=2e-3)
+        assert got["line"]["per_prompt_token_s"] == pytest.approx(LINE[tier][1], rel=1e-3)
+        assert got["line"]["r2"] == pytest.approx(1.0)
+        assert np.mean(got["sizes"]) == pytest.approx(1.0, abs=1e-6)
+        assert len(got["sizes"]) > got["line"]["requests"] == 2 * cq.ALONE_N
+    assert p["residual_sd"] < 1e-3
+    assert len(p["loops"]) == 6 + 5 + 2 * 4
+
+
+def test_the_warm_up_loop_is_not_used(calibration, tmp_path):
+    rows, meta = qf.read_calibration(calibration)
+    without = [r for r in rows if r.point != "warm"]
+    assert len(without) < len(rows)
+    assert qf.fit(rows, meta) == qf.fit(without, meta)
+
+
+def test_failed_requests_are_left_out(calibration, tmp_path):
+    rows = list(csv.DictReader(qf.gzip.open(calibration / "requests.csv.gz", "rt", encoding="utf-8")))
+    empty = dict.fromkeys(("prompt_n", "prompt_ms", "predicted_n", "predicted_ms"), "")
+    failed = {**rows[0], **empty, "error": "TimeoutError"}
+    cq.write_rows(tmp_path / "requests.csv.gz", [*rows, failed])
+    (tmp_path / "meta.json").write_text((calibration / "meta.json").read_text(encoding="utf-8"), encoding="utf-8")
+    assert len(qf.read_calibration(tmp_path)[0]) == len(rows)
+
+
+def test_speed_counts_a_request_for_the_part_of_its_service_inside_the_window():
+    r = qf.Served("p", "small", start_s=0.0, end_s=30.0, prompt=100, answer=0, service_s=20.0)   # served 10 to 30
+    line = (0.0, 0.05, 0.0)                                                                       # 5 lone seconds
+    assert qf.speed([r], line, (20.0, 40.0), pods=1) == pytest.approx(5.0 * 0.5 / 20.0)
+    assert qf.speed([r], line, (20.0, 40.0), pods=2) == pytest.approx(5.0 * 0.5 / 20.0 / 2)
+    assert qf.speed([r], line, (30.0, 40.0), pods=1) == 0.0
+
+
+def test_the_written_parameters_load_as_a_plant(calibration):
+    assert qf.main(["--calibration", str(calibration)]) == 0
+    plant = qf.load_plant(calibration / "parameters.json")
+    assert plant.tiers["mid"].cores == 2 and plant.gamma == pytest.approx(GAMMA, abs=1e-3)
+    assert plant.tiers["small"].sigma > 0.3
+    text = (calibration / "CALIBRATION.md").read_text(encoding="utf-8")
+    assert "| together_3_1 | small | 4 | 4 |" in text and "| mid_r2 | mid | 4 | 2 |" in text
