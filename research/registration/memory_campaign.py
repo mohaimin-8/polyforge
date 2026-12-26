@@ -11,6 +11,7 @@ with its error and not run again.
 
     python memory_campaign.py              # every run -> memory/runs.csv.gz and memory/population.json
     python memory_campaign.py --rehearsal --out DIR    # two workloads, a made-up master: gives no result
+    python memory_campaign.py --explored --out DIR     # before the protocol: WP9's held-out workloads, seen before
 """
 
 from __future__ import annotations
@@ -67,31 +68,52 @@ def run_or_error(job: dict, design: dict) -> dict:
         return {**job, "J": math.nan, "error": f"{type(exc).__name__}: {exc}"}
 
 
-def execute(master: str, design: dict, n: int, out: Path, processes: int) -> pd.DataFrame:
-    """Draw the workloads, run every job on them and write both files; refuses a folder that has runs."""
+def explored_jobs(design: dict) -> list[dict]:
+    """Every arm of every setting on WP9's held-out workloads, which have been looked at, with WP9's own demand."""
+    condition = h9.condition_of(design, next(iter(design["settings"])))     # the demand is the same in all of them
+    seeds = {w: h9.knobs.run_of(condition, w).seed for w in h9.knobs.protocol.pick_workloads("evaluation")}
+    return [{"setting": setting, "arm": arm, "workload": w, "seed": seed}
+            for setting, of in design["settings"].items() for arm in of["arms"] for w, seed in seeds.items()]
+
+
+def fresh(out: Path) -> Path:
+    """The folder, made if need be; one that has runs is refused."""
     if (out / h9.RUNS).exists():
         raise SystemExit(f"{out / h9.RUNS} exists: the campaign runs once")
     out.mkdir(parents=True, exist_ok=True)
-    workloads = draw_workloads(master, n)
-    population = out / h9.POPULATION
-    h9.write_population(population, workloads)
-    todo = h9.jobs(master, design, workloads)
-    with ProcessPoolExecutor(processes, initializer=h9.wp14.use_population, initargs=(str(population),)) as pool:
+    return out
+
+
+def run_all(todo: list[dict], design: dict, out: Path, processes: int, population: Path | None = None) -> pd.DataFrame:
+    """Every job, on the population of this file or on WP8's; writes the rows."""
+    own = {"initializer": h9.wp14.use_population, "initargs": (str(population),)} if population else {}
+    with ProcessPoolExecutor(processes, **own) as pool:
         rows = pd.DataFrame(list(pool.map(run_or_error, todo, [design] * len(todo))))
-    h9.knobs.write_csv(rows, out / h9.RUNS)
+    h9.knobs.write_csv(rows, fresh(out) / h9.RUNS)
     return rows
+
+
+def execute(master: str, design: dict, n: int, out: Path, processes: int) -> pd.DataFrame:
+    """Draw the workloads, run every job on them and write both files."""
+    workloads, population = draw_workloads(master, n), fresh(out) / h9.POPULATION
+    h9.write_population(population, workloads)
+    return run_all(h9.jobs(master, design, workloads), design, out, processes, population)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--processes", type=int, default=7)
-    ap.add_argument("--rehearsal", action="store_true", help="two workloads from a made-up master seed")
-    ap.add_argument("--out", type=Path, help="where a rehearsal writes")
+    which = ap.add_mutually_exclusive_group()
+    which.add_argument("--rehearsal", action="store_true", help="two workloads from a made-up master seed")
+    which.add_argument("--explored", action="store_true", help="WP9's held-out workloads, before the protocol")
+    ap.add_argument("--out", type=Path, help="where a rehearsal or the exploration writes")
     args = ap.parse_args(argv)
-    if args.rehearsal == (args.out is None):
-        ap.error("--out names a rehearsal's folder; the campaign itself writes to memory/")
+    if (args.rehearsal or args.explored) == (args.out is None):
+        ap.error("--out names the folder of a rehearsal or the exploration; the campaign itself writes to memory/")
     design, started = load_design(), time.time()
-    if args.rehearsal:
+    if args.explored:
+        rows = run_all(explored_jobs(design), design, fresh(args.out), args.processes)
+    elif args.rehearsal:
         rows = execute(REHEARSAL_MASTER, design, REHEARSAL_WORKLOADS, args.out, args.processes)
     else:
         master = h9.small_draw.load(PROTOCOL, DRAW)["master_seed"]
