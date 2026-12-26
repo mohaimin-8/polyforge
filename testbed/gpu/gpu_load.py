@@ -28,6 +28,7 @@ import sys
 import time
 import urllib.request
 from dataclasses import dataclass
+from itertools import cycle
 from pathlib import Path
 from typing import Awaitable, Callable, Iterator, Mapping, Sequence
 
@@ -230,6 +231,11 @@ def http_send(session, ports: Sequence[int]) -> Send:
     return send
 
 
+def loop_prompts(prompts: Sequence[str]) -> Iterator[tuple[int, str]]:
+    """The loops' prompts with their numbers, from the start again if a fast pool uses them all."""
+    return cycle(list(enumerate(prompts[:CALIBRATION_PROMPTS])))
+
+
 def write_rows(path: Path, rows: Sequence[Mapping]) -> None:
     with gzip.open(path, "wt", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
@@ -255,7 +261,7 @@ def do_loops(prompts: Sequence[str], out: Path) -> dict:
     """The calibration: every loop of every model. A file per loop, so a stop loses one loop."""
     record: dict = {}
     for tier, model in MODELS.items():
-        numbered = iter(enumerate(prompts[:CALIBRATION_PROMPTS]))
+        numbered = loop_prompts(prompts)
         with Servers(tier, out) as servers:
             async def work(send: Send) -> None:
                 pool = Pool(model.replicas, PROMPT_SEED)
@@ -287,7 +293,7 @@ def do_cells(design: Mapping, round_: int, prompts: Sequence[str], out: Path) ->
                     # no latency here: nobody looks at one before every run is done
                     print(f"{name}: {len(rows)} requests, {sum(1 for r in rows if r['error'])} failed, "
                           f"took {time.time() - t0:.0f} s", flush=True)
-                numbered = iter(enumerate(prompts[:CALIBRATION_PROMPTS]))
+                numbered = loop_prompts(prompts)
                 for r in range(MODELS[tier].replicas):
                     loop = single_requests("alone_after", r, MODELS[tier].replicas)
                     write_rows(out / f"{tier}_{loop.name}.csv.gz", await run_loop(loop, numbered, pool, send))
@@ -298,9 +304,11 @@ def do_cells(design: Mapping, round_: int, prompts: Sequence[str], out: Path) ->
 def environment() -> dict:
     from importlib.metadata import version
 
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent, capture_output=True,
+                            text=True).stdout.strip()
     gpus = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
                           capture_output=True, text=True).stdout.strip().splitlines()
-    return {"python": sys.version.split()[0], "cpus": os.cpu_count(), "gpus": gpus,
+    return {"commit": commit, "python": sys.version.split()[0], "cpus": os.cpu_count(), "gpus": gpus,
             **{p: version(p) for p in ("vllm", "torch", "transformers")}}
 
 

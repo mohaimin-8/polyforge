@@ -57,6 +57,13 @@ def test_prompts_keep_their_context_and_the_long_ones_are_left_out():
     assert sorted(texts) == ["q0", "q1\n\nc", "q3"] and texts == bench.usable_prompts(lines)
 
 
+def test_the_loops_never_run_out_of_prompts():
+    few = bench.loop_prompts(["a", "b"])
+    assert [next(few) for _ in range(3)] == [(0, "a"), (1, "b"), (0, "a")]
+    many = bench.loop_prompts(["p"] * (bench.CALIBRATION_PROMPTS + 5))
+    assert [next(many)[0] for _ in range(bench.CALIBRATION_PROMPTS + 1)][-1] == 0      # the cells' prompts stay unused
+
+
 def test_a_loop_keeps_its_number_of_requests_in_flight_and_stops():
     peak: list[int] = []
     prompts = iter(enumerate(["p"] * 10_000))
