@@ -2,7 +2,8 @@ name: ci
 
 on:
   push:
-    branches-ignore: ["offload/**"]   # campaign.yml's runs (research/offload.py), not code changes
+    # the branches that start a campaign (campaign.yml, memory.yml) hold commits checked before
+    branches-ignore: ["offload/**", "memory/**"]
     tags: ["**"]
   pull_request:
 
