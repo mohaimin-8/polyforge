@@ -220,11 +220,12 @@ def predict_cell(cell: Mapping, inputs: Path, parameters: Path, replications: in
     docs, key_bytes = known["doc"].tolist(), known["key_bytes"].to_numpy()
     knob = {t: cs.CACHE_KNOB_MB[cell["cache"]] for t in cs.TENANTS}
     cache, slo_s = CellCache(table, vectors, docs, key_bytes, knob), slo_ms / 1000
-    cost = cost_usd(cell)
+    cost, scored = cost_usd(cell), sum(not r["warmup"] for r in table)
+    head = {"cell": cell["cell"], "slo_ms": slo_ms, "scored_s": SCORED_S, "requests": scored, "cost": cost}
+    if not scored:
+        return head                              # nothing to predict: score_queue.py leaves the cell out
     apart = dataclasses.replace(plant, gamma=0.0)
-    return {"cell": cell["cell"], "slo_ms": slo_ms, "scored_s": SCORED_S,
-            "requests": sum(not r["warmup"] for r in table), "cost": cost,
-            **by_requests(cell, table, plant, cache, slo_s, replications),
+    return {**head, **by_requests(cell, table, plant, cache, slo_s, replications),
             "steps": {**by_steps(cell, table, plant, HitReplay(vectors, docs, key_bytes, knob), slo_s), "cost": cost},
             "apart": {**by_requests(cell, table, apart, cache, slo_s, replications), "cost": cost},
             "input_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
@@ -255,6 +256,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     out = predict_all(args.cells, args.inputs, args.parameters, args.workers)
     args.out.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
     for p in out["predictions"]:
+        if not p["requests"]:
+            print(f"cell {p['cell']:2d}: no request after the warm-up")
+            continue
         print(f"cell {p['cell']:2d}: attainment {p['attainment']:.3f} (steps {p['steps']['attainment']:.3f}, apart "
               f"{p['apart']['attainment']:.3f}), mean {p['mean_latency_s']:.1f} s, hits {p['hit_rate']:.3f}")
     return 0

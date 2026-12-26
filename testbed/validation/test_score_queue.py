@@ -73,6 +73,20 @@ def test_the_report_states_both_verdicts_and_every_cell(campaign):
     assert sum(line.startswith(f"| {k} | 3 |") for k in TRUE for line in text.splitlines()) == 8
 
 
+def test_a_cell_without_a_valid_run_or_a_scored_request_is_left_out_and_named(campaign):
+    design, predictions, old, runs = campaign
+    empty = {k: v for k, v in predictions["predictions"][2].items() if k in ("cell", "slo_ms", "scored_s", "cost")}
+    fewer = {"predictions": [{**empty, "requests": 0} if p["cell"] == 2 else p for p in predictions["predictions"]]}
+    write_run(runs / "cell08" / "run0", 0.5, valid=False)
+    more = {**design, "cells": [*design["cells"], {"cell": 8}]}
+    extra = {**metrics(0.5), "cell": 8, "slo_ms": 9000.0, "scored_s": 480}
+    result = sq.score_all(more, {"predictions": [*fewer["predictions"], extra]}, {"predictions": [
+        *old["predictions"], extra]}, runs)
+    assert set(result["cells"]) == set(TRUE) - {2}
+    assert "Left out: 2 (no request after the warm-up), 8 (no valid run)." in sq.report(more, result)
+    assert "Left out" not in sq.report(design, sq.score_all(design, predictions, old, runs))
+
+
 def test_forms_with_different_latency_targets_are_refused(campaign):
     design, predictions, old, runs = campaign
     other = {"predictions": [{**p, "slo_ms": 8000.0} for p in old["predictions"]]}

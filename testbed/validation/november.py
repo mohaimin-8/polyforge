@@ -35,7 +35,7 @@ import queue_fit  # noqa: E402
 import queue_sim as qs  # noqa: E402
 
 CALIBRATION = HERE / "calibration"
-SLO_MS = 9724.033        # WP11 and WP11b: 3 x the small tier's fitted L0 (predict.py)
+SLO_MS = 9724.032596486088      # predictions.json and predictions_v2.json: 3 x the small tier's fitted L0
 REPLICAS = {"small": (2, 3), "mid": (2,)}
 
 
@@ -94,7 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.out.write_text(json.dumps(p, indent=1) + "\n", encoding="utf-8", newline="\n")
     for t, x in p["tiers"].items():
         print(f"{t}: L0 {x['l0_s']:.3f} s, theta {x['theta']:.3f}, {len(x['sizes'])} sizes")
-    print(f"gamma {p['gamma']:+.4f}, target {p['slo_ms']} ms")
+    print(f"gamma {p['gamma']:+.4f}, target {p['slo_ms']:.3f} ms")
     return 0
 
 

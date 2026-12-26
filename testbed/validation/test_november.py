@@ -31,6 +31,12 @@ def test_the_committed_parameters_are_the_loops():
     assert json.loads((HERE / "november_parameters.json").read_text(encoding="utf-8")) == november.parameters()
 
 
+def test_the_target_is_the_one_both_campaigns_were_predicted_and_scored_with():
+    for name in ("predictions.json", "predictions_v2.json"):
+        predictions = json.loads((HERE / name).read_text(encoding="utf-8"))["predictions"]
+        assert {p["slo_ms"] for p in predictions} == {november.SLO_MS}
+
+
 def test_the_parameters_give_back_the_measured_capacities():
     plant = qf.plant(november.parameters())
     for tier in qf.TIERS:
