@@ -55,24 +55,25 @@ def test_every_patch_names_its_own_pods_container():
         assert container["name"] == path.name.removesuffix("+strategic.yaml") and container["resources"]["requests"]
 
 
-def test_the_images_are_the_pinned_ones_for_arm_without_keda(no_download):
+def test_the_images_are_the_pinned_ones_for_arm(no_download):
     steps = machine.image_steps(machine.wanted_images())
     text = [" ".join(s) for s in steps]
-    assert not any("keda" in t for t in text)
     pulls = [s for s in steps if s[:2] == ["docker", "pull"]]
-    assert len(pulls) == 8 and all("@sha256:" in s[-1] and s[3] == "linux/arm64" for s in pulls)
+    assert len(pulls) == 11 and all("@sha256:" in s[-1] and s[3] == "linux/arm64" for s in pulls)
+    assert sum("kedacore" in s[-1] for s in pulls) == 3
     assert sum(t.startswith("docker build") for t in text) == 1
-    assert sum(t.startswith("kind load") for t in text) == 9
+    assert sum(t.startswith("kind load") for t in text) == 12
 
 
-def test_up_makes_the_cluster_first_and_skips_keda_alone(no_download):
+def test_up_makes_the_cluster_first_and_ends_when_both_metrics_apis_answer(no_download):
     run = Recorder()
     machine.up(run)
     text = [" ".join(c) for c in run.commands]
-    assert text[0].startswith("kind create cluster") and not any("--server-side" in t for t in text)
-    assert any(t.startswith("helm") for t in text) and sum(" apply " in t for t in text) == 2
+    assert text[0].startswith("kind create cluster")
+    assert any(t.startswith("helm") for t in text) and sum(" apply " in t for t in text) == 3
     assert text.index(next(t for t in text if "set resources" in t)) > text.index(next(t for t in text if "helm" in t))
-    assert "wait --for=condition=available" in text[-1]
+    assert any("-n keda wait --for=condition=available" in t for t in text)
+    assert ["apiservice/v1beta1.metrics.k8s.io" in text[-2], "external.metrics" in text[-1]] == [True, True]
 
 
 @pytest.mark.parametrize("bad", ["kind create", "docker pull", "helm", "set resources"])

@@ -1,7 +1,8 @@
 """WP17's live code on a hosted machine: smoke, calibration, and one schedule at a time (programme 2).
 
-What runs is testbed/hvpa's own code, which H8 froze: live.py, pilot.py, calibrate_service.py, smoke_live.py. `fitted`
-changes, for the length of a block, only what four cores cannot give and what a fresh machine makes needless:
+What runs is testbed/hvpa's own code, which H8 froze: live.py, pilot.py, calibrate_service.py, smoke_live.py, with a
+fourth arm (four_arms.py). `fitted` changes, for the length of a block, the arms and only what four cores cannot give
+and what a fresh machine makes needless:
 
   - the load generators (k6, and the calibration's) ask the scheduler for 0.1 core instead of one. The
     calibration's used at most 0.05 of its core on the laptop (testbed/hvpa/DEVIATIONS.md, 16 November). Their
@@ -9,15 +10,17 @@ changes, for the length of a block, only what four cores cannot give and what a 
   - the calibration measures the horizontal points that fit three cores (POINTS);
   - after a rollout the first request waits SETTLE_S. On these fast machines it could still be sent to the pod that
     was just replaced, and then hung for two minutes (27 December, the second calibration);
+  - the smoke check lets a planner's resize find a pod gone that the same decision had scaled away: here such a pod
+    can end before the resize reaches it (27 December, the first smoke run). Its size matters to nothing any more;
   - a run is made once. When it is not a measurement, its whole schedule starts again on another machine.
 
   smoke        one 7-minute run per arm: does the machinery work? No number of it enters anything.
   calibrate    the service's curves and the CPU that the node leaves for it, for research/hvpa/calibration.py.
   pilot-plan   the pilot's schedules (pilot.py's six per live regime) in the form of a plan.
   numbers      the numbers of a plan's schedules, for the workflow's matrix.
-  schedule     one schedule of a plan: its three arms back to back on this machine. It refuses a machine that is not
-               as fast as the calibration's or leaves the service another share of its CPU, and ends with exit code 1
-               unless all three runs are measurements.
+  schedule     one schedule of a plan: its arms back to back on this machine. It refuses a machine that is not as
+               fast as the calibration's or leaves the service another share of its CPU, and ends with exit code 1
+               unless every run is a measurement.
 
     python hosted.py schedule --plan plan.json --number 7 --calibration DIR --machine machine.json --out runs
 """
@@ -41,9 +44,11 @@ for p in (HERE, TESTBED / "hvpa", REPO / "research" / "hvpa"):
         sys.path.insert(0, str(p))
 
 import calibrate_service as cs  # noqa: E402
+import four_arms  # noqa: E402
 import live  # noqa: E402
 import machine  # noqa: E402
 import pilot  # noqa: E402
+import smoke_live  # noqa: E402
 
 GENERATOR_CPU, PLANNER_CPU = "100m", 0.25      # what a load generator asks for; hvpa_arms.planner's cores
 POINTS = ((2, 1.0), (3, 1.0), (6, 0.5), (8, 0.25))   # (pods, cores per pod), at most three cores
@@ -70,13 +75,31 @@ def settled(rollout: Callable[..., None]) -> Callable[..., None]:
     return and_wait
 
 
+def acts_on_pods(decision: Mapping) -> list:
+    """A planner decision's acts, but for the resizes that found a pod gone which the decision had scaled away."""
+    scaled_away, kept = decision["replicas"] - decision["next"][0], []
+    for act in decision["acts"]:
+        if act[0] == "resize" and act[-1] == 404 and scaled_away > 0:
+            scaled_away -= 1
+        else:
+            kept.append(act)
+    return kept
+
+
+def on_pods(check: Callable[..., list[str]]) -> Callable[..., list[str]]:
+    """smoke_live.planner_checks on those acts."""
+    return lambda decisions, base_rps: check([{**d, "acts": acts_on_pods(d)} for d in decisions], base_rps)
+
+
 @contextlib.contextmanager
 def fitted() -> Iterator[None]:
     """testbed/hvpa's modules fitted to a hosted machine inside the block."""
     reserve = cs.cpu_cores(GENERATOR_CPU) + PLANNER_CPU
     changes = ((live, "k6_job", smaller(live.k6_job)), (cs, "job", smaller(cs.job)), (cs, "REPLICA_POINTS", POINTS),
                (cs, "LIVE_RESERVE", reserve), (pilot, "ATTEMPTS", 1), (cs, "set_level", settled(cs.set_level)),
-               (live, "reset", settled(live.reset)))
+               (live, "reset", settled(live.reset)), (smoke_live, "planner_checks", on_pods(smoke_live.planner_checks)),
+               (pilot, "ARMS", four_arms.ARMS), (pilot, "ORDERS", four_arms.ORDERS),
+               (pilot, "contrasts", four_arms.contrasts))
     kept = [(module, name, getattr(module, name)) for module, name, _ in changes]
     for module, name, value in changes:
         setattr(module, name, value)
@@ -94,15 +117,15 @@ def node_free(ask: Callable[..., str] = live.kubectl) -> dict:
 
 
 def pilot_plan(predictions: Mapping) -> dict:
-    """The pilot of testbed/hvpa/pilot.py as a plan: schedule k has shape k mod 6, order k mod 6 and seed k."""
+    """The pilot of testbed/hvpa/pilot.py as a plan: schedule k has shape k mod 6, seed k and four_arms.order(k)."""
     import workloads
 
     shapes = workloads.all_shapes()
-    schedules = [{"k": k, "shape": shapes[k % len(shapes)], "order": list(pilot.order(k)), "seed": k}
+    schedules = [{"k": k, "shape": shapes[k % len(shapes)], "order": list(four_arms.order(k)), "seed": k}
                  for k in range(pilot.PAIRS)]
     return {"design": "WP17 live pilot on hosted machines: testbed/hvpa/pilot.py's schedules",
             "regimes": [{"width": w, "sigma": s, "targets": targets, "schedules": schedules}
-                        for w, s, targets, _ in pilot.regimes(pilot.contrasts(predictions))]}
+                        for w, s, targets, _ in four_arms.regimes(predictions)]}
 
 
 def numbered(plan: Mapping) -> list[tuple[dict, dict]]:
@@ -133,18 +156,38 @@ def run_schedule(plan: Mapping, number: int, calibration: Path, out: Path) -> li
     return [arm for arm in sc["order"] if arm not in js]
 
 
+def rate_checks(objects: Mapping) -> list[str]:
+    """Why the objects of A2 at a run's end show that KEDA or the VPA did not work (empty: both did)."""
+    read = [m.get("external", {}).get("current", {}).get("averageValue", "0")
+            for status in objects["hpa"] for m in status.get("currentMetrics") or []]
+    advised = [c for status in objects["vpa"]
+               for c in (status.get("recommendation") or {}).get("containerRecommendations") or []]
+    return [*([] if any(live.cpu_cores(rate) > 0 for rate in read) else ["the HPA read no request rate (KEDA)"]),
+            *([] if advised else ["the VPA had no recommendation by the run's end"])]
+
+
+def smoke_arm(arm: str, target: float, regime: dict, base_rps: float) -> dict:
+    """smoke_live.run_arm, and for A2 what its HPA and its VPA had read."""
+    rec = smoke_live.run_arm(arm, target, regime, base_rps)
+    if arm != "A2" or rec.get("error"):
+        return rec
+    objects = smoke_live.a1_objects()
+    rec = {**rec, "objects": objects, "problems": [*rec["problems"], *rate_checks(objects)]}
+    (smoke_live.OUT / f"{arm}.json").write_text(json.dumps(rec, indent=1, default=str), encoding="utf-8")
+    return rec
+
+
 def smoke(calibration: Path, predictions: Path, out: Path) -> int:
     """smoke_live.py's check with its files and folders given; 1 when an arm's check fails."""
     import run_pilot
     import service_plant
-    import smoke_live
     import workloads
 
     run_pilot.CALIBRATION, smoke_live.OUT, smoke_live.SCRATCH = calibration, out, out / "scratch"
     targets = smoke_live.pilot_targets(json.loads(predictions.read_text(encoding="utf-8")))
     plant = service_plant.from_calibration(calibration)
     regime, base = smoke_live.smoke_regime(plant), workloads.base_rps(plant)
-    recs = [smoke_live.run_arm(arm, float(targets[arm]), regime, base) for arm in pilot.ARMS]
+    recs = [smoke_arm(arm, float(targets[arm]), regime, base) for arm in pilot.ARMS]
     return smoke_live.write(smoke_live.report(recs, base, ""), 1 if any(r["problems"] for r in recs) else 0)
 
 

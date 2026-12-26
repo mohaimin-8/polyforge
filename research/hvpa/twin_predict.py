@@ -44,18 +44,20 @@ def spearman(a, b) -> float:
     return float(np.corrcoef(ra, rb)[0, 1])
 
 
-def predict(plant, widths=tp.WIDTHS, sigmas=workloads.VOLATILITIES) -> dict:
+def predict(plant, widths=tp.WIDTHS, sigmas=workloads.VOLATILITIES, rate_pair: bool = False) -> dict:
+    """The predictions; with `rate_pair` also each regime's gain over A2 (tuned, default VPA)."""
     tuned = {s: tp.tuned_targets(plant, s) for s in sigmas}
     df = pd.DataFrame([r for w in widths for s in sigmas for r in tp.regime_runs(plant, w, s, tuned[s])])
     df = df.assign(arm=df.arm.str.replace(r"_w\d$", "", regex=True))
     J = df.pivot_table(index=["width", "sigma", "shape", "seed"], columns="arm", values="J")
-    gains = pd.DataFrame({"vs_A3": 1 - J["A4_joint"] / J["A3_perknob"],
-                          "vs_A1": 1 - J["A4_joint"] / J["A1_hpa_cpu_vpa_default_tuned"],
-                          "vs_A1_fast": 1 - J["A4_joint"] / J["A1_hpa_cpu_vpa_fast_tuned"]})
+    against = {"vs_A3": "A3_perknob", "vs_A1": "A1_hpa_cpu_vpa_default_tuned",
+               "vs_A1_fast": "A1_hpa_cpu_vpa_fast_tuned",
+               **({"vs_A2": "A2_keda_rate_vpa_default_tuned"} if rate_pair else {})}
+    gains = pd.DataFrame({name: 1 - J["A4_joint"] / J[arm] for name, arm in against.items()})
     by = gains.groupby(level=["width", "sigma"]).mean()
     index = df[df.arm == "A3_perknob"].groupby(["width", "sigma"])["mean_index"].mean()
-    regimes = [{"width": int(w), "sigma": float(s), "gain_vs_A3": float(by.loc[(w, s), "vs_A3"]),
-                "gain_vs_A1": float(by.loc[(w, s), "vs_A1"]), "gain_vs_A1_fast": float(by.loc[(w, s), "vs_A1_fast"]),
+    regimes = [{"width": int(w), "sigma": float(s),
+                **{f"gain_{name}": float(by.loc[(w, s), name]) for name in against},
                 "mean_index": float(index.loc[(w, s)])} for w, s in by.index]
     order = sorted(regimes, key=lambda r: (r["gain_vs_A3"], r["width"], r["sigma"]))
     live = [order[0], order[len(order) // 2], order[-1]]
@@ -73,11 +75,13 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--calibration", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=HERE / "predictions.json")
+    ap.add_argument("--rate-pair", action="store_true",
+                    help="also the gain over A2, for the hosted runs (testbed/hvpa_hosted)")
     args = ap.parse_args(argv)
     plant = from_calibration(args.calibration)
     if not plant.status.startswith("measured"):
         raise SystemExit("predictions need the measured plant")
-    out = predict(plant)
+    out = predict(plant, rate_pair=args.rate_pair)
     args.out.write_text(json.dumps(out, indent=1), encoding="utf-8")
     print(f"wrote {args.out}; live regimes {out['live_regimes']}; commit it before any live run")
     return 0

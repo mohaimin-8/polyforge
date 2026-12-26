@@ -4,7 +4,6 @@ GitHub gives every job of a public repository a fresh machine. The Arm ones (ubu
 their own, not shared with a neighbour. `up` makes such a machine the testbed of testbed/hvpa:
 
   the same   kind's node image, the components and their versions, the pinned images, the service and its manifests;
-  left out   KEDA: the arm that needs it (A2) is not run, as in H8;
   smaller    what the pods beside the service ask for (REQUESTS, patches/). The scheduler sets aside what a pod asks
              for, not what it uses. On the laptop's eight logical cores that was 1.45 cores for pods that use about a
              tenth of one; of four cores it would leave the service too little.
@@ -41,8 +40,11 @@ PLATFORM = "linux/arm64"
 CONTEXT = install.CONTEXT
 SHARED_IMAGES = ("docker.io/prom/prometheus", "docker.io/library/python")   # of testbed/images.lock
 REQUESTS = (("kube-system", "deployment/coredns", "20m"), ("kube-system", "daemonset/kindnet", "20m"),
-            ("kube-system", "deployment/metrics-server", "20m"), ("pf-hvpa", "deployment/prometheus", "20m"))
+            ("kube-system", "deployment/metrics-server", "20m"), ("pf-hvpa", "deployment/prometheus", "20m"),
+            ("keda", "deployment/keda-operator", "20m"), ("keda", "deployment/keda-metrics-apiserver", "20m"),
+            ("keda", "deployment/keda-admission", "20m"))
 ONE_COPY = (("kube-system", "deployment/coredns"),)       # two copies serve a node's loss: there is one node
+METRICS_APIS = ("v1beta1.metrics.k8s.io", "v1beta1.external.metrics.k8s.io")      # metrics-server's and KEDA's
 BUSY = 3                  # cores the service can fill (hosted.POINTS)
 SPEED_S = 4.0
 BUFFER = b"\0" * (1 << 20)
@@ -54,14 +56,9 @@ def run_cmd(cmd: Sequence[str], stdin: str | None = None) -> int:
     return subprocess.run(list(cmd), input=stdin, text=True, cwd=REPO).returncode
 
 
-def without_keda(run: Runner) -> Runner:
-    """install.py's steps but KEDA's, the only one it applies on the server's side."""
-    return lambda cmd, stdin=None: 0 if "--server-side" in cmd else run(cmd, stdin)
-
-
 def wanted_images() -> list[images.Image]:
-    own = [im for im in images.read_lock(TESTBED / "hvpa" / "images.lock") if "kedacore" not in im.repository]
-    return own + [im for im in images.read_lock() if im.repository in SHARED_IMAGES]
+    return [*images.read_lock(TESTBED / "hvpa" / "images.lock"),
+            *(im for im in images.read_lock() if im.repository in SHARED_IMAGES)]
 
 
 def image_steps(wanted: Sequence[images.Image]) -> list[list[str]]:
@@ -80,7 +77,9 @@ def ready_steps() -> list[list[str]]:
     kc = ["kubectl", "--context", CONTEXT]
     return [*([*kc, "-n", ns, "rollout", "status", what, "--timeout=300s"] for ns, what, _ in REQUESTS),
             *([*kc, "-n", ns, "wait", "--for=condition=available", "deployment", "--all", "--timeout=600s"]
-              for ns in ("kube-system", "pf-hvpa"))]
+              for ns in ("kube-system", "pf-hvpa", "keda")),
+            *([*kc, "wait", "--for=condition=Available", f"apiservice/{api}", "--timeout=300s"]
+              for api in METRICS_APIS)]
 
 
 def up(run: Runner = run_cmd) -> None:
@@ -90,7 +89,7 @@ def up(run: Runner = run_cmd) -> None:
     for cmd in (kind, *image_steps(wanted_images())):
         if code := run(cmd):
             raise SystemExit(f"{' '.join(cmd[:3])} stopped with exit code {code}")
-    if code := install.install("default", False, without_keda(run)):
+    if code := install.install("default", False, run):
         raise SystemExit(f"install.py's step stopped with exit code {code}")
     for cmd in (*smaller_steps(), *ready_steps()):
         if code := run(cmd):
