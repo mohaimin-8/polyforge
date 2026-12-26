@@ -1,5 +1,7 @@
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Basic.Finite.Prod
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Tactic.Linarith
 
@@ -49,6 +51,7 @@ def IsJoint (φ : (∀ k, V k) → ℝ) (F : (∀ k, V k) → Prop) (j : ∀ k, 
 def IsCoordMin (φ : (∀ k, V k) → ℝ) (F : (∀ k, V k) → Prop) (c : ∀ k, V k) : Prop :=
   F c ∧ ∀ k v, F (update c k v) → φ c ≤ φ (update c k v)
 
+omit [Fintype K] in
 theorem defined_self (h : F x₀) : Defined F x₀ x₀ :=
   ⟨h, h, fun k => by simpa using h⟩
 
@@ -98,6 +101,7 @@ theorem one_knob_loss (hfin : {x | Defined F c x}.Finite) (hc : IsCoordMin φ F 
     linarith
   · simpa using remainder_sub_le_index (φ := φ) hfin (defined_self hc.1) hJ
 
+omit [Fintype K] in
 /-- A joint choice is a coordinate-wise minimum. -/
 theorem IsJoint.isCoordMin (hj : IsJoint φ F j) : IsCoordMin φ F j :=
   ⟨hj.1, fun _ _ h => hj.2 _ h⟩

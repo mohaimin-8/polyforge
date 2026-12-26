@@ -59,6 +59,10 @@ class Tier:
         """Spread of the sizes' logarithms."""
         return float(np.std(np.log(self.sizes)))
 
+    def speed(self, k: float) -> float:
+        """How fast a pod works with k requests in service, one alone being 1. Below one it is idle at times."""
+        return k ** self.theta if k > 1.0 else k
+
 
 @dataclass(frozen=True)
 class Plant:
@@ -120,7 +124,7 @@ class _Run:
         for p in self.all:
             k = len(p.serving)
             others = self.plant.gamma * (busy - p.tier.cores)
-            out.append(k ** (p.tier.theta - 1.0) * math.exp(others) if k else 0.0)
+            out.append(p.tier.speed(k) / k * math.exp(others) if k else 0.0)
         return out
 
     def next_completion(self, speeds: Sequence[float]) -> tuple[float, int]:
@@ -224,8 +228,7 @@ class Slice:
 
 def _pool_speed(tier: Tier, pods: int, n: float, slots: int) -> float:
     """Requests per second that a tier's pods finish with n requests spread evenly over them, no other pod busy."""
-    k = min(n, slots * pods)
-    return (k if k <= pods else pods * (k / pods) ** tier.theta) / tier.l0_s
+    return pods * tier.speed(min(n / pods, slots)) / tier.l0_s
 
 
 @dataclass
@@ -259,7 +262,7 @@ class _Flow:
     def slices(self, name: str, dt: float, plant: Plant) -> list[Slice]:
         """How long the arrivals of each sub-step stayed: until as many have left as came before them."""
         left = np.asarray(self.left)
-        full = self.tier.l0_s * plant.slots ** (1.0 - self.tier.theta)
+        full = self.tier.l0_s * plant.slots / self.tier.speed(plant.slots)
         out = []
         for s, n in enumerate(self.arrivals):
             if n <= 0:
