@@ -116,6 +116,27 @@ def test_build_cell_meets_the_target_on_the_cells_small_pool(tmp_path):
     assert rebuilt["table"] == built["table"]   # seeded: the same cell twice is the same schedule
 
 
+def test_another_seed_draws_other_arrivals_and_another_offset_other_prompts(tmp_path):
+    curves = _curves(tmp_path, mu=0.5)
+    days = np.random.default_rng(4).poisson(2.0, size=(4 * DAY_BINS,)).astype(np.int64)
+    population = {"workloads": [{"split": "evaluation", "tenants": [{"stream": "s/x", "window": 30}]}]}
+    prompts = [f"prompt number {i}" for i in range(5000)]
+    cache_bytes = np.array([len(p.encode()) for p in prompts])
+    cell = {"cell": 3, "target_util": 0.6, "small_share": 0.75, "stream": "s/x", "pools": [2, 1], "cache": "small"}
+
+    def build(**kw):
+        return cs.build_cell(cell, curves, population, {"s/x": days}, DAY_BINS, lambda: iter(prompts), cache_bytes,
+                             **kw)
+
+    first, named = build(), build(seed=cs.SEED, prompt_offset=cs.PROMPT_OFFSET)
+    assert first["table"] == named["table"]
+    seeded, moved = build(seed=7), build(prompt_offset=1000)
+    assert [r["t"] for r in seeded["table"]] != [r["t"] for r in first["table"]]
+    assert [r["t"] for r in moved["table"]] == [r["t"] for r in first["table"]]
+    assert [r["vector_row"] - 1000 for r in moved["table"]] == [r["vector_row"] for r in first["table"]]
+    assert moved["meta"]["prompts"]["offset"] == 1000
+
+
 def test_capacity_needs_the_measured_curve(tmp_path):
     with pytest.raises(FileNotFoundError):
         cs.capacity(tmp_path, "small", 2)

@@ -211,9 +211,10 @@ def read_table(path: Path) -> list[dict]:
 
 
 def build_cell(cell: dict, curves: Path, population: dict, counts_by_stream: dict, day_bins: int,
-               prompts_source: Callable[[], Iterable[str]], cache_bytes: np.ndarray | None) -> dict:
+               prompts_source: Callable[[], Iterable[str]], cache_bytes: np.ndarray | None, seed: int = SEED,
+               prompt_offset: int = PROMPT_OFFSET) -> dict:
     """Everything one cell's run and prediction need; nothing written yet."""
-    rng = np.random.default_rng([SEED, cell["cell"]])
+    rng = np.random.default_rng([seed, cell["cell"]])
     c_small = capacity(curves, "small", cell["pools"][0])
     target = int(round(cell["target_util"] * c_small * DURATION_S / cell["small_share"]))
     days = stream_days(counts_by_stream[cell["stream"]], day_bins)
@@ -221,13 +222,13 @@ def build_cell(cell: dict, curves: Path, population: dict, counts_by_stream: dic
     counts, passes = anchored_counts(days, day, start, STEPS, target, rng)
     split = split_counts(counts, cell["small_share"], rng)
     arrivals = mk.place_in_bins(split, rng)
-    prompts, stats = mk.take_prompts(prompts_source(), PROMPT_OFFSET, len(arrivals), MAX_PROMPT_BYTES)
+    prompts, stats = mk.take_prompts(prompts_source(), prompt_offset, len(arrivals), MAX_PROMPT_BYTES)
     requests = mk.assign_prompts(arrivals, TENANTS, prompts)
     for r in requests:
         r["warmup"] = r["t"] < WARMUP_S
     table = None
     if cache_bytes is not None:
-        table = request_table(requests, vector_rows(cache_bytes, PROMPT_OFFSET, len(arrivals), MAX_PROMPT_BYTES),
+        table = request_table(requests, vector_rows(cache_bytes, prompt_offset, len(arrivals), MAX_PROMPT_BYTES),
                               cache_bytes)
     load = mk.Load(cell["target_util"], 10.0, c_small, cell["small_share"], 0.0)
     windows = load.windows([a.t for a in arrivals], DURATION_S)
@@ -278,6 +279,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     c.add_argument("--only", type=int, nargs="*", default=None, help="cell numbers (default: all)")
     c.add_argument("--cells", type=Path, default=HERE / "cells.json", help="the cell design")
     c.add_argument("--inputs", type=Path, default=INPUTS, help="where the request tables go")
+    c.add_argument("--seed", type=int, default=SEED, help="of the arrivals (WP11 and WP11b: the default)")
+    c.add_argument("--prompt-offset", type=int, default=PROMPT_OFFSET, help="first LMSYS turn of every cell")
     p = sub.add_parser("calibration-prompts")
     p.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
@@ -295,7 +298,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     cache_bytes = pd.read_parquet(wp6_meta_path(), columns=["prompt_bytes"])["prompt_bytes"].to_numpy()
     for cell in wanted:
         built = build_cell(cell, args.curves, population, counts, native.DAY_BINS, mk.lmsys_first_turns,
-                           cache_bytes)
+                           cache_bytes, args.seed, args.prompt_offset)
         write_cell(args.out / f"cell{cell['cell']:02d}", built, args.inputs)
         m = built["meta"]
         print(f"cell {cell['cell']:2d}: {m['requests']} requests, small share {m['realised_small_share']:.3f}, "

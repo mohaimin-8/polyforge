@@ -10,6 +10,8 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
@@ -91,6 +93,16 @@ def test_a_run_prepares_every_point_and_writes_rows_and_facts(tmp_path, monkeypa
     assert meta["points"][0]["window_s"] is None and meta["points"][1]["window_s"] == [cq.SETTLE_S, 0.05]
 
 
+def test_every_point_records_the_clock_over_its_own_time(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(cq, "ALONE_N", 1)
+    points = [cq.Point(n, "alone", (1, 1), {"small": 1}) for n in "ab"]
+    spans = []
+    meta = cq.run(points, {"small": FakeServer()}, lambda p: None, tmp_path / "out", {},
+                  lambda start, end: spans.append((start, end)) or {"samples": len(spans)})
+    assert [p["clock"]["samples"] for p in meta["points"]] == [1, 2]
+    assert [p["started_unix"] for p in meta["points"]] == [s for s, _ in spans] and all(a <= b for a, b in spans)
+
+
 def test_an_existing_calibration_is_never_overwritten(tmp_path) -> None:
     (tmp_path / "meta.json").write_text("{}", encoding="utf-8")
     try:
@@ -99,3 +111,11 @@ def test_an_existing_calibration_is_never_overwritten(tmp_path) -> None:
         assert "already" in str(stop)
     else:
         raise AssertionError("overwrote a calibration")
+
+
+def test_points_can_be_repeated_by_name_in_the_order_of_the_plan() -> None:
+    assert cq.chosen(None) == cq.plan()
+    again = cq.chosen(["mid_alone_last", "warm", "small_alone_last"])
+    assert [p.name for p in again] == ["warm", "small_alone_last", "mid_alone_last"]
+    with pytest.raises(SystemExit, match="no such point: small_r9"):
+        cq.chosen(["warm", "small_r9"])
