@@ -1,0 +1,22 @@
+# One fresh Arm machine made WP17's testbed (testbed/hvpa_hosted/machine.py); its facts in machine.json.
+name: hvpa-machine
+description: Python, the pinned kind, and the cluster with WP17's components and images
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+        cache: pip
+        cache-dependency-path: research/requirements-campaigns.txt
+    - shell: bash
+      run: pip install -q -r research/requirements-campaigns.txt
+    - name: kind, the release that made the registered cluster
+      shell: bash
+      run: |
+        curl -sSfLo "$RUNNER_TEMP/kind" https://github.com/kubernetes-sigs/kind/releases/download/v0.32.0/kind-linux-arm64
+        echo "b92cd615e97585de8ddade28ed5cd7feb4248d717c233eea5b03c37298900f5d  $RUNNER_TEMP/kind" | sha256sum -c -
+        sudo install "$RUNNER_TEMP/kind" /usr/local/bin/kind
+    - name: The machine's facts, then the cluster
+      shell: bash
+      run: python testbed/hvpa_hosted/machine.py up --out machine.json

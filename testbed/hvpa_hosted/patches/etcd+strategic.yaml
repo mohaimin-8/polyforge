@@ -1,0 +1,6 @@
+spec:
+  containers:
+    - name: etcd
+      resources:
+        requests:
+          cpu: 50m
