@@ -7,6 +7,8 @@ changes, for the length of a block, only what four cores cannot give and what a 
     calibration's used at most 0.05 of its core on the laptop (testbed/hvpa/DEVIATIONS.md, 16 November). Their
     limit stays one core;
   - the calibration measures the horizontal points that fit three cores (POINTS);
+  - after a rollout the first request waits SETTLE_S. On these fast machines it could still be sent to the pod that
+    was just replaced, and then hung for two minutes (27 December, the second calibration);
   - a run is made once. When it is not a measurement, its whole schedule starts again on another machine.
 
   smoke        one 7-minute run per arm: does the machinery work? No number of it enters anything.
@@ -27,6 +29,7 @@ import contextlib
 import copy
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Callable, Iterator, Mapping, Sequence
 
@@ -46,6 +49,7 @@ GENERATOR_CPU, PLANNER_CPU = "100m", 0.25      # what a load generator asks for;
 POINTS = ((2, 1.0), (3, 1.0), (6, 0.5), (8, 0.25))   # (pods, cores per pod), at most three cores
 SPEED_TOLERANCE = 0.10    # of the calibration machine's, as host_speed.TOLERANCE for the laptop
 NODE_TOLERANCE = 0.01     # cores
+SETTLE_S = 15.0
 CALIBRATION, MACHINE = "calibration.json", "machine.json"      # in a calibration's folder
 
 
@@ -58,12 +62,21 @@ def smaller(make: Callable[..., dict]) -> Callable[..., dict]:
     return job
 
 
+def settled(rollout: Callable[..., None]) -> Callable[..., None]:
+    """The rollout, then SETTLE_S for the cluster's network to learn of it."""
+    def and_wait(*args: object, **kwargs: object) -> None:
+        rollout(*args, **kwargs)
+        time.sleep(SETTLE_S)
+    return and_wait
+
+
 @contextlib.contextmanager
 def fitted() -> Iterator[None]:
     """testbed/hvpa's modules fitted to a hosted machine inside the block."""
     reserve = cs.cpu_cores(GENERATOR_CPU) + PLANNER_CPU
     changes = ((live, "k6_job", smaller(live.k6_job)), (cs, "job", smaller(cs.job)), (cs, "REPLICA_POINTS", POINTS),
-               (cs, "LIVE_RESERVE", reserve), (pilot, "ATTEMPTS", 1))
+               (cs, "LIVE_RESERVE", reserve), (pilot, "ATTEMPTS", 1), (cs, "set_level", settled(cs.set_level)),
+               (live, "reset", settled(live.reset)))
     kept = [(module, name, getattr(module, name)) for module, name, _ in changes]
     for module, name, value in changes:
         setattr(module, name, value)
