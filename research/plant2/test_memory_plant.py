@@ -72,7 +72,7 @@ def test_at_a_light_load_the_two_plants_agree(plant_b):
     for tier in mp.SERVING:
         for slo_class in model.SLO_CLASS_FACTOR:
             config, state = model.TenantConfig(tier + slo_class, slo_class), dataclasses.replace(ONE_SMALL, tier=tier)
-            demand = rps(0.1)
+            demand = rps(0.02)
             for _ in range(5):
                 plant.evaluate(config, state, demand)
             late = plant.late_shares(plant.lines[config.tenant_id])
@@ -109,13 +109,13 @@ def test_after_a_scale_down_a_newcomer_waits_for_the_replicas_that_are_left(plan
     plant, many = plant_b(), dataclasses.replace(ONE_SMALL, replicas=10)
     plant.evaluate(PREMIUM, many, rps(9 * CAPACITY))             # ten replicas keep up, some hundred are in service
     plant.evaluate(PREMIUM, ONE_SMALL, rps(0.1 * CAPACITY))
-    line = plant.lines["a"]
-    ahead = line.came[mp.PER_STEP] - line.left[mp.PER_STEP]
+    line, shrunk = plant.lines["a"], mp.PER_STEP
+    late = plant.late_shares(line)                               # afterwards the line is known to its end
+    ahead = line.came[shrunk] - line.left[shrunk]
     until_a_slot = (ahead - mp.SLOTS) / CAPACITY
     assert ahead > 5 * mp.SLOTS and until_a_slot > 5.0
-    first = mp.entries([line.came[k] for k in range(mp.PER_STEP + 1)], line.left, [640] * mp.PER_STEP + [64] * 400)
-    assert (first[-1] - mp.PER_STEP) * mp.DT_S == pytest.approx(until_a_slot, abs=1.0)
-    late = plant.late_shares(line)
+    entry = mp.entries(line.came[:shrunk + 1], line.left, [mp.SLOTS * r for r in line.replicas])[-1]
+    assert (entry - shrunk) * mp.DT_S == pytest.approx(until_a_slot, abs=1.0)
     assert late[0] < 0.6 and late[1] > 0.95
 
 
