@@ -34,6 +34,19 @@ def test_inside_the_block_a_generator_asks_for_a_tenth_of_a_core_and_nothing_els
     assert (hosted.pilot.ATTEMPTS, hosted.cs.LIVE_RESERVE) == (3, 1.25)
 
 
+def test_after_a_rollout_the_network_gets_time_to_forget_the_old_pod(monkeypatch):
+    calls = []
+    monkeypatch.setattr(hosted.cs, "set_level", lambda cpu, replicas=1: calls.append((cpu, replicas)))
+    monkeypatch.setattr(hosted.live, "reset", lambda: calls.append("reset"))
+    monkeypatch.setattr(hosted.time, "sleep", calls.append)
+    with hosted.fitted():
+        hosted.cs.set_level(0.25, 2)
+        hosted.live.reset()
+    assert calls == [(0.25, 2), hosted.SETTLE_S, "reset", hosted.SETTLE_S]
+    hosted.live.reset()
+    assert calls[-1] == "reset"
+
+
 def test_the_horizontal_points_fit_three_cores_and_the_lattice():
     assert all(r <= hosted.cs.RMAX and r * c <= 3.0 for r, c in hosted.POINTS)
     with hosted.fitted():
