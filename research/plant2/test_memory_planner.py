@@ -134,10 +134,11 @@ def test_a_run_with_each_of_them_repeats_and_leaves_nothing_behind(registered, o
 
 def test_a_belief_changes_a_run_and_the_right_one_does_not(registered, one_run):
     loaded = dataclasses.replace(one_run, model_form=tuple(form_of(16.0).items()))
-    params = arms.sample_configs("joint", 1, 0)[0]
+    params, ours = arms.sample_configs("joint", 1, 0)[0], arms.arm("joint_memory")
+    arms.ARMS["believes it right"] = dataclasses.replace(ours, fixed=(*ours.fixed, ("believed_speed", 1.0)))
     with mp.installed(16.0):
-        plain, right, wrong = (arms.execute(name, {**params, **more}, loaded)["metrics"] for name, more in (
-            ("joint_memory", {}), ("joint_memory", {"believed_speed": 1.0}), ("joint_memory@0.5", {})))
+        plain, right, wrong = (arms.execute(name, params, loaded)["metrics"]
+                               for name in ("joint_memory", "believes it right", "joint_memory@0.5"))
     assert plain == right and wrong != plain
 
 

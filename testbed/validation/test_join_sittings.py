@@ -19,16 +19,17 @@ from test_queue_fit import GAMMA, THETA, loop_rows  # noqa: E402
 DONE = 16           # loops of the first sitting; the plan has twenty
 CLUSTER = {t: {"image": "llama", "args": ["--parallel", "4"], "resources": {"cpu": c}, "ready_replicas": 1}
            for t, c in (("small", "1"), ("mid", "2"))}
+CLOCK = {"held_mhz": 1200, "mean_mhz": 1205.0, "mean_watt": 7.0}
 AGAIN = ("small_alone_first", "mid_alone_first")
 
 
-def sitting(folder: Path, points, seed: int, **changes) -> Path:
+def sitting(folder: Path, plan, seed: int, **changes) -> Path:
     rng = np.random.default_rng(seed)
     folder.mkdir()
-    cq.write_rows(folder / "requests.csv.gz", [r for p in points for r in loop_rows(p, rng)])
+    cq.write_rows(folder / "requests.csv.gz", [r for p in plan for r in loop_rows(p, rng)])
     meta = {"host": {"platform": "W"}, "prompts": 9, "slots": 4, "cluster": CLUSTER, "replaced": [],
             "started": f"s{seed}", "finished": f"f{seed}",
-            "points": [{**cq.describe(p), "clock": {"held_mhz": 1200}} for p in points], **changes}
+            "points": [{**cq.describe(p), "clock": CLOCK} for p in plan], **changes}
     (folder / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     return folder
 

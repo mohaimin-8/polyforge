@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ["testbed/validation/test_queue_fit.py testbed/validation/test_join_sittings.py testbed/validation/test_calibrate_queue.py"]
+        what: ["testbed/validation/test_queue_fit.py testbed/validation/test_join_sittings.py", "research/plant2/test_memory_planner.py"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5

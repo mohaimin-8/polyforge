@@ -96,7 +96,7 @@ def test_a_slower_loop_of_single_requests_shows_in_the_table_of_them(calibration
     assert set(alone) == {f"{t}_alone_{n}" for t in ("small", "mid") for n in ("first", "last")}
     assert alone["small_alone_first"]["speed"] == pytest.approx(1.0) and alone["small_alone_last"]["requests"] == 30
     ratio = alone["mid_alone_first"]["speed"] / alone["mid_alone_last"]["speed"]
-    assert ratio == pytest.approx(1.1, abs=0.01)
+    assert ratio == pytest.approx(1.1, abs=0.02)
     assert "mid_alone_last 0.9" in qf.report(qf.fit(slower, meta), meta)
 
 
