@@ -110,7 +110,8 @@ The two laws there, attainment at the target of section 4 (`rehearsal_v3/REHEARS
 | mean absolute error | | 0.101 | 0.264 |
 
 So `batches` became the primary. `steps` promised 0.860, 0.705, 0.931 and 0.715 there: it leaves chance
-out, which matters with one or two requests in a step. It may well miss its targets.
+out, which matters when a step brings one to four requests for the whole testbed. It may well miss its
+targets.
 
 **Two details were settled after the rule had been applied.**
 
