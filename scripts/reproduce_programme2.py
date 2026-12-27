@@ -65,6 +65,8 @@ WP9_CAMPAIGNS = [
     "pilot/plantA_own_large_s120_enforced_9e5754fd", "pilot/plantB_own_large_s120_enforced_f20c8e34",
 ]
 
+VECTORS = "../../research/cachereplay/data/vectors/gateway/train-00000-of-00006-4feeb3f83346a0e9.f32.npy"
+
 # (name, working directory, command, reports checked, files required beyond the repository)
 STEPS = [
     ("plant 2 constants", R / "plant2", ["plant.py"], ["CONSTANTS.md"], []),
@@ -111,7 +113,7 @@ STEPS = [
                                             "../../testbed/hvpa/pilot_runs", "--report", "PILOT_LIVE.md"],
      ["PILOT_LIVE.md"], ["PILOT_LIVE.md", "../../testbed/hvpa/pilot_runs"]),
     ("WP11 predictions", T / "validation", ["predict.py", "--calibration", "calibration"], ["predictions.json"],
-     ["../../research/cachereplay/data/vectors/gateway/train-00000-of-00006-4feeb3f83346a0e9.f32.npy"]),
+     [VECTORS]),
     ("WP11 score", T / "validation", ["score.py", "--runs", "runs"], ["VALIDATION.md"], ["runs/actuator.jsonl"]),
     ("WP11 error breakdown", T / "validation", ["diagnose.py", "--runs", "runs"], ["DIAGNOSE.md"],
      ["runs/actuator.jsonl"]),
@@ -120,7 +122,7 @@ STEPS = [
     ("WP11b predictions (fitted replica scaling)", T / "validation",
      ["predict.py", "--calibration", "calibration", "--cells", "cells_v2.json", "--inputs", "inputs_v2",
       "--replica-scaling", "fitted", "--out", "predictions_v2.json"], ["predictions_v2.json"],
-     ["../../research/cachereplay/data/vectors/gateway/train-00000-of-00006-4feeb3f83346a0e9.f32.npy"]),
+     [VECTORS]),
     ("WP11b score", T / "validation", ["score.py", "--runs", "runs_v2", "--cells", "cells_v2.json", "--predictions",
                                        "predictions_v2.json", "--report", "VALIDATION_V2.md", "--plot",
                                        "validation_v2_bland_altman.png"], ["VALIDATION_V2.md"],
@@ -145,6 +147,26 @@ STEPS = [
      ["plans.json"], ["plans.json"]),
     ("WP12 pilot report", T / "wp12", ["after_wp11b.py", "--report-only"], ["PILOT.md", "pilot.json"], ["runs"]),
     ("H9 load test score", R / "registration", ["load_score.py"], ["load/SCORE.md"], ["load/runs.csv.gz"]),
+    ("H10 exploration", R / "registration", ["memory_score.py", "--explored", "memory/explored"],
+     ["memory/explored/EXPLORED.md"], ["memory/explored/runs.csv.gz"]),
+    ("cost of a refused request", T / "measure", ["refusal_cost.py", "--out", "refusal_cost", "--report-only"],
+     ["refusal_cost/REFUSAL_COST.md"], ["refusal_cost/blocks.json"]),
+    ("WP11c parameters", T / "validation", ["queue_fit.py", "--calibration", "calibration_v3"],
+     ["calibration_v3/parameters.json", "calibration_v3/CALIBRATION.md"], ["calibration_v3/requests.csv.gz"]),
+    ("WP11c on the known cells (a simulation)", T / "validation",
+     ["known_cells.py", "--parameters", "november_parameters.json", "--out", "KNOWN_CELLS_V3.md"],
+     ["KNOWN_CELLS_V3.md"], [VECTORS]),
+    ("WP11c rehearsals", T / "validation", ["rehearsal_report.py"], ["rehearsal_v3/REHEARSAL.md"],
+     ["rehearsal_v3/first/runs"]),
+    ("WP11c rehearsals, the law that lost (a simulation)", T / "validation", ["rehearsal_crowd.py"],
+     ["rehearsal_v3/REHEARSAL_CROWD.md"], [VECTORS]),
+    ("WP11c predictions (a simulation)", T / "validation",
+     ["predict_queue.py", "--parameters", "calibration_v3/parameters.json", "--cells", "cells_v3.json", "--inputs",
+      "inputs_v3", "--tokens", "prompt_tokens_v3.csv.gz", "--out", "predictions_v3.json"], ["predictions_v3.json"],
+     [VECTORS]),
+    ("WP11c predictions of WP11b's model", T / "validation",
+     ["predict_old.py", "--parameters", "calibration_v3/parameters.json", "--cells", "cells_v3.json", "--inputs",
+      "inputs_v3", "--out", "predictions_v3_wp11b.json"], ["predictions_v3_wp11b.json"], [VECTORS]),
 ]
 
 

@@ -1,0 +1,29 @@
+name: score H10 once
+
+on:
+  push:
+    branches: ["memory/score-1"]
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r research/requirements-campaigns.txt
+      - run: test ! -e research/registration/memory/SCORE.md
+      - run: sha256sum research/registration/memory/runs.csv.gz research/registration/memory_score.py research/registration/memory_design.json research/registration/PROTOCOL_MEMORY.md
+      - run: python research/registration/memory_score.py | tee verdicts.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: score
+          path: |
+            verdicts.txt
+            research/registration/memory/SCORE.md
+          if-no-files-found: error
