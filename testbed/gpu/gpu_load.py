@@ -1,27 +1,26 @@
-"""A vLLM pool on the free T4s, loaded in loops or in cells (programme 2, WP19 step 2).
+"""vLLM pools on two rented T4s, loaded in loops or in cells (programme 2, WP19 step 2).
 
-Runs on the GPU machine (research/calibration/kernels/polyforge-gpu-cells starts it there). A pool is one model on
-one or more replicas; a replica is a vLLM server on GPUs of its own. The prompts are databricks-dolly-15k's. Every
-answer is as long as the data set's own, MIN_ANSWER to MAX_ANSWER tokens, whatever the model would have said
-(max_tokens with ignore_eos, as in vLLM's own benchmark), so the work of a request is known before it is sent.
+Runs on the GPU machine (research/calibration/kernels/polyforge-gpu-cells starts it there); gpu_session.py is what
+the test runs with it. A pool is one model on one or more replicas; a replica is a vLLM server on GPUs of its own. The
+prompts are databricks-dolly-15k's. Every answer is as long as the data set's own, MIN_ANSWER to MAX_ANSWER tokens,
+whatever the model would have said (max_tokens with ignore_eos, as in vLLM's own benchmark), so the work of a request
+is known before it is sent.
 
-  probe   a few loops under each of the server's settings in ENGINES, to choose one for these cards
-  loops   closed loops for the calibration: a fixed number of requests in flight at a replica, one of them streamed,
-          so that the end of every batch is seen
-  cells   schedules written before the run: every request is sent at its time, whatever has come back
+  loops   closed: a fixed number of requests in flight at every replica of a pool, one of them streamed, so that the
+          end of every batch is seen
+  cells   open: every request is sent at its time, whatever has come back
 
 A pool's requests are balanced as the testbed's proxy does it: two random picks among the replicas, with
 replacement, the second one only if it holds fewer requests. One row per request, on the client's clock.
 
-    python gpu_load.py probe --out OUT
-    python gpu_load.py loops --out OUT
-    python gpu_load.py cells --design cells/cells.json --round 0 --out OUT      # drawn by gpu_cells.py
+    python gpu_load.py --out OUT        # the probe: a few loops under each of the server's settings in ENGINES
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import csv
 import gzip
 import json
@@ -41,7 +40,7 @@ MAX_READ = 1024              # tokens of a prompt; leaves room for the answer in
 TIMEOUT_S = 120.0            # the testbed's client gives up after this
 SLOTS = 64                   # requests a replica runs at once (--max-num-seqs)
 READY_S = 1500.0             # downloading and compiling the 7B model takes minutes
-HELD_MHZ = 1005              # the cards' clock if the machine lets us hold it: at full load their 70 W allow 1350
+HELD_MHZ = 1005              # the cards' clock if the machine lets us hold it
 PROMPT_SEED = 20261227
 CALIBRATION_PROMPTS = 5000   # the loops use the first ones of the shuffled order, the cells the others
 DOLLY = ("https://huggingface.co/datasets/databricks/databricks-dolly-15k/resolve/"
@@ -49,14 +48,15 @@ DOLLY = ("https://huggingface.co/datasets/databricks/databricks-dolly-15k/resolv
 FIELDS = ("name", "i", "replica", "due_s", "start_s", "end_s", "ahead", "prompt_tokens", "answer_tokens", "error")
 BATCH_FIELDS = ("i", "replica", "t_s", "written")
 STREAMED = {"stream": True, "stream_options": {"include_usage": True, "continuous_usage_stats": True}}
-LEVELS = (2, 4, 8, 16, 32, 64, 96)
-BOTH_LEVELS = (8, 64)
+LEVELS = (1, 2, 4, 8, 16, 32, 64)            # requests in flight at a replica
 TURNS = 2                    # every level is measured so often, each time in an order of its own
-LOOP_S = 90.0
-SKIP_S = 20.0                # a loop's first seconds are not used
+WARM_S = 180.0               # at full batches; the probe's cards had their final temperature after two minutes
+LOOP_S = 60.0
+SKIP_S = 15.0                # a loop's first seconds are not used
 # The server's settings on trial. These cards are too old for FlashAttention 2 (compute capability 7.5). vLLM 0.11's
 # only engine then takes FlexAttention, which reached 114 tokens/s with 64 requests, and its xformers refuses the
-# cards. vLLM 0.9.2 still has the engine before that one, whose xformers runs on them.
+# cards. vLLM 0.9.2 still has the engine before that one, whose xformers runs on them. Both settings answered about
+# 500 tokens/s with 64 requests; only without graphs did a streamed request see each batch's own time (probe/PROBE.md).
 ENGINES: dict[str, tuple[tuple[str, ...], dict[str, str]]] = {
     "graphs": ((), {"VLLM_USE_V1": "0"}),
     "eager": (("--enforce-eager",), {"VLLM_USE_V1": "0"}),
@@ -98,32 +98,33 @@ class Loop:
     seconds: float = LOOP_S
 
 
-def at(replica: int, k: int, replicas: int) -> tuple[int, ...]:
-    return tuple(k if r == replica else 0 for r in range(replicas))
-
-
-def single_requests(name: str, replicas: int) -> list[Loop]:
-    """One request at a time, at each replica in turn."""
-    return [Loop(f"{name}_{r}", at(r, 1, replicas)) for r in range(replicas)]
-
-
-def warm_up(replicas: int) -> list[Loop]:
-    return [Loop("warm", (16,) * replicas, 60.0), Loop("warm_alone", (1,) * replicas, 30.0)]
+def at_each(replicas: int, k: int, model: Model) -> tuple[int, ...]:
+    """`k` requests at each of the pool's replicas, the model's first ones."""
+    return tuple(k if r < replicas else 0 for r in range(model.replicas))
 
 
 def loops(model: Model) -> list[Loop]:
-    """A warm-up, single requests, every level at the first replica and at both together, and single requests again."""
-    n, rng = model.replicas, random.Random(PROMPT_SEED)
-    busy = [(f"level_{k}", at(0, k, n)) for k in LEVELS]
-    busy += [(f"both_{k}", (k,) * n) for k in BOTH_LEVELS] if n > 1 else []
-    turns = [Loop(f"{name}_{turn}", workers) for turn in range(TURNS) for name, workers in rng.sample(busy, len(busy))]
-    return [*warm_up(n), *single_requests("alone_first", n), *turns, *single_requests("alone_last", n)]
+    """A warm-up, then every level of every pool that the model's replicas can form. `x2_k8_1` is the pool of two
+    replicas with 8 requests at each, in the second turn."""
+    rng = random.Random(PROMPT_SEED)
+    every = [(f"x{n}_k{k}", at_each(n, k, model)) for n in range(1, model.replicas + 1) for k in LEVELS]
+    turns = [Loop(f"{name}_{turn}", workers) for turn in range(TURNS)
+             for name, workers in rng.sample(every, len(every))]
+    return [Loop("warm", at_each(model.replicas, SLOTS, model), WARM_S), *turns]
+
+
+def loops_after(model: Model) -> list[Loop]:
+    """Both ends of the scale once more after the cells: do the cards still run as they were calibrated?"""
+    return [Loop(f"x{n}_k{k}_after", at_each(n, k, model)) for n in range(1, model.replicas + 1)
+            for k in (LEVELS[0], LEVELS[-1])]
 
 
 def probe_loops(model: Model) -> list[Loop]:
     n = model.replicas
-    return [*warm_up(n), Loop("alone_first_0", at(0, 1, n), 60.0),
-            *(Loop(f"level_{k}_0", at(0, k, n), 60.0) for k in (8, 64)), Loop("both_64_0", (64,) * n, 60.0)]
+    return [Loop("warm", at_each(n, 16, model), 60.0), Loop("warm_alone", at_each(n, 1, model), 30.0),
+            Loop("alone_first_0", at_each(1, 1, model), 60.0),
+            *(Loop(f"level_{k}_0", at_each(1, k, model), 60.0) for k in (8, 64)),
+            Loop("both_64_0", at_each(n, 64, model), 60.0)]
 
 
 def usable_prompts(lines: Sequence[str], count: Count, seed: int = PROMPT_SEED) -> list[Prompt]:
@@ -313,9 +314,8 @@ def write_rows(path: Path, rows: Sequence[Mapping], fields: Sequence[str] = FIEL
         w.writerows(rows)
 
 
-def write_loop(folder: Path, name: str, rows: Sequence[Mapping], batches: Sequence[Mapping]) -> None:
-    write_rows(folder / f"{name}.csv.gz", rows)
-    write_rows(folder / f"{name}_batches.csv.gz", batches, BATCH_FIELDS)
+def write_json(path: Path, doc: Mapping) -> None:
+    path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 def write_lengths(path: Path, prompts: Sequence[Prompt]) -> None:
@@ -342,30 +342,56 @@ async def with_client(servers: Servers, work: Callable[[Send], Awaitable[None]])
         await work(http_send(session, servers.ports))
 
 
-def measure_loops(servers: Servers, plan: Sequence[Loop], prompts: Sequence[Prompt]) -> dict:
-    """Every loop of one model. A file per loop, so a stop loses one loop."""
-    record, numbered = {}, loop_prompts(prompts)
+def measure_loops(servers: Servers, plan: Sequence[Loop], prompts: Sequence[Prompt], record: str) -> dict:
+    """Every loop of one model, two files each, so a stop loses one loop; what they were goes into `record`."""
+    done, numbered = {}, loop_prompts(prompts)
 
     async def work(send: Send) -> None:
         pool = Pool(servers.model.replicas, PROMPT_SEED)
         for loop in plan:
-            name, t0 = f"{servers.tier}_{loop.name}", time.time()
+            t0 = time.time()
             rows, batches = await run_loop(loop, numbered, pool, send)
-            write_loop(servers.out, name, rows, batches)
-            record[name] = {"tier": servers.tier, "workers": loop.workers, "started_unix": t0, "skip_s": SKIP_S,
-                            "seconds": loop.seconds}
-            print(f"{name}: {summary(rows, time.time() - t0)}", flush=True)
+            write_rows(servers.out / f"{loop.name}.csv.gz", rows)
+            write_rows(servers.out / f"{loop.name}_batches.csv.gz", batches, BATCH_FIELDS)
+            done[loop.name] = {"workers": loop.workers, "started_unix": t0, "skip_s": SKIP_S, "seconds": loop.seconds}
+            print(f"{servers.tier} {loop.name}: {summary(rows, time.time() - t0)}", flush=True)
     asyncio.run(with_client(servers, work))
-    return record
+    write_json(servers.out / record, done)
+    return done
 
 
-def do_loops(prompts: Sequence[Prompt], out: Path) -> dict:
-    """The calibration of every model."""
-    record: dict = {}
-    for tier, model in MODELS.items():
-        with Servers(tier, out) as servers:
-            record.update(measure_loops(servers, loops(model), prompts))
-    return record
+def read_schedule(path: Path) -> tuple[list[float], list[int]]:
+    """A cell's times and prompt numbers."""
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    return [float(r["t"]) for r in rows], [int(r["prompt"]) for r in rows]
+
+
+def cell_name(number: int) -> str:
+    return f"cell{number:02d}"
+
+
+def schedule_file(folder: Path, number: int) -> Path:
+    return folder / "inputs" / f"{cell_name(number)}.csv.gz"
+
+
+def run_cells(servers: Servers, cells: Sequence[Mapping], prompts: Sequence[Prompt], pick_seed: int) -> dict:
+    """The model's cells in this order, their schedules in `inputs`. It prints no latency: nobody looks at one before
+    every run is done."""
+    done = {}
+
+    async def work(send: Send) -> None:
+        pool = Pool(servers.model.replicas, pick_seed)
+        for cell in cells:
+            name, t0 = cell_name(cell["cell"]), time.time()
+            times, chosen = read_schedule(schedule_file(servers.out, cell["cell"]))
+            rows = await run_cell(name, times, chosen, prompts, cell["replicas"], pool, send)
+            write_rows(servers.out / f"{name}.csv.gz", rows)
+            done[name] = {"started_unix": t0}
+            print(f"{name}: {len(rows)} requests, {sum(1 for r in rows if r['error'])} failed, "
+                  f"took {time.time() - t0:.0f} s", flush=True)
+    asyncio.run(with_client(servers, work))
+    return done
 
 
 def do_probe(prompts: Sequence[Prompt], out: Path) -> dict:
@@ -376,42 +402,10 @@ def do_probe(prompts: Sequence[Prompt], out: Path) -> dict:
         (out / engine).mkdir()
         try:
             with Servers("mid", out / engine, engine) as servers:
-                record[engine] = measure_loops(servers, probe_loops(servers.model), prompts)
+                record[engine] = measure_loops(servers, probe_loops(servers.model), prompts, "loops.json")
         except RuntimeError as e:
             record[engine] = {"failed": str(e)}
             print(f"{engine}: {e}", flush=True)
-    return record
-
-
-def read_table(path: Path) -> tuple[list[float], list[int]]:
-    """A cell's times and prompt numbers."""
-    with gzip.open(path, "rt", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
-    return [float(r["t"]) for r in rows], [int(r["prompt"]) for r in rows]
-
-
-def do_cells(folder: Path, round_: int, prompts: Sequence[Prompt], out: Path) -> dict:
-    """One round of the cells: a model's cells together, in the round's order, then its single requests again."""
-    design = json.loads((folder / "cells.json").read_text(encoding="utf-8"))
-    cells = {c["cell"]: c for c in design["cells"]}
-    record: dict = {}
-    for tier, order in design["rounds"][round_]:
-        with Servers(tier, out) as servers:
-            async def work(send: Send) -> None:
-                pool = Pool(MODELS[tier].replicas, design["pick_seeds"][round_])
-                for number in order:
-                    name, t0 = f"cell{number:02d}", time.time()
-                    times, chosen = read_table(folder / "inputs" / f"{name}.csv.gz")
-                    rows = await run_cell(name, times, chosen, prompts, cells[number]["replicas"], pool, send)
-                    write_rows(out / f"{name}.csv.gz", rows)
-                    record[name] = {"tier": tier, "started_unix": t0}
-                    # no latency here: nobody looks at one before every run is done
-                    print(f"{name}: {len(rows)} requests, {sum(1 for r in rows if r['error'])} failed, "
-                          f"took {time.time() - t0:.0f} s", flush=True)
-                numbered = loop_prompts(prompts)
-                for loop in single_requests("alone_after", MODELS[tier].replicas):
-                    write_loop(out, f"{tier}_{loop.name}", *await run_loop(loop, numbered, pool, send))
-            asyncio.run(with_client(servers, work))
     return record
 
 
@@ -437,33 +431,33 @@ def environment() -> dict:
             **{p: version(p) for p in ("vllm", "torch", "transformers", "xformers")}}
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("kind", choices=("probe", "loops", "cells"))
-    ap.add_argument("--design", type=Path)
-    ap.add_argument("--round", type=int, default=0)
-    ap.add_argument("--out", type=Path, required=True)
-    args = ap.parse_args(argv)
-    if (args.kind == "cells") != (args.design is not None):
-        ap.error("--design goes with cells")
-    args.out.mkdir(parents=True, exist_ok=False)
+@contextlib.contextmanager
+def recorded(out: Path, kind: str) -> Iterator[tuple[list[Prompt], dict]]:
+    """A new folder for a measurement, with the usable prompts' lengths, the cards' clock, temperature and power every
+    5 s, and meta.json at the end, whether it failed or not. Gives the prompts and the part of meta.json to fill."""
+    out.mkdir(parents=True, exist_ok=False)
     with urllib.request.urlopen(DOLLY, timeout=120) as r:
         prompts = usable_prompts(r.read().decode("utf-8").splitlines(), token_counter(MODELS["mid"]))
-    write_lengths(args.out / "lengths.csv.gz", prompts)
-    clock = hold_clock()
-    watch = subprocess.Popen(["nvidia-smi", "--query-gpu=timestamp,index,clocks.sm,temperature.gpu,power.draw,"
-                              "utilization.gpu", "--format=csv,noheader,nounits", "-l", "5"],
-                             stdout=open(args.out / "gpu.csv", "wb"))
-    try:
-        if args.kind == "cells":
-            record = do_cells(args.design.parent, args.round, prompts, args.out)
-        else:
-            record = {"probe": do_probe, "loops": do_loops}[args.kind](prompts, args.out)
-    finally:
-        watch.terminate()
-    meta = {"kind": args.kind, "round": args.round, "environment": environment(), "slots": SLOTS, "engine": ENGINE,
-            "answers": [MIN_ANSWER, MAX_ANSWER], "clock": clock, "prompts": len(prompts), "runs": record}
-    (args.out / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
+    write_lengths(out / "lengths.csv.gz", prompts)
+    record: dict = {}
+    meta = {"kind": kind, "environment": environment(), "slots": SLOTS, "engine": ENGINE,
+            "answers": [MIN_ANSWER, MAX_ANSWER], "clock": hold_clock(), "prompts": len(prompts), "runs": record}
+    with open(out / "gpu.csv", "wb") as readings:
+        watch = subprocess.Popen(["nvidia-smi", "--query-gpu=timestamp,index,clocks.sm,temperature.gpu,power.draw,"
+                                  "utilization.gpu", "--format=csv,noheader,nounits", "-l", "5"], stdout=readings)
+        try:
+            yield prompts, record
+        finally:
+            watch.terminate()
+            write_json(out / "meta.json", meta)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+    with recorded(args.out, "probe") as (prompts, record):
+        record.update(do_probe(prompts, args.out))
     return 0
 
 
