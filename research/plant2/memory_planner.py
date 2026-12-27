@@ -37,6 +37,7 @@ from tunable_planner import TunablePlanner  # noqa: E402
 CONTROLLER = "wp9_memory_planner"
 ARMS = {f"{base}_memory": base for base in ("joint", "per_knob", "one_knob")}
 UNSUPPORTED = ("belief_scale", "headroom_calibration", "quality_weight")
+DIGITS = 10                 # what a candidate is worth is rounded, so that no plan hangs on a processor's last bit
 _Z = np.linspace(-8.0, 8.0, 16001)
 _BELOW = np.array([0.5 * (1.0 + math.erf(z / math.sqrt(2.0))) for z in _Z])
 
@@ -184,7 +185,8 @@ class RememberingPlanner(TunablePlanner):
             late, excess = ((ahead.late[:, column[s]], over[:, column[s]]) if s in column else
                             (np.array([m.violation for m in steps]), np.array([m.excess for m in steps])))
             shape = late if self.objective_term == "violation" else np.log1p(excess)
-            out.append((sum(m.cost_usd for m in steps) / len(steps), float(late.mean()), float(shape.mean())))
+            out.append((sum(m.cost_usd for m in steps) / len(steps), round(float(late.mean()), DIGITS),
+                        round(float(shape.mean()), DIGITS)))
         return out
 
 

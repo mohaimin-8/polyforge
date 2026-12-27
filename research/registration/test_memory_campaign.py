@@ -100,7 +100,9 @@ def test_the_rows_may_lie_in_files_and_folders(tmp_path, monkeypatch):
 
 def test_the_design_holds_the_configurations_that_the_tuning_chose():
     rows = pd.read_csv(campaign.OUT / tuning.TUNING, float_precision="round_trip").fillna({"error": ""})
-    assert len(rows) == len(tuning.jobs()) and (rows.error == "").all()
+    tuned = [arm for arm in tuning.ARMS if arm in set(rows.arm)]
+    assert len(rows) == len(tuning.jobs(tuned)) and (rows.error == "").all()
+    assert set(tuning.missing(campaign.OUT / tuning.TUNING)) == set(tuning.jobs()) - set(tuning.jobs(tuned))
     chosen, design = tuning.choices(rows), campaign.load_design()
     kept = json.loads((campaign.OUT / "choices.json").read_text(encoding="utf-8"))
     assert {s: {a: pick["config"] for a, pick in arms.items()} for s, arms in chosen.items()} == \

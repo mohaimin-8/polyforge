@@ -56,7 +56,8 @@ def test_a_candidate_is_judged_alike_alone_and_among_others(plant_b):
     together = planner.outlook(plant, "a", STATES, real(COMING, 16.0), 2.5)
     for i, state in enumerate(STATES):
         alone = planner.outlook(plant, "a", [state], real(COMING, 16.0), 2.5)
-        assert (alone.late[:, 0] == together.late[:, i]).all() and (alone.p95_s[:, 0] == together.p95_s[:, i]).all()
+        assert alone.late[:, 0] == pytest.approx(together.late[:, i], abs=1e-12)
+        assert alone.p95_s[:, 0] == pytest.approx(together.p95_s[:, i], rel=1e-12)
 
 
 def test_what_waits_makes_the_requests_behind_it_late(plant_b):

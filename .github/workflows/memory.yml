@@ -1,8 +1,9 @@
 # H10 (research/registration/PROTOCOL_MEMORY.md): programme 2's comparison on a plant that
 # remembers, on GitHub Actions while the laptop runs the live testbed.
 #
-#   memory/tune*  before the protocol: WP9's arms tuned on that plant (memory_tuning.py), one
-#                 shard per job, then the chosen configurations -> artifact "tuning"
+#   memory/tune*  before the protocol: the arms tuned on that plant (memory_tuning.py), one shard
+#                 per job, but for the runs that memory/tuning.csv.gz holds already; then the
+#                 chosen configurations -> artifact "tuning"
 #   memory/explore*  before the protocol: the tuned arms on WP9's held-out workloads, which have
 #                 been looked at, and the design's tests on them -> artifact "explored"
 #   memory/run*   the registered campaign (memory_campaign.py) at the commit that holds its
@@ -49,7 +50,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: >
           python research/registration/memory_tuning.py tune --shard "$SHARD" --shards "$SHARDS"
-          --out "rows/$SHARD.csv.gz" --processes 4
+          --have research/registration/memory/tuning.csv.gz --out "rows/$SHARD.csv.gz" --processes 4
       - uses: actions/upload-artifact@v4
         with:
           name: rows-${{ matrix.shard }}
@@ -74,7 +75,9 @@ jobs:
           pattern: rows-*
           path: shards
       - name: Every run there once, and the choices
-        run: python research/registration/memory_tuning.py select --rows shards --out tuning
+        run: >
+          python research/registration/memory_tuning.py select
+          --rows shards research/registration/memory/tuning.csv.gz --out tuning
       - uses: actions/upload-artifact@v4
         with:
           name: tuning

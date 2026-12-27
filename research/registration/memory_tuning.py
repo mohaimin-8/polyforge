@@ -10,7 +10,8 @@ same 64 draws. The two settings are the registered plant's demand (`B own`) and 
     python memory_tuning.py tune --out shards/all.csv.gz --processes 8          # or all of it here
     python memory_tuning.py select --rows shards --out memory                   # tuning.csv.gz and the choices
 
-`tune --arms` runs some of the arms only; `select --rows` takes files and folders, which together hold every run.
+`tune --have FILE` leaves out the runs which that file holds; `select --rows` takes files and folders, which together
+hold every run.
 """
 
 from __future__ import annotations
@@ -52,6 +53,12 @@ def jobs(arms: Sequence[str] = ARMS) -> list[Job]:
     workloads = knobs.protocol.pick_workloads("tuning", TUNING_WORKLOADS)
     return [Job(setting, arm, config, w) for w in workloads for setting in SETTINGS for arm in arms
             for config in range(CONFIGS)]
+
+
+def missing(have: Path) -> list[Job]:
+    """The jobs whose runs a file of tuning runs does not hold."""
+    held = {Job(*key) for key in pd.read_csv(have)[KEYS].itertuples(index=False, name=None)}
+    return [job for job in jobs() if job not in held]
 
 
 def configurations(arm: str) -> list[dict]:
@@ -120,14 +127,15 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--shards", type=int, default=1)
     t.add_argument("--out", type=Path, required=True)
     t.add_argument("--processes", type=int, default=4)
-    t.add_argument("--arms", nargs="+", choices=ARMS, default=list(ARMS), help="only these arms")
+    t.add_argument("--have", type=Path, help="runs that are there already")
     s = sub.add_parser("select")
     s.add_argument("--rows", type=Path, nargs="+", required=True, help="the shards' files, or their folders")
     s.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
     started = time.time()
     if args.cmd == "tune":
-        rows = tune(jobs(args.arms)[args.shard::args.shards], args.out, args.processes)
+        todo = missing(args.have) if args.have else jobs()
+        rows = tune(todo[args.shard::args.shards], args.out, args.processes)
         print(f"{len(rows):,} runs, {(rows.error != '').sum()} failed, {(time.time() - started) / 60:.1f} min")
         return 0
     for setting, arms in select(args.rows, args.out).items():
