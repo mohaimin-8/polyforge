@@ -28,7 +28,8 @@ import load_score as h9  # noqa: E402
 import memory_campaign as campaign  # noqa: E402
 
 tables = h9.tables
-tables.LABEL = {**tables.LABEL, campaign.STATIC: "best fixed plan"}      # H9's tables name the arms by it
+REMEMBERING = {arm: f"{tables.LABEL[base]}, remembering" for arm, base in campaign.memory_planner.ARMS.items()}
+tables.LABEL = {**tables.LABEL, **REMEMBERING, campaign.STATIC: "best fixed plan"}   # H9's tables name the arms by it
 SCORE, EXPLORED = "SCORE.md", "EXPLORED.md"
 
 

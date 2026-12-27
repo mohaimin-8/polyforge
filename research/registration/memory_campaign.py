@@ -1,8 +1,9 @@
 """PROTOCOL_MEMORY.md (H10): programme 2's comparison once more, on a plant that remembers.
 
 The registered plant judges every 10 s step by itself. Here what a busy step leaves waiting is served in the steps
-after it (research/plant2/memory_plant.py). memory_design.json, frozen with the protocol, fixes the settings, the
-arms' configurations, which memory_tuning.py chose on this plant, the number of workloads and the tests.
+after it (research/plant2/memory_plant.py). Beside WP9's five arms run its three search planners with a model that
+remembers too (research/plant2/memory_planner.py). memory_design.json, frozen with the protocol, fixes the settings,
+the arms' configurations, which memory_tuning.py chose on this plant, the number of workloads and the tests.
 
 Workloads, demand seeds and rows are made as in H9 (load_campaign.py), from this campaign's own master: the
 workloads are new, and every arm sees the same demand of a workload. The arm `static` is the best fixed plan in
@@ -32,6 +33,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "analysis"), str(HERE.parent / "plant2")]
 import load_campaign as h9  # noqa: E402
 import memory_fixed  # noqa: E402
+import memory_planner  # noqa: E402
 import memory_plant  # noqa: E402
 
 PROTOCOL, DESIGN, DRAW = HERE / "PROTOCOL_MEMORY.md", HERE / "memory_design.json", HERE / "MEMORY_DRAW.json"
@@ -57,6 +59,7 @@ def run(job: dict, design: dict) -> dict:
     if job["arm"] == STATIC:
         spec = dataclasses.replace(h9.knobs.run_of(condition, job["workload"]), seed=job["seed"])
         return {**job, "J": memory_fixed.best_fixed(spec, condition.load), "error": ""}
+    memory_planner.register()
     with memory_plant.installed(condition.load):
         return h9.run(job, design)
 

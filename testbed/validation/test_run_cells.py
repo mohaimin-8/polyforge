@@ -147,7 +147,8 @@ class FakeWatch:
     """host_clock.Watch with samples of its own: 1,200 MHz up to t = 100 s, 1,400 MHz after it."""
 
     def __init__(self, path: Path) -> None:
-        self.samples = [host_clock.Sample(float(t), 1200 if t <= 100 else 1400, 8.9, 68.0) for t in range(0, 200, 5)]
+        self.samples = [host_clock.Sample(float(t), 1200 if t <= 100 else 1400, 8.9, 68.0, 1.4, 0.2)
+                        for t in range(0, 200, 5)]
 
     def __enter__(self) -> "FakeWatch":
         return self
@@ -203,7 +204,7 @@ def quiet_testbed(monkeypatch, tmp_path) -> dict:
 
 def test_a_run_whose_clock_left_the_limit_is_no_measurement(quiet_testbed):
     def record(*clocks: float) -> dict:
-        samples = [host_clock.Sample(5.0 * i, mhz, 8.9, 68.0) for i, mhz in enumerate(clocks)]
+        samples = [host_clock.Sample(5.0 * i, mhz, 8.9, 68.0, 1.4, 0.2) for i, mhz in enumerate(clocks)]
         return host_clock.summary(samples, host_clock.HELD_MHZ)
 
     steady = run_cells.run_one(**quiet_testbed, clock=lambda start, end: record(1200, 1200))
