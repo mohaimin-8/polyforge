@@ -50,6 +50,7 @@ def test_the_calibrations_config_map_holds_its_program_too(monkeypatch):
 
 def test_after_a_rollout_the_network_gets_time_to_forget_the_old_pod(monkeypatch):
     calls = []
+    monkeypatch.setattr(hosted.cs, "kubectl", lambda *args, **kwargs: "")
     monkeypatch.setattr(hosted.cs, "set_level", lambda cpu, replicas=1: calls.append((cpu, replicas)))
     monkeypatch.setattr(hosted.live, "reset", lambda: calls.append("reset"))
     monkeypatch.setattr(hosted.time, "sleep", calls.append)
@@ -59,6 +60,25 @@ def test_after_a_rollout_the_network_gets_time_to_forget_the_old_pod(monkeypatch
     assert calls == [(0.25, 2), hosted.SETTLE_S, "reset", hosted.SETTLE_S]
     hosted.live.reset()
     assert calls[-1] == "reset"
+
+
+def test_a_level_of_the_calibration_starts_from_an_empty_service(monkeypatch):
+    """Four cores do not hold the old pod beside the new ones, and a rollout waits until they do."""
+    calls = []
+    monkeypatch.setattr(hosted.cs, "kubectl", lambda *args, **kwargs: calls.append(args[:2]) or "")
+    monkeypatch.setattr(hosted.cs, "set_level", lambda cpu, replicas=1: calls.append((cpu, replicas)))
+    monkeypatch.setattr(hosted.time, "sleep", lambda seconds: None)
+    with hosted.fitted():
+        hosted.cs.set_level(1.0, 3)
+    assert calls == [("scale", "deployment/cpuburn"), ("wait", "--for=delete"), (1.0, 3)]
+
+
+def test_the_calibration_begins_with_the_horizontal_points(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(hosted.cs, "main", lambda argv: seen.append((hosted.cs.LEVELS, argv)) or 0)
+    levels = hosted.cs.LEVELS
+    assert hosted.calibrate(tmp_path) == 0
+    assert seen == [((), ["--out", str(tmp_path)]), (levels, ["--out", str(tmp_path)])]
 
 
 def test_the_horizontal_points_fit_three_cores_and_the_lattice():

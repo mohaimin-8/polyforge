@@ -9,7 +9,10 @@ and what a fresh machine makes needless:
     limit stays one core;
   - the calibration starts a request's thread when the request is due (measure/due_arrivals.py): all of a minute's
     threads at once did not fit its Job (27 December, the third and the fourth calibration);
-  - the calibration measures the horizontal points that fit three cores (POINTS);
+  - the calibration measures the horizontal points that fit three cores (POINTS), and before the curves: what can
+    go wrong on a new machine then does so within minutes;
+  - each of its levels starts from an empty service. The old pod of two cores and three new ones do not fit
+    together, and the rollout waited for both (27 December, the fifth and the sixth calibration);
   - after a rollout the first request waits SETTLE_S. On these fast machines it could still be sent to the pod that
     was just replaced, and then hung for two minutes (27 December, the second calibration);
   - the smoke check lets a planner's resize find a pod gone that the same decision had scaled away: here such a pod
@@ -89,6 +92,15 @@ def shipping_it(kubectl: Callable[..., str]) -> Callable[..., str]:
     return ask
 
 
+def emptied(rollout: Callable[..., None]) -> Callable[..., None]:
+    """The rollout, once every pod of the service has gone."""
+    def from_none(*args: object, **kwargs: object) -> None:
+        cs.kubectl("scale", "deployment/cpuburn", "--replicas=0")
+        cs.kubectl("wait", "--for=delete", "pod", "--selector=app.kubernetes.io/name=cpuburn", "--timeout=300s")
+        rollout(*args, **kwargs)
+    return from_none
+
+
 def settled(rollout: Callable[..., None]) -> Callable[..., None]:
     """The rollout, then SETTLE_S for the cluster's network to learn of it."""
     def and_wait(*args: object, **kwargs: object) -> None:
@@ -120,7 +132,7 @@ def fitted() -> Iterator[None]:
     with four_arms.changed(
             (live, "k6_job", smaller(live.k6_job)), (cs, "job", with_due_arrivals(cs.job)),
             (cs, "kubectl", shipping_it(cs.kubectl)), (cs, "REPLICA_POINTS", POINTS), (cs, "LIVE_RESERVE", reserve),
-            (pilot, "ATTEMPTS", 1), (cs, "set_level", settled(cs.set_level)),
+            (pilot, "ATTEMPTS", 1), (cs, "set_level", settled(emptied(cs.set_level))),
             (live, "reset", settled(live.reset)), (smoke_live, "planner_checks", on_pods(smoke_live.planner_checks)),
             (pilot, "ARMS", four_arms.ARMS), (pilot, "ORDERS", four_arms.ORDERS),
             (pilot, "contrasts", four_arms.contrasts)):
@@ -224,6 +236,13 @@ def schedule(args: argparse.Namespace) -> int:
     return 1 if missing else 0
 
 
+def calibrate(out: Path) -> int:
+    """calibrate_service.main twice: the horizontal points alone, then what is still missing."""
+    with four_arms.changed((cs, "LEVELS", ())):
+        cs.main(["--out", str(out)])
+    return cs.main(["--out", str(out)])
+
+
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -249,7 +268,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     with fitted():
         if args.cmd == "calibrate":
-            return cs.main(["--out", str(args.out)])
+            return calibrate(args.out)
         return smoke(args.calibration, args.predictions, args.out) if args.cmd == "smoke" else schedule(args)
 
 
