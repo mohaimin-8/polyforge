@@ -54,15 +54,14 @@ BOTH_LEVELS = (8, 64)
 TURNS = 2                    # every level is measured so often, each time in an order of its own
 LOOP_S = 90.0
 SKIP_S = 20.0                # a loop's first seconds are not used
-# The server's settings on trial. These cards are too old for FlashAttention 2. vLLM then falls back to FlexAttention,
-# compiled, and records a new CUDA graph for every size of batch it meets.
+# The server's settings on trial. These cards are too old for FlashAttention 2 (compute capability 7.5). vLLM 0.11's
+# only engine then takes FlexAttention, which reached 114 tokens/s with 64 requests, and its xformers refuses the
+# cards. vLLM 0.9.2 still has the engine before that one, whose xformers runs on them.
 ENGINES: dict[str, tuple[tuple[str, ...], dict[str, str]]] = {
-    "fallback": ((), {}),
-    "fallback-eager": (("--enforce-eager",), {}),
-    "xformers": ((), {"VLLM_ATTENTION_BACKEND": "XFORMERS"}),
-    "xformers-eager": (("--enforce-eager",), {"VLLM_ATTENTION_BACKEND": "XFORMERS"}),
+    "graphs": ((), {"VLLM_USE_V1": "0"}),
+    "eager": (("--enforce-eager",), {"VLLM_USE_V1": "0"}),
 }
-ENGINE = "xformers-eager"
+ENGINE = "eager"
 
 
 @dataclass(frozen=True)
@@ -435,7 +434,7 @@ def environment() -> dict:
     gpus = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
                           capture_output=True, text=True).stdout.strip().splitlines()
     return {"commit": commit, "python": sys.version.split()[0], "cpus": os.cpu_count(), "gpus": gpus,
-            **{p: version(p) for p in ("vllm", "torch", "transformers")}}
+            **{p: version(p) for p in ("vllm", "torch", "transformers", "xformers")}}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

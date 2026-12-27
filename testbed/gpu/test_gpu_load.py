@@ -62,7 +62,7 @@ def test_the_replicas_have_gpus_of_their_own():
 
 
 def test_a_setting_changes_nothing_but_its_own_flags():
-    plain, eager = (bench.server_command(bench.MODELS["mid"], 8101, e) for e in ("fallback", "fallback-eager"))
+    plain, eager = (bench.server_command(bench.MODELS["mid"], 8101, e) for e in ("graphs", "eager"))
     assert eager == [*plain, "--enforce-eager"] and bench.ENGINE in bench.ENGINES
     assert [x.workers for x in bench.probe_loops(bench.MODELS["mid"])] == [
         (16, 16), (1, 1), (1, 0), (8, 0), (64, 0), (64, 64)]
@@ -74,7 +74,7 @@ def test_a_setting_that_does_not_start_is_a_result(monkeypatch, tmp_path):
             self.model, self.engine = bench.MODELS[tier], engine
 
         def __enter__(self):
-            if self.engine != "fallback":
+            if self.engine != "graphs":
                 raise RuntimeError("mid replica 0 exited with 1")
             return self
 
@@ -83,8 +83,8 @@ def test_a_setting_that_does_not_start_is_a_result(monkeypatch, tmp_path):
     monkeypatch.setattr(bench, "Servers", Refuses)
     monkeypatch.setattr(bench, "measure_loops", lambda servers, plan, prompts: {"loops": len(plan)})
     record = bench.do_probe([OK], tmp_path)
-    assert record["fallback"] == {"loops": 6} and list(record) == list(bench.ENGINES)
-    assert record["xformers"] == {"failed": "mid replica 0 exited with 1"}
+    assert record["graphs"] == {"loops": 6} and list(record) == list(bench.ENGINES)
+    assert record["eager"] == {"failed": "mid replica 0 exited with 1"}
 
 
 def words(text: str, chat: bool) -> int:

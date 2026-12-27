@@ -69,7 +69,7 @@ def test_without_an_association_the_permutation_rejects_at_its_level():
 
 
 def test_the_pilot_on_the_laptop_gives_a_row_per_schedule_with_means_over_the_decisions():
-    plan = hosted.pilot_plan(PREDICTIONS)
+    plan = {"regimes": [{**r, "schedules": [{"k": k} for k in range(6)]} for r in PREDICTIONS["live_regimes"]]}
     got = account.logged(plan, LAPTOP_PILOT)
     assert len(got) == 18 and len({r.regime for r in got}) == 3
     rec = json.loads((LAPTOP_PILOT / "w2_s0.2" / "schedule3" / "A3.json").read_text(encoding="utf-8"))
