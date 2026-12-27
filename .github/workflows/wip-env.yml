@@ -1,0 +1,41 @@
+# Only on the throwaway branch wip/checks: the GPU session's tests inside the package set that the rented machine gets.
+name: wip-env
+on:
+  push:
+    branches: ["wip/checks"]
+permissions:
+  contents: read
+jobs:
+  gpu-env:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          df -h / /mnt
+          pip install -q uv
+          sudo mkdir -p /mnt/e && sudo chown "$USER" /mnt/e
+          export UV_CACHE_DIR=/mnt/e/cache
+          PACKAGES=$(python - <<'P'
+          import ast, pathlib
+          tree = ast.parse(pathlib.Path("research/calibration/kernels/polyforge-gpu-cells/polyforge-gpu-cells.py").read_text())
+          print(*next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == "PACKAGES"))
+          P
+          )
+          echo "packages: $PACKAGES"
+          uv venv -q --python 3.12 /mnt/e/env
+          uv pip install -q --python /mnt/e/env/bin/python $PACKAGES
+          uv pip freeze --python /mnt/e/env/bin/python > /mnt/e/packages.txt
+          grep -iE "^(numpy|scipy|pandas|aiohttp|torch|xformers|vllm|transformers)==" /mnt/e/packages.txt
+          uv pip install -q --python /mnt/e/env/bin/python --target /mnt/e/pytest pytest
+          cd testbed/gpu
+          /mnt/e/env/bin/python gpu_session.py --help | head -3
+          PYTHONPATH=/mnt/e/pytest /mnt/e/env/bin/python -m pytest . -q --durations=8 -p no:cacheprovider
+  hosted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r eval/requirements.txt pyarrow
+      - run: python -m pytest testbed/hvpa_hosted -q --durations=8

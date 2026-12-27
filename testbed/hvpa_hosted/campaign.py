@@ -113,10 +113,9 @@ def in_h9s_terms(test: Mapping) -> dict:
 
 
 def measured_gains(table: pd.DataFrame, arm: str) -> dict[str, float]:
-    """regime -> (J(arm) - J(joint)) / J(arm), over the schedules that have both runs."""
+    """regime -> the mean of 1 - J(joint) / J(arm) over the schedules that have both runs, as the twin predicts it."""
     by = table.pivot(index=["setting", "workload"], columns="arm", values="J")[[arm, "A4"]].dropna()
-    mean = by.groupby("setting", sort=False).mean()
-    return ((mean[arm] - mean["A4"]) / mean[arm]).to_dict()
+    return (1 - by["A4"] / by[arm]).groupby("setting", sort=False).mean().to_dict()
 
 
 def twin_test(table: pd.DataFrame, predictions: Mapping) -> dict:
