@@ -59,6 +59,7 @@ GENERATOR_CPU, PLANNER_CPU = "100m", 0.25      # what a load generator asks for;
 POINTS = ((2, 1.0), (3, 1.0), (6, 0.5), (8, 0.25))   # (pods, cores per pod), at most three cores
 SPEED_TOLERANCE = 0.10    # of the calibration machine's, as host_speed.TOLERANCE for the laptop
 NODE_TOLERANCE = 0.01     # cores
+PILOT_COPIES = 2          # schedules of the pilot in every regime
 SETTLE_S = 15.0
 CALIBRATION, MACHINE = "calibration.json", "machine.json"      # in a calibration's folder
 DUE_ARRIVALS = HERE / "measure" / "due_arrivals.py"
@@ -146,15 +147,18 @@ def node_free(ask: Callable[..., str] = live.kubectl) -> dict:
 
 
 def pilot_plan(predictions: Mapping) -> dict:
-    """The pilot of testbed/hvpa/pilot.py as a plan: schedule k has shape k mod 6, seed k and four_arms.order(k)."""
+    """PILOT_COPIES schedules in every regime of the twin's grid. Schedule k has shape k mod 6, seed k and
+    four_arms.order(k), and no two regimes share a k: 18 schedules hold every shape three times."""
     import workloads
 
-    shapes = workloads.all_shapes()
-    schedules = [{"k": k, "shape": shapes[k % len(shapes)], "order": list(four_arms.order(k)), "seed": k}
-                 for k in range(pilot.PAIRS)]
-    return {"design": "WP17 live pilot on hosted machines: testbed/hvpa/pilot.py's schedules",
-            "regimes": [{"width": w, "sigma": s, "targets": targets, "schedules": schedules}
-                        for w, s, targets, _ in four_arms.regimes(predictions)]}
+    shapes, regimes = workloads.all_shapes(), four_arms.regimes(four_arms.every_regime(predictions))
+
+    def schedule(k: int) -> dict:
+        return {"k": k, "shape": shapes[k % len(shapes)], "order": list(four_arms.order(k)), "seed": k}
+    return {"design": "The live pilot on hosted machines: every regime of the twin's grid, four arms",
+            "regimes": [{"width": w, "sigma": s, "targets": targets,
+                         "schedules": [schedule(place + copy * len(regimes)) for copy in range(PILOT_COPIES)]}
+                        for place, (w, s, targets, _) in enumerate(regimes)]}
 
 
 def numbered(plan: Mapping) -> list[tuple[dict, dict]]:

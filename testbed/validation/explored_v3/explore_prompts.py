@@ -56,8 +56,9 @@ class ByBatches(qs.Tier):
         name = "small" if self.cores == 1 else "mid"
         if k <= 1.0:
             return k
-        c, answer = FITTED["tiers"][name]["batch"], float(np.mean(ANSWERS[name]))
-        return self.l0_s / (self.l0_s - c["base_s"] * answer * (1.0 - 1.0 / k))
+        steps, answer = FITTED["tiers"][name]["batch"]["steps_s"], float(np.mean(ANSWERS[name]))
+        step = float(np.interp(k, range(1, len(steps) + 1), steps))
+        return self.l0_s / (self.l0_s - (steps[0] - step / k) * answer)
 
 
 def own_sizes(table: Sequence[Mapping], tokens: Mapping[int, int], rng: np.random.Generator) -> list[qs.Request]:

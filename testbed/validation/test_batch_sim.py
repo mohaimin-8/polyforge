@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import sys
 from pathlib import Path
@@ -15,7 +16,8 @@ sys.path.insert(0, str(HERE))
 import batch_fit as bf  # noqa: E402
 import batch_sim as bs  # noqa: E402
 
-COSTS = {"small": bs.Costs(0.07, 0.04, 0.035, -0.2, 1), "mid": bs.Costs(0.06, 0.07, 0.04, -0.1, 2)}
+COSTS = {"small": bs.Costs(bf.line_steps(0.07, 0.04, 4), 0.035, -0.2, 1),
+         "mid": bs.Costs((0.13, 0.22, 0.31, 0.30), 0.04, -0.1, 2)}          # four answers sooner done than three
 QUIET = bs.Host(COSTS, 0.0)
 
 
@@ -26,8 +28,7 @@ def run(asks, pods=None, host=QUIET, seed=0, cache=None):
 def test_a_request_alone_takes_its_prompt_and_a_batch_per_token():
     latency, hits = run([bs.Ask(5.0, "small", 100, 48)])
     assert latency == [pytest.approx(48 * 0.11 + 3.5 - 0.2)] and hits == [False]
-    c = {"base_s": 0.07, "per_answer_s": 0.04, "per_prompt_s": 0.035, "prompt_fixed_s": -0.2}
-    assert latency[0] == pytest.approx(bf.mean_request_s(c, 100, 48))
+    assert latency[0] == pytest.approx(bf.mean_request_s(dataclasses.asdict(COSTS["small"]), 100, 48))
 
 
 def test_two_answers_share_the_base_of_every_batch():
@@ -36,6 +37,13 @@ def test_two_answers_share_the_base_of_every_batch():
     then = first + 0.07 + 2 * 0.04 + 1.2                        # the second one's batch, beside the first's answer
     assert latency[0] == pytest.approx(then + 8 * 0.15)         # nine tokens beside the other answer, one before it
     assert latency[1] == pytest.approx(latency[0] + 0.11)       # its last token has a batch of its own
+
+
+def test_a_batch_takes_the_time_that_was_measured_for_its_number_of_answers():
+    asks = [bs.Ask(0.0, "mid", 0, 30) for _ in range(4)]                 # no prompt to speak of: nothing is read
+    three, four = (max(run(asks[:n], {"mid": 1})[0]) for n in (3, 4))
+    assert three == pytest.approx(0.13 + 29 * 0.31 + 0.22) and four == pytest.approx(0.13 + 29 * 0.30 + 0.31)
+    assert four < three
 
 
 def test_a_long_prompt_holds_up_its_own_pod_only():
@@ -100,10 +108,8 @@ def test_a_full_pod_works_at_the_rate_of_the_closed_form_that_the_fit_uses(tier,
     asks = [bs.Ask(0.0, tier, int(p), int(a)) for p, a in zip(rng.integers(33, 200, 600), rng.integers(10, 49, 600))]
     host = bs.Host(COSTS, 0.0, slots=in_service, timeout_s=math.inf)
     latency, _ = run(asks, {tier: 1}, host)
-    c = COSTS[tier]
-    costs = {"base_s": c.base_s, "per_answer_s": c.per_answer_s, "per_prompt_s": c.per_prompt_s,
-             "prompt_fixed_s": c.prompt_fixed_s}
-    need = bf.mean_request_s(costs, np.mean([x.prompt for x in asks]), np.mean([x.answer for x in asks]), in_service)
+    need = bf.mean_request_s(dataclasses.asdict(COSTS[tier]), np.mean([x.prompt for x in asks]),
+                             np.mean([x.answer for x in asks]), in_service)
     assert max(latency) / len(asks) == pytest.approx(need, rel=0.01)
 
 

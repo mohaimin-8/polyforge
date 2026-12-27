@@ -22,8 +22,8 @@ class FakePowercfg:
         return f"    Current AC Power Setting Index: 0x{ac:08x}\n    Current DC Power Setting Index: 0x{dc:08x}\n"
 
 
-def samples(*clocks: float, user_cores: float = 0.2) -> list[hc.Sample]:
-    return [hc.Sample(100.0 + 5 * i, mhz, 8.9, 68.0, 1.4, user_cores) for i, mhz in enumerate(clocks)]
+def samples(*clocks: float, user_cores: float = 0.2, host_cores: float = 1.4) -> list[hc.Sample]:
+    return [hc.Sample(100.0 + 5 * i, mhz, 8.9, 68.0, host_cores, user_cores) for i, mhz in enumerate(clocks)]
 
 
 def test_the_limit_holds_inside_the_block_and_is_lifted_after_it():
@@ -90,6 +90,8 @@ def test_a_clock_that_leaves_the_limit_too_often_is_a_problem():
 def test_a_laptop_that_is_used_beside_the_run_is_a_problem():
     few, many = (hc.summary(samples(*[1200] * 20, user_cores=c), 1200) for c in (hc.QUIET_CORES, 0.9))
     assert few["user_cores"] == hc.QUIET_CORES and few["host_cores"] == 1.4 and hc.problem(few) is None
+    still, busy = (hc.summary(samples(*[1200] * 20, host_cores=c), 1200) for c in (hc.HOST_CORES, 1.88))
+    assert hc.problem(still) is None and "1.88 threads" in hc.problem(busy)
     assert "Windows' programs kept 0.90 threads busy" in hc.problem(many)
 
 

@@ -27,7 +27,8 @@ READ, WRITE = 100, 50                # tokens, on average
 
 
 def tier(base_s: float) -> dict:
-    costs = {"prompt_fixed_s": 0.01, "per_prompt_s": 0.0005, "base_s": base_s, "per_answer_s": base_s / 8, "cores": 1}
+    costs = {"steps_s": batch_fit.line_steps(base_s, base_s / 8, SLOTS), "per_prompt_s": 0.0005, "prompt_fixed_s": 0.01,
+             "cores": 1}
     needs = [batch_fit.mean_request_s(costs, READ, WRITE, k) for k in range(1, SLOTS + 1)]
     return {"costs": costs, "gamma": -0.05, "l0_s": needs[0], "sigma": 0.3, "capacity_rps": 1 / needs[-1],
             "speeds": [0.0, *(needs[0] / x for x in needs)]}

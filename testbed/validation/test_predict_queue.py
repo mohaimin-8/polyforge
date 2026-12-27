@@ -40,7 +40,8 @@ def plant(l0: float = 2.0, gamma: float = 0.0, sizes: tuple[float, ...] = (1.0,)
 
 
 def host(gamma: float = 0.0, slow: float = 1.0) -> bs.Host:
-    small, mid = (bs.Costs(0.03 * slow, 0.015 * slow, 0.012 * slow, 0.0, cores) for cores in (1, 2))
+    steps = tuple(slow * (0.03 + 0.015 * k) for k in range(1, qs.SLOTS + 1))
+    small, mid = (bs.Costs(steps, 0.012 * slow, 0.0, cores) for cores in (1, 2))
     return bs.Host({"small": small, "mid": mid}, gamma)
 
 

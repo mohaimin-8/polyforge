@@ -195,7 +195,7 @@ def fit(rows: Sequence[Served], meta: Mapping) -> dict:
     batches = batch_fit.fit(batch_loops(rows, meta, lines))
     for tier in TIERS:
         tiers[tier]["theta"] = values[f"theta_{tier}"]
-        tiers[tier]["batch"] = batch_fit.costs(lines[tier], batches["share"][tier], qs.CORES[tier])
+        tiers[tier]["batch"] = batch_fit.costs(lines[tier], batches["steps"][tier], qs.CORES[tier])
     return batch_fit.rounded(
         {"tiers": tiers, "gamma": values["gamma"], "standard_errors": errors, "batches": batches,
          "residual_sd": float(np.std(left, ddof=3)), "alone": lone_loops(rows, meta, lines),
@@ -209,7 +209,8 @@ def plant(parameters: Mapping) -> qs.Plant:
 
 def host(parameters: Mapping) -> batch_sim.Host:
     """The same calibration as the primary form takes it."""
-    tiers = {t: batch_sim.Costs(**p["batch"]) for t, p in parameters["tiers"].items()}
+    tiers = {t: batch_sim.Costs(**{**p["batch"], "steps_s": tuple(p["batch"]["steps_s"])})
+             for t, p in parameters["tiers"].items()}
     return batch_sim.Host(tiers, parameters["batches"]["gamma"])
 
 
@@ -249,16 +250,17 @@ def sittings(meta: Mapping) -> list[str]:
 
 def batch_lines(p: Mapping) -> list[str]:
     """The batch law's costs, and the same loops beside it."""
-    b = p["batches"]
+    b, numbers = p["batches"], range(1, qs.SLOTS + 1)
     e = b["standard_errors"]
-    out = ["The same loops, batch by batch (`batch_fit.py`): milliseconds of a batch, with the host to itself. The "
-           "share is that of an answer token's lone time which every further answer under way adds.", "",
-           "| tier | fixed part | per answer under way | per prompt token | per prompt | share (se) |",
-           "|---|---:|---:|---:|---:|---|"]
+    out = ["The same loops, batch by batch (`batch_fit.py`): milliseconds of a batch by the number of answers under "
+           "way in it, and what each new prompt adds, with the host to itself.", "",
+           f"| tier | {' | '.join(f'{k} under way (se)' for k in numbers)} | per prompt token | per prompt |",
+           "|---|" + "---:|" * (qs.SLOTS + 2)]
     for t, x in p["tiers"].items():
-        c = x["batch"]
-        ms = (1000 * c[k] for k in ("base_s", "per_answer_s", "per_prompt_s", "prompt_fixed_s"))
-        out.append(f"| {t} | " + " | ".join(f"{x:.1f}" for x in ms) + f" | {b['share'][t]:.3f} ({e[t]:.3f}) |")
+        c, lone = x["batch"], 1000 * x["batch"]["steps_s"][0]
+        steps = [f"{1000 * s:.1f}" + (f" ({lone * e['steps'][t][str(k)]:.1f})" if str(k) in e["steps"][t] else "")
+                 for k, s in zip(numbers, c["steps_s"])]
+        out.append(f"| {t} | {' | '.join(steps)} | {1000 * c['per_prompt_s']:.1f} | {1000 * c['prompt_fixed_s']:.1f} |")
     ratios = ", ".join(f"{x['point']} {x['tier']} {x['speed'] / x['fitted']:.3f}" for x in b["loops"])
     return [*out, "", f"Its gamma is {b['gamma']:+.3f} (se {e['gamma']:.3f}); the residuals of log speed have a "
             f"standard deviation of {b['residual_sd']:.3f}. Speed over fitted speed: {ratios}."]

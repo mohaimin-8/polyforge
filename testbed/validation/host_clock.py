@@ -22,8 +22,9 @@ whether somebody, or something, uses the laptop.
   Watch    samples clock, package power, temperature and what Windows itself keeps
            busy every SAMPLE_S seconds with its own typeperf, into a CSV file.
   problem  the rules of validity: of a run's samples, at least STEADY_SHARE must
-           lie within TOLERANCE of the limit, and Windows' programs may keep at
-           most QUIET_CORES of the hardware threads busy, on the run's average.
+           lie within TOLERANCE of the limit; on the run's average Windows'
+           programs may keep at most QUIET_CORES of the hardware threads busy,
+           and Windows with them, and with running the machine, HOST_CORES.
 
     python host_clock.py show | release
 """
@@ -48,7 +49,8 @@ NO_LIMIT = 0
 SAMPLE_S = 5
 TOLERANCE = 0.05
 STEADY_SHARE = 0.95
-QUIET_CORES = 0.6        # 0.3 to 0.4 beside a busy model and nobody at the laptop, 0.8 with light work (27 December 2026)
+QUIET_CORES = 0.6        # 27 December 2026: 0.3 to 0.4 beside a busy model and nobody at the laptop, 0.8 with light work
+HOST_CORES = 1.7         # 1.28 to 1.65 in the calibration's loops; at 1.88 pods ran 5% below their law (rehearsal_v3/)
 SETTING = ("SCHEME_CURRENT", "SUB_PROCESSOR", "PROCFREQMAX")
 COUNTERS = (r"\Processor Information(_Total)\% Processor Performance", r"\Energy Meter(rapl_package0_pkg)\Power",
             r"\Thermal Zone Information(*)\Temperature",
@@ -178,6 +180,8 @@ def problem(record: Mapping | None) -> str | None:
                 f"lowest {record['min_mhz']:.0f} MHz")
     if record["user_cores"] > QUIET_CORES:
         return f"the laptop was not quiet: Windows' programs kept {record['user_cores']:.2f} threads busy"
+    if record["host_cores"] > HOST_CORES:
+        return f"the laptop was not quiet: Windows and its programs kept {record['host_cores']:.2f} threads busy"
     return None
 
 

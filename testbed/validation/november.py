@@ -76,14 +76,14 @@ def full_loop(tier: str, replicas: int) -> batch_fit.Loop:
                           sum(per_answer * r.answer for r in rows) / pod_seconds)
 
 
-def tier_parameters(tier: str, share: float) -> dict:
+def tier_parameters(tier: str, steps: Mapping[str, float]) -> dict:
     meta, alone = curve(tier, 1), [r.end_s for r in single_requests(tier)]
     l0, line = sum(alone) / len(alone), lone_line(tier)
     answers = [*single_requests(tier), *(r for n in (1, *REPLICAS[tier]) for r in full_requests(tier, n))]
     return {"l0_s": l0, "theta": math.log(meta["mu_trace_rps"] * l0) / math.log(qs.SLOTS), "cores": qs.CORES[tier],
             "sizes": [round(s / l0, 6) for s in alone], "answers": [round(r.answer) for r in answers],
             "line": dict(zip(("intercept_s", "per_prompt_token_s", "per_answer_token_s"), line)),
-            "batch": batch_fit.costs(line, share, qs.CORES[tier])}
+            "batch": batch_fit.costs(line, steps, qs.CORES[tier])}
 
 
 def gamma() -> float:
@@ -96,7 +96,7 @@ def gamma() -> float:
 
 def parameters() -> dict:
     batches = batch_fit.fit([full_loop(t, n) for t in queue_fit.TIERS for n in (1, *REPLICAS[t])])
-    tiers = {t: tier_parameters(t, batches["share"][t]) for t in queue_fit.TIERS}
+    tiers = {t: tier_parameters(t, batches["steps"][t]) for t in queue_fit.TIERS}
     return {**batch_fit.rounded({"tiers": tiers, "gamma": gamma(), "batches": batches}), "slo_ms": SLO_MS}
 
 

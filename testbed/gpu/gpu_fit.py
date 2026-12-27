@@ -5,17 +5,13 @@ one token of every answer under way and the prompt of every request that has jus
 
     base + per_answer x answers under way + over its new prompts: prompt_fixed + per_prompt x tokens.
 
-On the laptop the server reports what each request cost. Here the client's clock has to do. A request that writes
-`a` tokens stays for a batches, and in a closed loop of several requests for one more, because it comes in when a
-batch without it has just begun. The replica never rests meanwhile, so the stay is the sum of what it did:
+On the laptop the server reports what each request cost. Here one request at every replica is streamed, so the end of
+every batch it has part in is seen. Who else was in that batch, and whose prompt it read, follows from the loop's
+record of everyone's coming and going: a request that comes while a batch runs is read in the next one if a slot is
+free, and those who wait have their turn in the order they came.
 
-    base x those batches + per_answer x the tokens it wrote, to this request and to the others
-    + prompt_fixed x the prompts it read, this one and the others' + per_prompt x their tokens
-
-and who else was there is known, because the loop's record holds everyone's coming and going.
-
-  costs   least squares on the stays' relative errors, every loop with the same weight, over the loops at one replica
-          with no more requests than it has slots
+  costs   least squares on the times of the batches, over the loops at one replica. Every loop has the same weight,
+          and its mean batch is its unit
   gamma   what the other replica takes from a replica's log speed, from the loops at both
   lone    a request's time with a replica to itself follows from the costs and its two lengths; L0 is its mean over
           the usable prompts of the data set, whose lengths are known (lengths.csv.gz)
@@ -33,7 +29,7 @@ import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Mapping, NamedTuple, Sequence
 
 import numpy as np
 
@@ -45,13 +41,12 @@ for p in (HERE, HERE.parent / "validation"):
 import batch_fit  # noqa: E402
 import batch_sim  # noqa: E402
 import gpu_load  # noqa: E402
-import queue_fit  # noqa: E402
 import queue_sim as qs  # noqa: E402
-from queue_fit import Served  # noqa: E402
 
 SLO_FACTOR = 3.0         # the testbed's rule: three times the smaller tier's L0
 SLO_TIER = "mid"
-COSTS = ("prompt_fixed_s", "per_prompt_s", "base_s", "per_answer_s")
+EDGE_S = 0.010           # the client may hear of two things that ended together in either order, so far apart at most
+LAW = ("prompt_fixed_s", "per_prompt_s", "base_s", "per_answer_s")
 Lengths = Mapping[int, tuple[int, int]]          # prompt -> tokens to read, tokens to write
 
 
@@ -66,33 +61,73 @@ class MeasuredTier(qs.Tier):
         return self.speeds[low] + (k - low) * (self.speeds[high] - self.speeds[low])
 
 
+class Seen(NamedTuple):
+    """A streamed request at the moment its `written`-th token came; 0 is its start."""
+    t: float
+    written: int
+    prompt: int
+
+
 @dataclass(frozen=True)
 class At:
-    """One replica's part in one loop: the requests that came and went while the loop was at its level."""
+    """One replica's part in one loop: the batches that were seen there from their start to their end."""
     loop: str
     tier: str
     replica: int
     in_flight: int
     others: int                  # other replicas that work meanwhile
-    window: tuple[float, float]
-    all_rows: tuple[Served, ...]
+    requests: int
+    parts: np.ndarray            # per batch, what each number of LAW is multiplied by
+    seconds: np.ndarray          # per batch
 
-    def __contains__(self, r: Served) -> bool:
-        return r.start_s >= self.window[0] and r.end_s <= self.window[1]
 
-    @property
-    def rows(self) -> list[Served]:
-        return [r for r in self.all_rows if r in self]
-
-    @property
-    def mean_answer(self) -> float:
-        """Over all that were sent: those that a window cuts off are the long ones."""
-        return float(np.mean([r.answer for r in self.all_rows]))
+def read_table(path: Path) -> list[dict[str, str]]:
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
 
 
 def read_lengths(folder: Path) -> dict[int, tuple[int, int]]:
-    with gzip.open(folder / "lengths.csv.gz", "rt", encoding="utf-8") as f:
-        return {int(r["prompt"]): (int(r["read"]), int(r["write"])) for r in csv.DictReader(f)}
+    return {int(r["prompt"]): (int(r["read"]), int(r["write"])) for r in read_table(folder / "lengths.csv.gz")}
+
+
+def seen_batches(requests: np.ndarray, seen: Sequence[Seen], alone: bool, window: tuple[float, float],
+                 lengths: Lengths, slots: int) -> tuple[np.ndarray, np.ndarray]:
+    """`requests` holds everyone's start, end and tokens read, in the order they came. A batch counts if the end of
+    the one before it was seen too: that tells who was new."""
+    start, end, read = requests.T
+    parts, seconds = [], []
+
+    def inside(a: float, b: float) -> np.ndarray:
+        """The batch from a to b: they had come before it and stayed to its end, as many as there are slots."""
+        return np.flatnonzero((start < a - EDGE_S) & (end > b - EDGE_S))[:slots]
+
+    for i in range(1, len(seen)):
+        a, b = seen[i - 1], seen[i]
+        if b.written != a.written + 1 or a.t < window[0] or b.t > window[1]:
+            continue
+        if alone:                # nothing runs when it comes: its own prompt is read at once
+            own = [lengths[b.prompt][0]] if a.written == 0 else []
+            parts.append((len(own), sum(own), 1, 1))
+        elif a.written > 1 and seen[i - 2].written == a.written - 1:
+            now = inside(a.t, b.t)
+            new = np.setdiff1d(now, inside(seen[i - 2].t, a.t))
+            parts.append((len(new), read[new].sum(), 1, len(now)))
+        else:
+            continue
+        seconds.append(b.t - a.t)
+    return np.array(parts, dtype=float).reshape(-1, len(LAW)), np.array(seconds)
+
+
+def at_replica(name: str, loop: Mapping, replica: int, rows: Sequence[Mapping[str, str]],
+               pieces: Sequence[Mapping[str, str]], lengths: Lengths, slots: int) -> At:
+    requests = np.array(sorted((float(r["start_s"]), float(r["end_s"]), float(lengths[int(r["i"])][0]))
+                               for r in rows if int(r["replica"]) == replica))
+    seen = [Seen(float(r["t_s"]), int(r["written"]), int(r["i"])) for r in pieces if int(r["replica"]) == replica]
+    k, busy = loop["workers"][replica], sum(1 for x in loop["workers"] if x)
+    parts, seconds = seen_batches(requests, seen, k == 1, (loop["skip_s"], loop["seconds"]), lengths, slots)
+    if not len(seconds):
+        raise ValueError(f"{name}: no batch was seen at replica {replica}")
+    return At(name, loop["tier"], replica, k, busy - 1, len(requests), parts, seconds)
 
 
 def read_loops(folder: Path) -> tuple[list[At], dict, dict[str, int]]:
@@ -100,87 +135,52 @@ def read_loops(folder: Path) -> tuple[list[At], dict, dict[str, int]]:
     meta, lengths = json.loads((folder / "meta.json").read_text(encoding="utf-8")), read_lengths(folder)
     out, failed = [], {}
     for name, loop in meta["runs"].items():
-        with gzip.open(folder / f"{name}.csv.gz", "rt", encoding="utf-8") as f:
-            rows = list(csv.DictReader(f))
+        rows, pieces = read_table(folder / f"{name}.csv.gz"), read_table(folder / f"{name}_batches.csv.gz")
         good = [r for r in rows if not r["error"]]
         failed[name] = len(rows) - len(good)
-        if wrong := [r["i"] for r in good if (int(r["prompt_tokens"]), int(r["answer_tokens"])) != lengths[int(r["i"])]]:
+        told = {int(r["i"]): (int(r["prompt_tokens"]), int(r["answer_tokens"])) for r in good}
+        if wrong := [i for i, both in told.items() if both != lengths[i]]:
             raise ValueError(f"{name}: the server counted other lengths for the prompts {wrong[:5]}")
-        busy = sum(1 for k in loop["workers"] if k)
-        for replica, k in enumerate(loop["workers"]):
-            own = tuple(Served(name, loop["tier"], float(r["start_s"]), float(r["end_s"]), float(r["prompt_tokens"]),
-                               float(r["answer_tokens"]), float(r["end_s"]) - float(r["start_s"]))
-                        for r in good if int(r["replica"]) == replica)
-            if k:
-                out.append(At(name, loop["tier"], replica, k, busy - 1, (loop["skip_s"], loop["seconds"]), own))
+        out += [at_replica(name, loop, replica, rows, pieces, lengths, meta["slots"])
+                for replica, k in enumerate(loop["workers"]) if k]
     return out, meta, failed
 
 
-def parts(at: At) -> np.ndarray:
-    """What each of COSTS is multiplied by in the stays of a loop's requests. A prompt is read about one batch after it
-    has come in; an answer's tokens are spread evenly from there to its end."""
-    start, end, prompt, answer = (np.array([getattr(r, k) for r in at.all_rows])
-                                  for k in ("start_s", "end_s", "prompt", "answer"))
-    out = []
-    for i, r in enumerate(at.all_rows):
-        if r not in at:
-            continue
-        batches = r.answer + (1.0 if at.in_flight > 1 else 0.0)
-        wait = (r.end_s - r.start_s) / batches if at.in_flight > 1 else 0.0
-        others = np.arange(len(start)) != i
-        read = others & (start + wait > r.start_s) & (start + wait < r.end_s)
-        beside = np.clip(np.minimum(end, r.end_s) - np.maximum(start + wait, r.start_s), 0.0, None)
-        written = float((answer * beside / np.maximum(end - start - wait, wait + 1e-9))[others].sum())
-        out.append([1.0 + read.sum(), r.prompt + prompt[read].sum(), batches, r.answer + written])
-    return np.array(out)
-
-
-def fit_costs(loops: Sequence[At]) -> dict[str, float]:
-    x, y = [], []
-    for at in loops:
-        stay = np.array([r.end_s - r.start_s for r in at.rows])
-        weight = 1.0 / (stay * math.sqrt(len(stay)))
-        x.append(parts(at) * weight[:, None])
-        y.append(stay * weight)
-    costs = dict(zip(COSTS, np.linalg.lstsq(np.vstack(x), np.concatenate(y), rcond=None)[0].tolist()))
-    if min(costs["base_s"], costs["per_answer_s"], costs["per_prompt_s"]) <= 0:
-        raise ValueError(f"no batch law: {costs}")
-    return {**costs, "cores": 1}
-
-
-def answers_in_a_batch(in_flight: int, mean_answer: float, slots: int) -> float:
-    """On average, in a closed loop. One request alone is always there and a waiting one fills a free slot at once;
-    otherwise every request is away for one batch between two answers."""
-    if in_flight == 1 or in_flight > slots:
-        return min(in_flight, slots)
-    return in_flight * mean_answer / (mean_answer + 1.0)
-
-
-def speed(at: At, costs: Mapping[str, float], slots: int) -> float:
-    """What the replica got done in the loop's window, in the law's seconds per second: 1 is as fast as the law."""
-    (lo, hi), together = at.window, answers_in_a_batch(at.in_flight, at.mean_answer, slots)
-    done = sum(queue_fit.inside(r, (lo, hi)) * batch_fit.mean_request_s(costs, r.prompt, r.answer, together)
-               for r in at.all_rows)
-    return done / (hi - lo)
+def fit_law(loops: Sequence[At]) -> dict[str, float]:
+    units = [at.seconds.mean() * math.sqrt(len(at.seconds)) for at in loops]
+    x = np.vstack([at.parts / unit for at, unit in zip(loops, units)])
+    y = np.concatenate([at.seconds / unit for at, unit in zip(loops, units)])
+    law = dict(zip(LAW, np.linalg.lstsq(x, y, rcond=None)[0].tolist()))
+    if min(law["base_s"], law["per_answer_s"], law["per_prompt_s"]) <= 0:
+        raise ValueError(f"no batch law: {law}")
+    return law
 
 
 def kind(name: str) -> str:
     return name.split("_")[1]
 
 
+def loop_row(at: At, law: Mapping[str, float]) -> dict:
+    """Its speed is the law's time for the batches that were seen over the time they took: 1 is as fast as the law."""
+    needs = at.parts @ np.array([law[c] for c in LAW])
+    return {"loop": at.loop, "replica": at.replica, "in_flight": at.in_flight, "others": at.others,
+            "requests": at.requests, "batches": len(at.seconds), "mean_batch_s": float(at.seconds.mean()),
+            "longest_batch_s": float(at.seconds.max()), "speed": float(needs.sum() / at.seconds.sum())}
+
+
 def fit_tier(loops: Sequence[At], lengths: Lengths, slots: int, tier: str) -> dict:
     own = [x for x in loops if x.tier == tier and kind(x.loop) != "warm"]
-    costs = fit_costs([x for x in own if not x.others and x.in_flight <= slots])
-    rows = [{"loop": x.loop, "replica": x.replica, "in_flight": x.in_flight, "others": x.others,
-             "requests": len(x.rows), "mean_stay_s": float(np.mean([r.service_s for r in x.rows])),
-             "speed": speed(x, costs, slots)} for x in own]
+    law = fit_law([x for x in own if not x.others])
+    costs = {"steps_s": batch_fit.line_steps(law["base_s"], law["per_answer_s"], slots), "cores": 1,
+             "per_prompt_s": law["per_prompt_s"], "prompt_fixed_s": law["prompt_fixed_s"]}
+    rows = [loop_row(x, law) for x in own]
     both = [math.log(r["speed"]) / r["others"] for r in rows if r["others"]]
     single = [math.log(r["speed"]) for r in rows if not r["others"]]
     lone = [batch_fit.mean_request_s(costs, read, write) for read, write in lengths.values()]
     prompt, answer = (float(np.mean([x[i] for x in lengths.values()])) for i in (0, 1))
     l0 = float(np.mean(lone))
     needs = [batch_fit.mean_request_s(costs, prompt, answer, k) for k in range(1, slots + 1)]
-    return {"costs": costs, "gamma": float(np.mean(both)) if both else 0.0, "l0_s": l0,
+    return {"law": law, "costs": costs, "gamma": float(np.mean(both)) if both else 0.0, "l0_s": l0,
             "sigma": float(np.std(np.log(lone))), "speeds": [0.0, *(l0 / x for x in needs)],
             "capacity_rps": 1.0 / needs[-1], "log_speed_sd": float(np.std(single)), "loops": rows}
 
@@ -222,19 +222,22 @@ def report(p: Mapping, meta: Mapping, failed: Mapping[str, int]) -> str:
            "L0 s | requests/s with full batches | change while the other replica works |",
            "|---|---:|---:|---:|---:|---:|---:|---:|"]
     for tier, x in p["tiers"].items():
-        c = x["costs"]
+        c = x["law"]
         out.append(f"| {tier} | {1000 * c['base_s']:.2f} | {1000 * c['per_answer_s']:.3f} | "
                    f"{1000 * c['per_prompt_s']:.4f} | {1000 * c['prompt_fixed_s']:.1f} | {x['l0_s']:.3f} | "
                    f"{x['capacity_rps']:.2f} | {math.exp(x['gamma']) - 1:+.1%} |")
     spread = ", ".join(f"{t} {x['log_speed_sd']:.3f}" for t, x in p["tiers"].items())
-    out += ["", f"The latency target of the cells is {SLO_FACTOR:g} times the {SLO_TIER} tier's L0: {p['slo_s']:.3f} s.",
-            "", "Speed: what the replica got done, over the law at the same number of requests. The standard deviation "
-            f"of its logarithm over the loops at one replica: {spread}.", "",
-            "| loop | replica | in flight | other busy replicas | requests | mean stay s | speed |",
-            "|---|---:|---:|---:|---:|---:|---:|"]
+    out += ["", f"The latency target of the cells is {SLO_FACTOR:g} times the {SLO_TIER} tier's L0: "
+            f"{p['slo_s']:.3f} s.", "",
+            "Speed: the law's time for the batches that were seen, over the time they took. The standard deviation of "
+            f"its logarithm over the loops at one replica: {spread}.", "",
+            "| loop | replica | in flight | other busy replicas | requests | batches seen | mean ms | longest ms | "
+            "speed |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for x in p["tiers"].values():
         out += [f"| {m['loop']} | {m['replica']} | {m['in_flight']} | {m['others']} | {m['requests']} | "
-                f"{m['mean_stay_s']:.2f} | {m['speed']:.3f} |" for m in x["loops"]]
+                f"{m['batches']} | {1000 * m['mean_batch_s']:.1f} | {1000 * m['longest_batch_s']:.0f} | "
+                f"{m['speed']:.3f} |" for m in x["loops"]]
     return "\n".join([*out, ""])
 
 

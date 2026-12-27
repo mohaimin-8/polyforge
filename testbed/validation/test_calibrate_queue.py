@@ -19,7 +19,7 @@ import calibrate_queue as cq  # noqa: E402
 import cells  # noqa: E402
 
 
-QUIET = {"held_mhz": 1200, "samples": 9, "steady_share": 1.0, "min_mhz": 1200, "user_cores": 0.2}
+QUIET = {"held_mhz": 1200, "samples": 9, "steady_share": 1.0, "min_mhz": 1200, "user_cores": 0.2, "host_cores": 1.4}
 USED = {**QUIET, "user_cores": 1.9}
 
 

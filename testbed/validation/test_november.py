@@ -6,6 +6,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 HERE = Path(__file__).resolve().parent
@@ -57,7 +58,8 @@ def test_the_batch_law_gives_back_every_full_loop_within_its_noise():
         prompt, answer = (sum(getattr(r, k) for r in rows) / len(rows) for k in ("prompt", "answer"))
         rate = 1 / batch_fit.mean_request_s(c, prompt, answer, 4)
         assert rate == pytest.approx(november.curve(tier, 1)["mu_trace_rps"], rel=0.03)
-        assert c["base_s"] + c["per_answer_s"] == pytest.approx(x["line"]["per_answer_token_s"])
+        assert c["steps_s"][0] == pytest.approx(x["line"]["per_answer_token_s"])
+        assert np.diff(c["steps_s"], n=2) == pytest.approx([0, 0], abs=1e-9)         # no loop with two or three
         assert set(x["answers"]) <= set(range(1, 49)) and len(x["answers"]) > 60
 
 

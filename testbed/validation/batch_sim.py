@@ -2,13 +2,13 @@
 
 llama.cpp decodes one batch after another. A batch holds one token of every answer under way and the whole
 prompt of every request that has just got a slot (server.cpp, update_slots). So a long prompt holds up every
-answer in its pod, and the answers under way share the fixed part of a batch's time:
+answer in its pod, and answers that are under way together share a batch's time:
 
-    time of a batch = base + per_answer x requests in service
-                      + over its new prompts: prompt_fixed + per_prompt x tokens
+    time of a batch = step(requests in service) + over its new prompts: prompt_fixed + per_prompt x tokens
 
 for a pod that has the host to itself; every core that other pods keep busy changes the logarithm of its speed by
-gamma. The batch that reads a prompt also gives the first token of the answer, every later batch one more.
+gamma. The step is measured for every number in service and need not lie on a line: the servers' kernels take rows
+four at a time. The batch that reads a prompt also gives the first token of the answer, every later batch one more.
 
 All else is as in queue_sim.simulate: Envoy's two random picks with replacement, first come, first served, `slots`
 requests at a time, the gateway's cache in front, and a request that leaves after `timeout_s`. A server drops such a
@@ -32,16 +32,16 @@ from queue_sim import HIT_S, SLOTS, TIMEOUT_S, Cache, NoCache
 
 @dataclass(frozen=True)
 class Costs:
-    """One tier's pods, all alike: the parts of a batch's seconds, and the cores a pod with work keeps busy."""
-    base_s: float
-    per_answer_s: float
+    """One tier's pods, all alike: the seconds of a batch with 1, 2, ... answers under way, what each new prompt adds
+    to them, and the cores a pod with work keeps busy."""
+    steps_s: tuple[float, ...]
     per_prompt_s: float
     prompt_fixed_s: float
     cores: int
 
     def batch_s(self, in_service: int, prompts: Sequence[int]) -> float:
         reading = sum(max(0.0, self.prompt_fixed_s + self.per_prompt_s * n) for n in prompts)
-        return self.base_s + self.per_answer_s * in_service + reading
+        return self.steps_s[in_service - 1] + reading
 
 
 @dataclass(frozen=True)

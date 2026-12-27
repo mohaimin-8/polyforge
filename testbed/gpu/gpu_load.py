@@ -6,7 +6,8 @@ answer is as long as the data set's own, MIN_ANSWER to MAX_ANSWER tokens, whatev
 (max_tokens with ignore_eos, as in vLLM's own benchmark), so the work of a request is known before it is sent.
 
   probe   a few loops under each of the server's settings in ENGINES, to choose one for these cards
-  loops   closed loops for the calibration: a fixed number of requests in flight at a replica
+  loops   closed loops for the calibration: a fixed number of requests in flight at a replica, one of them streamed,
+          so that the end of every batch is seen
   cells   schedules written before the run: every request is sent at its time, whatever has come back
 
 A pool's requests are balanced as the testbed's proxy does it: two random picks among the replicas, with
@@ -33,7 +34,7 @@ import urllib.request
 from dataclasses import dataclass
 from itertools import cycle
 from pathlib import Path
-from typing import Awaitable, Callable, Iterator, Mapping, Sequence
+from typing import AsyncIterable, Awaitable, Callable, Iterator, Mapping, Sequence
 
 MIN_ANSWER, MAX_ANSWER = 8, 128      # tokens
 MAX_READ = 1024              # tokens of a prompt; leaves room for the answer in a context of 2048
@@ -46,6 +47,8 @@ CALIBRATION_PROMPTS = 5000   # the loops use the first ones of the shuffled orde
 DOLLY = ("https://huggingface.co/datasets/databricks/databricks-dolly-15k/resolve/"
          "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a/databricks-dolly-15k.jsonl")
 FIELDS = ("name", "i", "replica", "due_s", "start_s", "end_s", "ahead", "prompt_tokens", "answer_tokens", "error")
+BATCH_FIELDS = ("i", "replica", "t_s", "written")
+STREAMED = {"stream": True, "stream_options": {"include_usage": True, "continuous_usage_stats": True}}
 LEVELS = (2, 4, 8, 16, 32, 64, 96)
 BOTH_LEVELS = (8, 64)
 TURNS = 2                    # every level is measured so often, each time in an order of its own
@@ -69,7 +72,8 @@ class Prompt:
     write: int               # tokens it has to write
 
 
-Send = Callable[[int, Prompt], Awaitable[tuple[int, int]]]
+Seen = Callable[[int], None]             # hears how many tokens a streamed answer has, whenever it has more
+Send = Callable[[int, Prompt, Seen | None], Awaitable[tuple[int, int]]]
 Count = Callable[[str, bool], int]       # tokens of a text, as a chat's only message or by itself
 
 
@@ -162,12 +166,12 @@ class Pool:
 
 
 async def request(name: str, i: int, prompt: Prompt, replica: int, due: float | None, t0: float, pool: Pool,
-                  send: Send) -> dict:
+                  send: Send, seen: Seen | None = None) -> dict:
     ahead, pool.held[replica] = pool.held[replica], pool.held[replica] + 1
     start = time.perf_counter() - t0
     tokens, error = (0, 0), ""
     try:
-        tokens = await asyncio.wait_for(send(replica, prompt), TIMEOUT_S)
+        tokens = await asyncio.wait_for(send(replica, prompt, seen), TIMEOUT_S)
     except Exception as e:                       # kept as a row: a failed request is a result
         error = f"{type(e).__name__}: {e}"[:200]
     finally:
@@ -177,17 +181,27 @@ async def request(name: str, i: int, prompt: Prompt, replica: int, due: float | 
                              ahead, *tokens, error)))
 
 
-async def run_loop(loop: Loop, prompts: Iterator[tuple[int, Prompt]], pool: Pool, send: Send) -> list[dict]:
+async def run_loop(loop: Loop, prompts: Iterator[tuple[int, Prompt]], pool: Pool,
+                   send: Send) -> tuple[list[dict], list[dict]]:
+    """The loop's requests, and the ends of the batches as the first worker at every replica saw them."""
     rows: list[dict] = []
+    batches: list[dict] = []
     t0 = time.perf_counter()
 
-    async def worker(replica: int) -> None:
+    def watch(i: int, replica: int) -> Seen:
+        def seen(written: int) -> None:
+            batches.append(dict(zip(BATCH_FIELDS, (i, replica, f"{time.perf_counter() - t0:.4f}", written))))
+        seen(0)
+        return seen
+
+    async def worker(replica: int, watches: bool) -> None:
         while time.perf_counter() - t0 < loop.seconds:
             i, prompt = next(prompts)
-            rows.append(await request(loop.name, i, prompt, replica, None, t0, pool, send))
+            rows.append(await request(loop.name, i, prompt, replica, None, t0, pool, send,
+                                      watch(i, replica) if watches else None))
 
-    await asyncio.gather(*(worker(r) for r, k in enumerate(loop.workers) for _ in range(k)))
-    return rows
+    await asyncio.gather(*(worker(r, place == 0) for r, k in enumerate(loop.workers) for place in range(k)))
+    return rows, batches
 
 
 async def run_cell(name: str, times: Sequence[float], chosen: Sequence[int], prompts: Sequence[Prompt], in_use: int,
@@ -264,15 +278,27 @@ class Servers:
                 p.wait()
 
 
+async def listen(lines: AsyncIterable[bytes], seen: Seen) -> dict[str, int]:
+    """The last count of a streamed answer's tokens. Every piece carries one, and `seen` hears of the new ones."""
+    usage = {"prompt_tokens": 0, "completion_tokens": 0}
+    async for line in lines:
+        if line.startswith(b"data: {"):
+            told = json.loads(line[6:]).get("usage") or usage
+            if told["completion_tokens"] > usage["completion_tokens"]:
+                seen(told["completion_tokens"])
+            usage = told
+    return usage
+
+
 def http_send(session, ports: Sequence[int]) -> Send:
-    async def send(replica: int, prompt: Prompt) -> tuple[int, int]:
+    async def send(replica: int, prompt: Prompt, seen: Seen | None = None) -> tuple[int, int]:
         body = {"model": "pool", "messages": [{"role": "user", "content": prompt.text}], "max_tokens": prompt.write,
-                "ignore_eos": True, "temperature": 0}
+                "ignore_eos": True, "temperature": 0, **(STREAMED if seen else {})}
         async with session.post(f"http://127.0.0.1:{ports[replica]}/v1/chat/completions", json=body) as r:
-            answer = await r.json()
             if r.status != 200:
-                raise RuntimeError(f"HTTP {r.status}: {str(answer)[:120]}")
-            return answer["usage"]["prompt_tokens"], answer["usage"]["completion_tokens"]
+                raise RuntimeError(f"HTTP {r.status}: {(await r.text())[:120]}")
+            usage = await listen(r.content, seen) if seen else (await r.json())["usage"]
+            return usage["prompt_tokens"], usage["completion_tokens"]
     return send
 
 
@@ -281,11 +307,16 @@ def loop_prompts(prompts: Sequence[Prompt]) -> Iterator[tuple[int, Prompt]]:
     return cycle(list(enumerate(prompts[:CALIBRATION_PROMPTS])))
 
 
-def write_rows(path: Path, rows: Sequence[Mapping]) -> None:
+def write_rows(path: Path, rows: Sequence[Mapping], fields: Sequence[str] = FIELDS) -> None:
     with gzip.open(path, "wt", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
+        w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
+
+
+def write_loop(folder: Path, name: str, rows: Sequence[Mapping], batches: Sequence[Mapping]) -> None:
+    write_rows(folder / f"{name}.csv.gz", rows)
+    write_rows(folder / f"{name}_batches.csv.gz", batches, BATCH_FIELDS)
 
 
 def write_lengths(path: Path, prompts: Sequence[Prompt]) -> None:
@@ -320,8 +351,8 @@ def measure_loops(servers: Servers, plan: Sequence[Loop], prompts: Sequence[Prom
         pool = Pool(servers.model.replicas, PROMPT_SEED)
         for loop in plan:
             name, t0 = f"{servers.tier}_{loop.name}", time.time()
-            rows = await run_loop(loop, numbered, pool, send)
-            write_rows(servers.out / f"{name}.csv.gz", rows)
+            rows, batches = await run_loop(loop, numbered, pool, send)
+            write_loop(servers.out, name, rows, batches)
             record[name] = {"tier": servers.tier, "workers": loop.workers, "started_unix": t0, "skip_s": SKIP_S,
                             "seconds": loop.seconds}
             print(f"{name}: {summary(rows, time.time() - t0)}", flush=True)
@@ -380,7 +411,7 @@ def do_cells(folder: Path, round_: int, prompts: Sequence[Prompt], out: Path) ->
                           f"took {time.time() - t0:.0f} s", flush=True)
                 numbered = loop_prompts(prompts)
                 for loop in single_requests("alone_after", MODELS[tier].replicas):
-                    write_rows(out / f"{tier}_{loop.name}.csv.gz", await run_loop(loop, numbered, pool, send))
+                    write_loop(out, f"{tier}_{loop.name}", *await run_loop(loop, numbered, pool, send))
             asyncio.run(with_client(servers, work))
     return record
 

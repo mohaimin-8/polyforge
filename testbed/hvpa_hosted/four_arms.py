@@ -69,6 +69,12 @@ def contrasts(predictions: Mapping) -> list[dict]:
     return out
 
 
+def every_regime(predictions: Mapping) -> dict:
+    """The predictions with every regime of the twin's grid as a live one. On the laptop's time H8 took three of the
+    nine, by the twin's index. The hosted machines are many, so nothing has to be chosen."""
+    return {**predictions, "live_regimes": [{k: r[k] for k in ("width", "sigma")} for r in predictions["regimes"]]}
+
+
 def regimes(predictions: Mapping) -> list[tuple[int, float, dict, list[dict]]]:
     """(width, sigma, each arm's target, the regime's contrasts) per live regime."""
     return pilot.regimes(contrasts(predictions))

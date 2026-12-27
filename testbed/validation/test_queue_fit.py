@@ -98,11 +98,15 @@ def test_the_batch_law_comes_back_from_loops_that_follow_it():
     rows = [qf.Served(r["point"], r["tier"], r["start_s"], r["end_s"], r["prompt_n"], r["predicted_n"],
                       (r["prompt_ms"] + r["predicted_ms"]) / 1000) for p in points for r in loop_rows(p, rng, True)]
     p = qf.fit(rows, {"points": [cq.describe(x) for x in points]})
-    assert p["batches"]["share"] == pytest.approx(SHARE, abs=0.02)
+    for tier, share in SHARE.items():
+        line = {str(k): 1 + share * (k - 1) for k in (2, 3, 4)}
+        assert p["batches"]["steps"][tier] == pytest.approx(line, rel=0.03)
     assert p["batches"]["gamma"] == pytest.approx(GAMMA, abs=5e-3) and p["batches"]["residual_sd"] < 0.01
     host = qf.host(p)
     assert host.gamma == p["batches"]["gamma"] and host.tiers["mid"].cores == 2
-    assert host.tiers["small"].base_s == pytest.approx(0.05 * 0.6, rel=0.05)
+    assert host.tiers["small"].steps_s == pytest.approx([0.05 * (1 + 0.4 * k) for k in range(4)], rel=0.03)
+    text = qf.report(p, {"points": [], "started": "a", "finished": "b"})
+    assert "| tier | 1 under way (se) | 2 under way (se) |" in text and "| small | 50.0 | " in text
     assert set(p["tiers"]["small"]["answers"]) <= set(range(4, 49))
 
 
