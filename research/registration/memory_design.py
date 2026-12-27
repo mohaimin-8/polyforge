@@ -27,7 +27,8 @@ REMEMBERING = tuple(f"{arm}_memory" for arm in SEARCHES)
 CONTROLLERS = (*SEARCHES, "layers", "rules", *REMEMBERING)
 FIXED = "static"
 MISTAKEN = {believing(arm, speed): arm for arm in ("joint_memory", "per_knob_memory") for speed in BELIEFS}
-WORKLOADS, ALPHA, MARGIN = 300, 0.05, 0.02
+SLOWER, FASTER = 0.75, 1.25          # the two beliefs with a test of their own; the others are described
+WORKLOADS, ALPHA, MARGIN = 400, 0.05, 0.02
 
 Sums = dict[str, dict[str, float]]
 
@@ -67,6 +68,11 @@ def tests() -> dict[str, dict]:
                      [c for arm in others for c in within(own, arm, "joint")]),
         "H10h": test("at WP9's own demand, every controller is worse than the best fixed plan in hindsight",
                      [above(own, arm, FIXED) for arm in CONTROLLERS]),
+        "H10i": test("with work for the replicas, joint search with a model that remembers and takes the servers for "
+                     "25% slower than they are still costs less than with the model that forgets, by more than 2%",
+                     [above(load, "joint", believing("joint_memory", SLOWER), MARGIN)]),
+        "H10j": test("there, when it takes them for 25% faster, it costs more than the best fixed plan in hindsight",
+                     [above(load, believing("joint_memory", FASTER), FIXED)]),
     }
 
 

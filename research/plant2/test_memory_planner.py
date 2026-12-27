@@ -142,6 +142,19 @@ def test_a_belief_changes_a_run_and_the_right_one_does_not(registered, one_run):
     assert plain == right and wrong != plain
 
 
+def test_looking_at_the_decisions_does_not_change_them(registered, one_run):
+    loaded = dataclasses.replace(one_run, model_form=tuple(form_of(16.0).items()))
+    params = arms.sample_configs("joint", 1, 0)[0]
+    with mp.installed(16.0):
+        plain = arms.execute("joint_memory", params, loaded)["metrics"]
+        with planner.logged() as log:
+            seen = arms.execute("joint_memory", params, loaded)["metrics"]
+    assert plain == seen and planner.RememberingPlanner.log is None
+    assert len(log) % len({row["tenant"] for row in log}) == 0 and log[0]["n_points"] > 1
+    inside = [row for row in log if row["theorem1_applies"]]
+    assert inside and all(-1e-9 <= row["loss"] <= row["index"] + 1e-9 for row in inside)
+
+
 def test_they_run_on_the_plant_with_memory_only(registered, one_run):
     with pytest.raises(RuntimeError, match="plant with memory"):
         arms.execute("joint_memory", arms.sample_configs("joint", 1, 0)[0], one_run)

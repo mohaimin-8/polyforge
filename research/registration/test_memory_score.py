@@ -20,7 +20,7 @@ import memory_campaign as campaign  # noqa: E402
 import memory_score as scorer  # noqa: E402
 import memory_tuning as tuning  # noqa: E402
 
-ARMS = {**{arm: tuning.configurations(arm)[3] for arm in knobs.arms.TUNED}, campaign.STATIC: {}}
+ARMS = {**{arm: tuning.configurations(arm)[3] for arm in (*knobs.arms.TUNED, "joint_memory")}, campaign.STATIC: {}}
 DESIGN = {
     "workloads": 300, "alpha": 0.05,
     "settings": {name: {"plant": "B", "mix": "own", "budget": "enforced", "load": load, "quality": 0.0, "width": 2,
@@ -47,7 +47,7 @@ def runs() -> pd.DataFrame:
 def test_the_exploration_has_every_arm_on_wp9s_held_out_workloads_with_their_own_demand():
     jobs = pd.DataFrame(campaign.explored_jobs(DESIGN))
     held_out = knobs.protocol.pick_workloads("evaluation")
-    assert len(jobs) == 2 * 6 * len(held_out) and not jobs.duplicated().any()
+    assert len(jobs) == 2 * 7 * len(held_out) and not jobs.duplicated().any()
     assert set(jobs.workload) == set(held_out) and set(held_out).isdisjoint(knobs.protocol.pick_workloads("tuning"))
     own = {w: knobs.run_of(knobs.CONDITIONS["B own"], w).seed for w in held_out[:3]}
     assert all(set(jobs[jobs.workload == w].seed) == {seed} for w, seed in own.items())
@@ -68,14 +68,24 @@ def test_a_claim_with_several_sums_has_the_power_of_the_smallest(runs):
     assert scorer.weakest_power(both, runs, 300, 0.01) == min(alone)
 
 
-def test_every_controller_is_set_against_the_best_fixed_plan(runs):
-    by = scorer.against_fixed(runs).set_index(["setting", "arm"])
-    assert len(by) == 2 * 5 and campaign.STATIC not in by.index.get_level_values("arm")
+@pytest.mark.parametrize("reference, arms", [(campaign.STATIC, 6), ("joint_memory", 5)])
+def test_every_controller_is_set_against_the_reference(runs, reference, arms):
+    by = scorer.against(runs, reference).set_index(["setting", "arm"])
+    assert len(by) == 2 * arms and {campaign.STATIC, reference}.isdisjoint(by.index.get_level_values("arm"))
     j = runs.pivot(index=["setting", "workload"], columns="arm", values="J")
-    apart = (j["layers"] - j["static"]).loc["B load"]
+    apart = (j["layers"] - j[reference]).loc["B load"]
     row = by.loc[("B load", "layers")]
     assert row.apart == pytest.approx(apart.mean()) and row.worse == (apart > 0).sum() and row.workloads == 3
-    assert row.low <= row.apart <= row.high and row.percent == pytest.approx(100 * row.apart / row.fixed)
+    assert row.low <= row.apart <= row.high and row.percent == pytest.approx(100 * row.apart / row.base)
+
+
+def test_the_decisions_of_both_joint_planners_go_through_the_index(runs):
+    probed = runs[runs.decisions.notna()]
+    assert set(probed.arm) == {"joint", "joint_memory"} and len(probed) == 2 * 2 * 3
+    assert (probed.violations == 0).all() and (probed.inside > 0).all()
+    ours = probed[(probed.arm == "joint_memory") & (probed.setting == "B load")]
+    row = next(line for line in scorer.index_of(runs, "joint_memory") if line.startswith("| B load"))
+    assert f"| {100 * ours.index_sum.sum() / ours.phi_sum.sum():.2f}% |" in row
 
 
 def test_the_reports_hold_the_tests_and_name_every_arm(runs):
@@ -84,7 +94,8 @@ def test_the_reports_hold_the_tests_and_name_every_arm(runs):
     for text in (before, after):
         assert "| **more** | `B load` | 2% worse | J(per-knob) − 1.02 J(joint) |" in text
         assert "J(joint) − J(best fixed plan)" in text or "J(rules) − J(best fixed plan)" in text
-        assert "| B own | independent layers | " in text and "36 runs, 0 failed" in text
+        assert "| B own | independent layers | " in text and "42 runs, 0 failed" in text
+        assert "against `best fixed plan`" in text and "against `joint, remembering`" in text
         assert not re.search(r"\bnan\b", text)
     assert "at Holm's strictest threshold (0.0250)" in before and "drand round 35,000,000" in after
 

@@ -14,6 +14,9 @@ waiting requests as if they came again.
 Their model is the plant's own, which no operator has. So each comes once more with a belief that is wrong: it takes
 the servers to be 0.5 to 2 times as fast as they are (`believed`), and sees the line as it really is.
 
+Inside `logged` the decisions go through the interaction index (research/theory/controller_index.py), as those of
+WP9's joint planner do: how much the knobs interact is a property of the model that the planner looks through.
+
 `register` puts them beside WP9's arms as joint_memory, per_knob_memory and one_knob_memory, and joint_memory@0.75 is
 the first with servers believed 0.75 times as fast.
 """
@@ -23,18 +26,20 @@ from __future__ import annotations
 import dataclasses
 import math
 import sys
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import NormalDist
-from typing import Mapping, Sequence
+from typing import Iterator, Mapping, Sequence
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent / "comparators")]
+sys.path[:0] = [str(HERE), str(HERE.parent / "comparators"), str(HERE.parent / "theory")]
 import arms  # noqa: E402
 import memory_plant  # noqa: E402
 import model  # noqa: E402
+from controller_index import analyse_plan  # noqa: E402
 from memory_plant import DT_S, KIND, PER_STEP, SERVING, SLOTS, STEP_S, TIMEOUT_S  # noqa: E402
 from tunable_planner import TunablePlanner  # noqa: E402
 
@@ -168,6 +173,7 @@ class RememberingPlanner(TunablePlanner):
     """WP9's planner with the plant's own memory in its model."""
 
     name = CONTROLLER
+    log: list[dict] | None = None               # `logged` puts a list here for a run whose decisions are wanted
 
     def __init__(self, configs: dict, believed_speed: float = 1.0, **params) -> None:
         super().__init__(configs, **params)
@@ -180,7 +186,10 @@ class RememberingPlanner(TunablePlanner):
 
     def plan(self, states: dict, demands: dict, *args, **kwargs) -> dict:
         self._held = states
-        return super().plan(states, self.lines_of.plain, *args, **kwargs)
+        plans = super().plan(states, self.lines_of.plain, *args, **kwargs)
+        if RememberingPlanner.log is not None:
+            RememberingPlanner.log.extend(analyse_plan(self))
+        return plans
 
     def _project(self, tid: str, state: model.TenantState, horizon: list, tag: int = 0) -> tuple[float, float, float]:
         """As the published one; whatever can be asked about the tenant in this cycle is worked out at once."""
@@ -208,6 +217,16 @@ class RememberingPlanner(TunablePlanner):
             out.append((sum(m.cost_usd for m in steps) / len(steps), round(float(late.mean()), DIGITS),
                         round(float(shape.mean()), DIGITS)))
         return out
+
+
+@contextmanager
+def logged() -> Iterator[list[dict]]:
+    """The analysed decisions of the planners that remember, inside the block and in this process."""
+    RememberingPlanner.log = log = []
+    try:
+        yield log
+    finally:
+        RememberingPlanner.log = None
 
 
 def register() -> None:

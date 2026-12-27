@@ -33,6 +33,7 @@ MISTAKEN = {campaign.memory_planner.believing(arm, speed): f"{label}, servers be
             for arm, label in REMEMBERING.items() for speed in campaign.memory_planner.BELIEFS}
 tables.LABEL = {**tables.LABEL, **REMEMBERING, **MISTAKEN, campaign.STATIC: "best fixed plan"}   # H9's tables use it
 SCORE, EXPLORED = "SCORE.md", "EXPLORED.md"
+REFERENCES = (campaign.STATIC, "joint_memory")      # H9's readings set every arm against joint; these come beside them
 
 
 def power(values: np.ndarray, n: int, alpha: float) -> float:
@@ -48,33 +49,47 @@ def weakest_power(test: dict, runs: pd.DataFrame, n: int, alpha: float) -> float
     return min(power(h9.value_of(c, at).to_numpy(), n, alpha) for c in test["contrasts"])
 
 
-def against_fixed(runs: pd.DataFrame) -> pd.DataFrame:
-    """Per setting and arm: J(arm) minus J(best fixed plan) over the workloads, with WP9's bootstrap interval."""
+def against(runs: pd.DataFrame, reference: str) -> pd.DataFrame:
+    """Per setting and controller: J(arm) minus J(reference) over the workloads, with WP9's bootstrap interval."""
     out = []
     for setting, of in runs.groupby("setting", sort=False):
         by = of.pivot(index="workload", columns="arm", values="J")
-        fixed = by[campaign.STATIC]
-        for arm in (a for a in tables.LABEL if a in by and a != campaign.STATIC):
-            apart = by[arm] - fixed
+        for arm in (a for a in tables.LABEL if a in by and a not in (reference, campaign.STATIC)):
+            apart, base = by[arm] - by[reference], by[reference].mean()
             low, high = tables.protocol.bootstrap_ci(apart.to_numpy())
-            out.append({"setting": setting, "arm": arm, "fixed": fixed.mean(), "apart": apart.mean(), "low": low,
-                        "high": high, "percent": 100 * apart.mean() / fixed.mean(), "worse": int((apart > 0).sum()),
+            out.append({"setting": setting, "arm": arm, "base": base, "apart": apart.mean(), "low": low, "high": high,
+                        "percent": 100 * apart.mean() / base, "worse": int((apart > 0).sum()),
                         "workloads": len(apart)})
     return pd.DataFrame(out)
 
 
-def fixed_table(by: pd.DataFrame) -> list[str]:
-    L = ["| setting | arm | J(best fixed plan) | J(arm) − J(best fixed plan) | 95% CI | in % | arm worse |",
+def against_table(by: pd.DataFrame, reference: str) -> list[str]:
+    name = tables.LABEL[reference]
+    L = [f"| setting | arm | J({name}) | J(arm) − J({name}) | 95% CI | in % | arm worse |",
          "|---|---|---:|---:|---|---:|---:|"]
-    L += [f"| {r.setting} | {tables.LABEL[r.arm]} | {r.fixed:.4f} | {r.apart:+.4f} | [{r.low:+.4f}, {r.high:+.4f}] | "
+    L += [f"| {r.setting} | {tables.LABEL[r.arm]} | {r.base:.4f} | {r.apart:+.4f} | [{r.low:+.4f}, {r.high:+.4f}] | "
           f"{r.percent:+.1f}% | {r.worse} of {r.workloads} |" for r in by.itertuples()]
     return [*L, ""]
 
 
+def index_of(runs: pd.DataFrame, arm: str) -> list[str]:
+    """H9's table of the interaction index, for the decisions of another joint planner."""
+    own = runs[runs.arm == arm].assign(arm="joint", condition=lambda rows: rows.setting)
+    return [f"The same for the decisions of `{tables.LABEL[arm]}`, in its own model:", "",
+            *tables.index_table(tables.index_use(own))]
+
+
 def readings(runs: pd.DataFrame) -> list[str]:
-    """H9's readings of the controllers, and every controller against the best fixed plan."""
-    return [*h9.readings(runs[runs.arm != campaign.STATIC]),
-            "Every arm against the best fixed plan in hindsight:", "", *fixed_table(against_fixed(h9.complete(runs)))]
+    """H9's readings of the controllers; the index of the joint planner that remembers; every controller against
+    that planner and against the best fixed plan."""
+    done = h9.complete(runs)
+    out = h9.readings(runs[runs.arm != campaign.STATIC])
+    for arm in campaign.INDEXED:
+        out += index_of(done, arm)
+    for reference in REFERENCES:
+        out += [f"Every controller against `{tables.LABEL[reference]}`:", "",
+                *against_table(against(done, reference), reference)]
+    return out
 
 
 def opening(runs: pd.DataFrame) -> str:

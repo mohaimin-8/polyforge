@@ -1,5 +1,5 @@
 {
- "workloads": 300,
+ "workloads": 400,
  "alpha": 0.05,
  "settings": {
   "B own": {
@@ -455,6 +455,30 @@
     {
      "B own": {
       "one_knob_memory": 1,
+      "static": -1.0
+     }
+    }
+   ]
+  },
+  "H10i": {
+   "measure": "J",
+   "claim": "with work for the replicas, joint search with a model that remembers and takes the servers for 25% slower than they are still costs less than with the model that forgets, by more than 2%",
+   "contrasts": [
+    {
+     "B load": {
+      "joint": 1,
+      "joint_memory@0.75": -1.02
+     }
+    }
+   ]
+  },
+  "H10j": {
+   "measure": "J",
+   "claim": "there, when it takes them for 25% faster, it costs more than the best fixed plan in hindsight",
+   "contrasts": [
+    {
+     "B load": {
+      "joint_memory@1.25": 1,
       "static": -1.0
      }
     }
