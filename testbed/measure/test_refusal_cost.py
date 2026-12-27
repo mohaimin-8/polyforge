@@ -7,6 +7,7 @@ import json
 import socketserver
 import subprocess
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -146,3 +147,12 @@ def test_a_kept_connection_that_the_server_has_closed_is_opened_again():
 def test_a_server_that_answers_nothing_is_not_asked_for_ever():
     with pytest.raises((http.client.RemoteDisconnected, ConnectionError)):
         asked(NoAnswer, 1)
+
+
+def test_the_committed_report_follows_from_the_committed_blocks():
+    folder = Path(rc.__file__).parent / "refusal_cost"
+    record = json.loads((folder / "blocks.json").read_text(encoding="utf-8"))
+    assert rc.report(record["blocks"]) == (folder / "REFUSAL_COST.md").read_text(encoding="utf-8")
+    assert [b["kind"] for b in record["blocks"]] == [kind for _, kind in rc.schedule()]
+    share = rc.ratio(rc.costs(record["blocks"]), "refused", "served")
+    assert share < 0.001 and rc.nearer_plant(share) == "light"
