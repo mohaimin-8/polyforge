@@ -170,3 +170,24 @@ def test_the_campaign_runs_once_and_a_rehearsal_needs_a_folder(tmp_path):
     for argv in (["--rehearsal"], ["--out", str(tmp_path)]):
         with pytest.raises(SystemExit):
             campaign.main(argv)
+
+
+def written(folder, jobs):
+    rows = [{**j, "J": 0.1 + k / 3, "error": "" if k else "ValueError: no"} for k, j in enumerate(jobs)]
+    folder.mkdir(parents=True)
+    h9.knobs.write_csv(pd.DataFrame(rows), folder / h9.RUNS)
+
+
+def test_the_parts_put_together_are_every_run_once_in_the_order_of_one_go(tmp_path):
+    workloads = campaign.draw_workloads(MASTER, 3)
+    jobs = h9.jobs(MASTER, DESIGN, workloads)
+    for i in range(4):
+        written(tmp_path / "parts" / str(i), campaign.part_of(jobs, f"{i}/4"))
+    rows = campaign.join(tmp_path / "parts", jobs, tmp_path / "out", workloads)
+    assert rows[["setting", "arm", "workload", "seed"]].to_dict("records") == jobs
+    assert (rows.error != "").sum() == 4 and (tmp_path / "out" / h9.POPULATION).exists()
+    for kept in (jobs[1:], [*jobs, jobs[0]], [{**j, "seed": 1} for j in jobs]):
+        with pytest.raises(SystemExit, match="exactly once"):
+            campaign.joined(sorted((tmp_path / "parts").glob("**/*.csv.gz")), kept)
+    with pytest.raises(SystemExit, match="no part"):
+        campaign.part_of(jobs, "4/4")

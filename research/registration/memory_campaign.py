@@ -13,6 +13,11 @@ with its error and not run again.
     python memory_campaign.py              # every run -> memory/runs.csv.gz and memory/population.json
     python memory_campaign.py --rehearsal --out DIR    # two workloads, a made-up master: gives no result
     python memory_campaign.py --explored --out DIR     # before the protocol: WP9's held-out workloads, seen before
+
+Any of the three in parts, one GitHub job each (.github/workflows/memory.yml); the whole takes longer than a job may:
+
+    python memory_campaign.py --part 3/20 --out PARTS/3      # every 20th run, from the fourth on
+    python memory_campaign.py --join PARTS                   # every run there once -> what one go would have written
 """
 
 from __future__ import annotations
@@ -40,6 +45,7 @@ PROTOCOL, DESIGN, DRAW = HERE / "PROTOCOL_MEMORY.md", HERE / "memory_design.json
 OUT = HERE / "memory"
 FIRST_WORKLOAD = 3000               # WP8 has pop000 to pop239, WP14 pop1000 to pop1119, H9 pop2000 to pop2299
 STATIC = "static"
+KEYS = ["setting", "arm", "workload"]
 INDEXED = ("joint_memory",)         # beside `joint`, whose decisions H9's runner analyses
 REHEARSAL_MASTER = hashlib.sha256(b"H10 rehearsal: not a registered draw").hexdigest()
 REHEARSAL_WORKLOADS = 2
@@ -100,31 +106,71 @@ def run_all(todo: list[dict], design: dict, out: Path, processes: int, populatio
     return rows
 
 
-def execute(master: str, design: dict, n: int, out: Path, processes: int) -> pd.DataFrame:
-    """Draw the workloads, run every job on them and write both files."""
+def execute(master: str, design: dict, n: int, out: Path, processes: int, part: str = "0/1") -> pd.DataFrame:
+    """Draw the workloads, run every job on them, or those of one part, and write both files."""
     workloads, population = draw_workloads(master, n), fresh(out) / h9.POPULATION
     h9.write_population(population, workloads)
-    return run_all(h9.jobs(master, design, workloads), design, out, processes, population)
+    return run_all(part_of(h9.jobs(master, design, workloads), part), design, out, processes, population)
 
 
-def main(argv: list[str] | None = None) -> int:
+def part_of(todo: list[dict], part: str) -> list[dict]:
+    """The jobs of part `i/n`: every n-th from the i-th on, so that every part has some of every arm."""
+    i, n = map(int, part.split("/"))
+    if not 0 <= i < n:
+        raise SystemExit(f"there is no part {part}")
+    return todo[i::n]
+
+
+def joined(files: list[Path], todo: list[dict]) -> pd.DataFrame:
+    """The parts' rows in the order of the jobs, which they must be, each once and with its seed."""
+    parts = [pd.read_csv(f, float_precision="round_trip", keep_default_na=False, na_values=[""]) for f in files]
+    rows = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=[*KEYS, "seed", "error"])
+    place = {(*(job[k] for k in KEYS), job["seed"]): at for at, job in enumerate(todo)}
+    at = [place.get(key, -1) for key in rows[[*KEYS, "seed"]].itertuples(index=False, name=None)]
+    if sorted(at) != list(range(len(todo))):
+        raise SystemExit("the parts do not hold every run exactly once")
+    return rows.assign(error=rows.error.fillna(""), at=at).sort_values("at", ignore_index=True).drop(columns="at")
+
+
+def join(parts: Path, todo: list[dict], out: Path, workloads: list[dict] | None) -> pd.DataFrame:
+    rows = joined(sorted(parts.glob(f"**/{h9.RUNS}")), todo)
+    h9.knobs.write_csv(rows, fresh(out) / h9.RUNS)
+    if workloads:
+        h9.write_population(out / h9.POPULATION, workloads)
+    return rows
+
+
+def parsed(argv: list[str] | None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--processes", type=int, default=7)
     which = ap.add_mutually_exclusive_group()
     which.add_argument("--rehearsal", action="store_true", help="two workloads from a made-up master seed")
     which.add_argument("--explored", action="store_true", help="WP9's held-out workloads, before the protocol")
-    ap.add_argument("--out", type=Path, help="where a rehearsal or the exploration writes")
+    how = ap.add_mutually_exclusive_group()
+    how.add_argument("--part", metavar="I/N", help="only this part of the runs, I from 0")
+    how.add_argument("--join", type=Path, metavar="PARTS", help="no run: put the parts in this folder together")
+    ap.add_argument("--out", type=Path, help="where a rehearsal, the exploration or a part writes")
     args = ap.parse_args(argv)
-    if (args.rehearsal or args.explored) == (args.out is None):
-        ap.error("--out names the folder of a rehearsal or the exploration; the campaign itself writes to memory/")
-    design, started = load_design(), time.time()
+    if bool(args.rehearsal or args.explored or args.part) == (args.out is None):
+        ap.error("--out names the folder of a rehearsal, the exploration or a part; the campaign writes to memory/")
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    args, design, started = parsed(argv), load_design(), time.time()
+    out, part = args.out or OUT, args.part or "0/1"
     if args.explored:
-        rows = run_all(explored_jobs(design), design, fresh(args.out), args.processes)
-    elif args.rehearsal:
-        rows = execute(REHEARSAL_MASTER, design, REHEARSAL_WORKLOADS, args.out, args.processes)
+        todo = explored_jobs(design)
+        rows = (join(args.join, todo, out, None) if args.join
+                else run_all(part_of(todo, part), design, fresh(out), args.processes))
     else:
-        master = h9.small_draw.load(PROTOCOL, DRAW)["master_seed"]
-        rows = execute(master, design, int(design["workloads"]), OUT, args.processes)
+        master = REHEARSAL_MASTER if args.rehearsal else h9.small_draw.load(PROTOCOL, DRAW)["master_seed"]
+        n = REHEARSAL_WORKLOADS if args.rehearsal else int(design["workloads"])
+        if args.join:
+            workloads = draw_workloads(master, n)
+            rows = join(args.join, h9.jobs(master, design, workloads), out, workloads)
+        else:
+            rows = execute(master, design, n, out, args.processes, part)
     failed = int((rows.error != "").sum())
     print(f"{len(rows)} runs, {failed} failed, {(time.time() - started) / 60:.1f} min")
     return 0

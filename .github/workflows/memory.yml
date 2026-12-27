@@ -7,7 +7,7 @@
 #   memory/explore*  before the protocol: the tuned arms on WP9's held-out workloads, which have
 #                 been looked at, and the design's tests on them -> artifact "explored"
 #   memory/run*   the registered campaign (memory_campaign.py) at the commit that holds its
-#                 protocol, its design and its draw; it runs once -> artifact "campaign"
+#                 protocol, its design and its draw; it runs once, in parts -> artifact "campaign"
 #
 # Nothing is committed here: the artifacts are checked and committed by hand.
 name: memory
@@ -85,10 +85,14 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  explore:
-    if: startsWith(github.ref_name, 'memory/explore')
+  runs:
+    if: startsWith(github.ref_name, 'memory/explore') || startsWith(github.ref_name, 'memory/run')
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
@@ -97,21 +101,24 @@ jobs:
           cache: pip
           cache-dependency-path: research/requirements-campaigns.txt
       - run: pip install -r research/requirements-campaigns.txt
-      - name: The design's runs on workloads seen before, and its tests on them
-        run: |
-          python research/registration/memory_campaign.py --explored --out explored --processes 4
-          python research/registration/memory_score.py --explored explored
+      - name: This part of the design's runs
+        env:
+          PART: ${{ matrix.part }}
+          EXPLORED: ${{ startsWith(github.ref_name, 'memory/explore') && '--explored' || '' }}
+        run: >
+          python research/registration/memory_campaign.py $EXPLORED --part "$PART/$SHARDS"
+          --out "part/$PART" --processes 4
       - uses: actions/upload-artifact@v4
         with:
-          name: explored
-          path: explored
+          name: part-${{ matrix.part }}
+          path: part
           if-no-files-found: error
           retention-days: 90
 
-  campaign:
-    if: startsWith(github.ref_name, 'memory/run')
+  whole:
+    needs: runs
     runs-on: ubuntu-24.04
-    timeout-minutes: 355
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
@@ -120,11 +127,21 @@ jobs:
           cache: pip
           cache-dependency-path: research/requirements-campaigns.txt
       - run: pip install -r research/requirements-campaigns.txt
-      - name: The registered campaign, once
-        run: python research/registration/memory_campaign.py --processes 4
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/download-artifact@v4
         with:
-          name: campaign
-          path: research/registration/memory
+          pattern: part-*
+          path: parts
+      - name: Workloads seen before, and the design's tests on them
+        if: startsWith(github.ref_name, 'memory/explore')
+        run: |
+          python research/registration/memory_campaign.py --explored --join parts --out explored
+          python research/registration/memory_score.py --explored explored
+      - name: The registered campaign, not scored here
+        if: startsWith(github.ref_name, 'memory/run')
+        run: python research/registration/memory_campaign.py --join parts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ startsWith(github.ref_name, 'memory/explore') && 'explored' || 'campaign' }}
+          path: ${{ startsWith(github.ref_name, 'memory/explore') && 'explored' || 'research/registration/memory' }}
+          if-no-files-found: error
           retention-days: 90
