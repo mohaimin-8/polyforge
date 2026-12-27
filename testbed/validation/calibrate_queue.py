@@ -166,6 +166,11 @@ def describe(point: Point) -> dict:
     return {**asdict(point), "window_s": point.window}
 
 
+def trouble(point: Point, record: Mapping | None) -> str | None:
+    """Why this measurement of the point is none, if so. The warm-up is not used, so nothing is asked of it."""
+    return None if point.kind == "warm" else host_clock.problem(record)
+
+
 def attempt(point: Point, senders: Mapping[str, Send], prepare: Callable[[Point], None],
             clock: ClockOf) -> tuple[list[dict], dict]:
     """One measurement of a point: its requests, and what goes into the record about it."""
@@ -190,11 +195,11 @@ def run(points: Sequence[Point], senders: Mapping[str, Send], prepare: Callable[
     for point in points:
         for more in reversed(range(ATTEMPTS)):
             new, about = attempt(point, senders, prepare, clock)
-            trouble = host_clock.problem(about["clock"])
-            if trouble is None or not more:
+            why = trouble(point, about["clock"])
+            if why is None or not more:
                 break
-            print(f"{point.name}: measured again, {trouble}", flush=True)
-            meta["replaced"].append({**about, "problem": trouble})
+            print(f"{point.name}: measured again, {why}", flush=True)
+            meta["replaced"].append({**about, "problem": why})
         rows += new
         meta["points"].append(about)
         meta["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
@@ -239,7 +244,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     with host_clock.held(mhz), host_clock.Watch(args.out / "clock.csv") as watch:
         meta = run(points, senders, testbed_prepare(args.out / "actuator.jsonl"), args.out, facts,
                    lambda start, end: host_clock.summary(watch.between(start, end), mhz))
-    unsteady = {p["name"]: x for p in meta["points"] if (x := host_clock.problem(p["clock"]))}
+    unsteady = {p.name: x for p, about in zip(points, meta["points"]) if (x := trouble(p, about["clock"]))}
     print("\n".join([f"{name}: {x}" for name, x in unsteady.items()]
                     or [f"steady clock and quiet laptop in every loop, {len(meta['replaced'])} measured again"]))
     return 1 if unsteady or any(p["failed"] for p in meta["points"]) else 0

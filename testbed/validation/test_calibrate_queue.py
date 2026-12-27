@@ -19,8 +19,8 @@ import calibrate_queue as cq  # noqa: E402
 import cells  # noqa: E402
 
 
-QUIET = {"held_mhz": 1200, "samples": 9, "steady_share": 1.0, "min_mhz": 1200, "host_cores": 0.2}
-USED = {**QUIET, "host_cores": 1.4}
+QUIET = {"held_mhz": 1200, "samples": 9, "steady_share": 1.0, "min_mhz": 1200, "user_cores": 0.2}
+USED = {**QUIET, "user_cores": 1.9}
 
 
 class FakeServer:
@@ -119,6 +119,14 @@ def test_a_disturbed_loop_is_measured_again_and_only_its_last_attempt_counts(tmp
     assert all("not quiet" in p["problem"] for p in meta["replaced"]) and meta["points"][1]["clock"] == USED
     with gzip.open(tmp_path / "out" / "requests.csv.gz", "rt", encoding="utf-8") as f:
         assert [r["point"] for r in csv.DictReader(f)] == list("aabb")
+
+
+def test_the_warm_up_is_not_used_and_therefore_never_measured_again(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(cq, "ALONE_N", 1)
+    warm = cq.Point("warm", "warm", (1, 1), {"small": 1})
+    meta = cq.run([warm], {"small": FakeServer()}, lambda p: None, tmp_path / "out", {}, lambda start, end: USED)
+    assert meta["replaced"] == [] and [p["clock"] for p in meta["points"]] == [USED]
+    assert cq.trouble(warm, USED) is None and "not quiet" in cq.trouble(cq.plan()[1], USED)
 
 
 def test_an_existing_calibration_is_never_overwritten(tmp_path) -> None:

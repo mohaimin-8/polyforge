@@ -5,7 +5,7 @@ import pytest
 
 import host_clock as hc
 
-LINE = '"12/27/2026 01:59:40.315","49.606000","8940.836190","341.150000","2.500000"'
+LINE = '"12/27/2026 01:59:40.315","49.606000","8940.836190","341.150000","17.500000","4.000000"'
 
 
 class FakePowercfg:
@@ -22,8 +22,8 @@ class FakePowercfg:
         return f"    Current AC Power Setting Index: 0x{ac:08x}\n    Current DC Power Setting Index: 0x{dc:08x}\n"
 
 
-def samples(*clocks: float, host_cores: float = 0.2) -> list[hc.Sample]:
-    return [hc.Sample(100.0 + 5 * i, mhz, 8.9, 68.0, host_cores) for i, mhz in enumerate(clocks)]
+def samples(*clocks: float, user_cores: float = 0.2) -> list[hc.Sample]:
+    return [hc.Sample(100.0 + 5 * i, mhz, 8.9, 68.0, 1.4, user_cores) for i, mhz in enumerate(clocks)]
 
 
 def test_the_limit_holds_inside_the_block_and_is_lifted_after_it():
@@ -46,11 +46,11 @@ def test_a_limit_that_windows_does_not_take_over_is_an_error():
 
 
 def test_a_line_of_typeperf_becomes_clock_watts_degrees_and_busy_threads():
-    assert hc.parse(LINE, 2419, 1000.04, threads=8) == hc.Sample(1000.0, 1200, 8.94, 68.0, 0.2)
+    assert hc.parse(LINE, 2419, 1000.04, threads=8) == hc.Sample(1000.0, 1200, 8.94, 68.0, 1.4, 0.32)
 
 
-@pytest.mark.parametrize("line", ['"(PDH-CSV 4.0)","a","b","c","d"', "", "Exiting, please wait...",
-                                  '"t"," ","1","2","3"'])
+@pytest.mark.parametrize("line", ['"(PDH-CSV 4.0)","a","b","c","d","e"', "", "Exiting, please wait...",
+                                  '"t"," ","1","2","3","4"'])
 def test_headings_and_messages_are_no_samples(line):
     assert hc.parse(line, 2419, 0.0) is None
 
@@ -65,7 +65,7 @@ def test_the_watch_keeps_its_samples_and_writes_them(tmp_path):
     assert [s.mhz for s in watch.between(start, time.time() + 1)] == [1200, 1200, 1200]
     assert watch.between(0, start) == []
     lines = path.read_text(encoding="utf-8").splitlines()
-    assert lines[0] == "unix,mhz,watt,celsius,host_cores" and len(lines) == 4
+    assert lines[0] == "unix,mhz,watt,celsius,host_cores,user_cores" and len(lines) == 4
 
 
 def test_a_second_watch_appends_without_a_second_heading(tmp_path):
@@ -88,9 +88,9 @@ def test_a_clock_that_leaves_the_limit_too_often_is_a_problem():
 
 
 def test_a_laptop_that_is_used_beside_the_run_is_a_problem():
-    few, many = (hc.summary(samples(*[1200] * 20, host_cores=c), 1200) for c in (hc.QUIET_CORES, 1.1))
-    assert few["host_cores"] == hc.QUIET_CORES and hc.problem(few) is None
-    assert "Windows itself kept 1.10 threads busy" in hc.problem(many)
+    few, many = (hc.summary(samples(*[1200] * 20, user_cores=c), 1200) for c in (hc.QUIET_CORES, 0.9))
+    assert few["user_cores"] == hc.QUIET_CORES and few["host_cores"] == 1.4 and hc.problem(few) is None
+    assert "Windows' programs kept 0.90 threads busy" in hc.problem(many)
 
 
 def test_no_sample_is_a_problem_and_no_record_is_none():
