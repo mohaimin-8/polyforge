@@ -1,0 +1,57 @@
+# Only on the throwaway branch wip/checks: the hosted pilot's records put together, and its report.
+name: wip-pilot
+on:
+  push:
+    branches: ["wip/checks"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r eval/requirements.txt pyarrow
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52137006036 -D /tmp/got
+          mkdir -p pilot_runs && for d in /tmp/got/runs-*; do echo "$d: $(find "$d" -type f | wc -l) files"; cp -r "$d"/. pilot_runs/; done
+          find pilot_runs -name '*.invalid.json' -o -name '*attempt*' | head; du -sh pilot_runs; find pilot_runs -type f | wc -l
+      - run: python testbed/hvpa_hosted/pilot_report.py --runs pilot_runs --out PILOT.md
+      - run: |
+          cat > /tmp/tables.py <<'P'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "testbed/hvpa_hosted")
+          import account, campaign, pilot_report as pr
+          if __name__ == "__main__":
+              plan, predictions = campaign.read(pr.PLAN), campaign.read(campaign.PREDICTIONS)
+              runs = Path("pilot_runs")
+              live, twin = campaign.runs_table(plan, runs), pr.twin_table(pr.jobs_of(plan), predictions, 4)
+              both = live.merge(twin, on=pr.KEYS, suffixes=("", "_twin"))
+              both.to_csv("pilot_both.csv", index=False)
+              print(both.round(4).to_string())
+              for r in account.logged(plan, runs):
+                  print(r)
+              fresh = pr.twin_table(pr.new_demands(predictions, 24), predictions, 4)
+              fresh.to_csv("fresh_twin.csv", index=False)
+              w = fresh.pivot(index=["setting", "workload"], columns="arm", values="J")
+              for arm in ("A3", "A1", "A2"):
+                  d = w[arm] - w["A4"]
+                  print(arm, d.groupby("setting").agg(["mean", "std"]).round(4).to_string())
+          P
+          python /tmp/tables.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot
+          path: |
+            pilot_runs
+            PILOT.md
+            pilot_both.csv
+            fresh_twin.csv
+          retention-days: 30
