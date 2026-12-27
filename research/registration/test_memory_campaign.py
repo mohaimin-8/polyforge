@@ -34,7 +34,7 @@ def short_runs(monkeypatch):
 
 def test_the_tuning_runs_are_wp9s_grid_in_both_settings_and_the_shards_split_it():
     jobs = tuning.jobs()
-    assert len(jobs) == len(set(jobs)) == 2 * 5 * 64 * 120
+    assert len(jobs) == len(set(jobs)) == 2 * (5 + 3) * 64 * 120
     assert {j.workload for j in jobs} == set(knobs.protocol.pick_workloads("tuning"))
     assert sorted(j for i in range(7) for j in jobs[i::7]) == sorted(jobs)
     assert [tuning.SETTINGS[s].load for s in ("B own", "B load")] == [1.0, 16.0]
@@ -44,6 +44,8 @@ def test_the_configurations_are_wp9s_draws_with_the_defaults_first():
     for arm in knobs.arms.TUNED:
         assert tuning.configurations(arm) == knobs.arms.sample_configs(arm, 64, knobs.tune.DEFAULT_SEED)
         assert tuning.configurations(arm)[0] == knobs.arms.defaults(knobs.arms.space(arm))
+    for arm, base in tuning.memory_planner.ARMS.items():
+        assert tuning.configurations(arm) == tuning.configurations(base)
 
 
 def test_a_tuning_run_is_scored_on_the_plant_with_memory(short_runs):
@@ -54,6 +56,12 @@ def test_a_tuning_run_is_scored_on_the_plant_with_memory(short_runs):
     assert remembered["J"] != pytest.approx(registered["J"], abs=1e-9)
     failed = tuning.run(job._replace(workload="no such one"))
     assert math.isnan(failed["J"]) and failed["error"]
+
+
+def test_a_planner_that_remembers_is_tuned_like_the_others(short_runs):
+    job = tuning.Job("B load", "joint_memory", 3, "pop002")
+    ours, wp9 = tuning.run(job), tuning.run(job._replace(arm="joint"))
+    assert ours["error"] == "" and ours["J"] > 0 and ours["J"] != wp9["J"]
 
 
 def rows_of(scores: dict[tuple[str, int], float]) -> pd.DataFrame:
@@ -76,14 +84,25 @@ def test_the_lowest_mean_is_chosen_and_a_configuration_that_failed_once_is_out()
 def test_shards_that_lack_a_run_are_refused(tmp_path):
     knobs.write_csv(rows_of({("joint", 0): 1.0}), tmp_path / "0.csv.gz")
     with pytest.raises(SystemExit, match="every tuning run exactly once"):
-        tuning.merged(tmp_path)
+        tuning.merged([tmp_path])
+
+
+def test_the_rows_may_lie_in_files_and_folders(tmp_path, monkeypatch):
+    monkeypatch.setattr(tuning, "jobs", lambda: [tuning.Job(*k) for k in rows[tuning.KEYS].itertuples(index=False)])
+    rows = rows_of({("joint", 0): 1.0, ("rules", 0): 2.0})
+    (tmp_path / "shards" / "7").mkdir(parents=True)
+    knobs.write_csv(rows[rows.arm == "joint"], tmp_path / "shards" / "7" / "rows.csv.gz")
+    knobs.write_csv(rows[rows.arm == "rules"], tmp_path / "tuning.csv.gz")
+    assert len(tuning.merged([tmp_path / "shards", tmp_path / "tuning.csv.gz"])) == len(rows)
 
 
 # --- The design -------------------------------------------------------------
 
 def test_the_design_holds_the_configurations_that_the_tuning_chose():
     rows = pd.read_csv(campaign.OUT / tuning.TUNING, float_precision="round_trip").fillna({"error": ""})
-    assert len(rows) == len(tuning.jobs()) and (rows.error == "").all()
+    tuned = [arm for arm in tuning.ARMS if arm in set(rows.arm)]
+    assert len(rows) == len(tuning.jobs(tuned)) and (rows.error == "").all()
+    assert set(tuning.missing(campaign.OUT / tuning.TUNING)) == set(tuning.jobs()) - set(tuning.jobs(tuned))
     chosen, design = tuning.choices(rows), campaign.load_design()
     kept = json.loads((campaign.OUT / "choices.json").read_text(encoding="utf-8"))
     assert {s: {a: pick["config"] for a, pick in arms.items()} for s, arms in chosen.items()} == \

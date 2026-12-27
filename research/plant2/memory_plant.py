@@ -142,8 +142,10 @@ def on_time(target_s: np.ndarray, wait_s: np.ndarray, service_s: np.ndarray, sig
 class MemoryPlant:
     """The state of one run: a line per tenant."""
 
+    running: "MemoryPlant | None" = None        # the plant of the run under way, for planners that look at its lines
+
     def __init__(self, load: float = 1.0) -> None:
-        self.load, self.lines = load, {}
+        self.load, self.lines, self.plain = load, {}, {}
         self.services = services(load)
         self.sigma = model._lognormal_sigma(model.p95_factor(0.0))
 
@@ -165,8 +167,9 @@ class MemoryPlant:
         return model.evaluate_step(config, state, demand, extra_ai_latency_ms)
 
     def seen(self, demands: Mapping[str, model.Demand]) -> dict[str, model.Demand]:
-        """What every controller plans on: the step's demand and, as if it came again, what is waiting."""
-        out = {}
+        """What every controller plans on: the step's demand and, as if it came again, what is waiting. The demand
+        alone is kept in `plain`."""
+        self.plain, out = demands, {}
         for tid, demand in demands.items():
             line = self.lines.get(tid)
             if line is None or line.waiting <= 0.0:
@@ -215,12 +218,12 @@ def installed(load: float = 1.0) -> Iterator[None]:
     def run(*args, **kwargs) -> simulate.RunResult:
         if used := [name for name in UNSUPPORTED if kwargs.get(name)]:
             raise ValueError(f"the memory plant has no {', '.join(used)}")
-        plant = MemoryPlant(load)
+        plant = MemoryPlant.running = MemoryPlant(load)
         simulate.evaluate_step = plant.evaluate
         try:
             result = registered_run(*args, **{**kwargs, "plan_demand_transform": plant.seen})
         finally:
-            simulate.evaluate_step = registered_step
+            simulate.evaluate_step, MemoryPlant.running = registered_step, None
         return plant.scored(result)
     simulate.run = run
     try:
