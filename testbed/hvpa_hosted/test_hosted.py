@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -137,14 +138,15 @@ def test_the_smoke_run_of_a2_keeps_what_its_autoscalers_read(monkeypatch, tmp_pa
     assert len(rec["problems"]) == 1 and json.loads((tmp_path / "A2.json").read_text(encoding="utf-8")) == rec
 
 
-def test_the_pilots_plan_is_pilot_py_with_a_fourth_arm():
+def test_the_pilot_visits_every_regime_twice_with_four_arms():
     plan = hosted.pilot_plan(PREDICTIONS)
-    assert [(r["width"], r["sigma"]) for r in plan["regimes"]] == [(2, 0.2), (4, 0.2), (4, 0.05)]
+    assert {(r["width"], r["sigma"]) for r in plan["regimes"]} == {(w, s) for w in (1, 2, 4) for s in (0.05, 0.2, 0.4)}
+    schedules = [sc for r in plan["regimes"] for sc in r["schedules"]]
+    assert sorted(sc["k"] for sc in schedules) == list(range(18)) and len(hosted.numbered(plan)) == 18
+    assert all(sc["seed"] == sc["k"] and tuple(sc["order"]) == hosted.four_arms.order(sc["k"]) for sc in schedules)
+    assert set(Counter(json.dumps(sc["shape"]) for sc in schedules).values()) == {3}
     for r in plan["regimes"]:
-        assert set(r["targets"]) == set(hosted.four_arms.ARMS)
-        assert [sc["seed"] for sc in r["schedules"]] == [sc["k"] for sc in r["schedules"]] == list(range(6))
-        assert [tuple(sc["order"]) for sc in r["schedules"]] == [hosted.four_arms.order(k) for k in range(6)]
-    assert len(hosted.numbered(plan)) == 18
+        assert set(r["targets"]) == set(hosted.four_arms.ARMS) and len(r["schedules"]) == hosted.PILOT_COPIES
 
 
 def test_a_schedule_runs_its_arms_in_the_plans_order_and_names_what_is_missing(monkeypatch, tmp_path):
@@ -155,8 +157,10 @@ def test_a_schedule_runs_its_arms_in_the_plans_order_and_names_what_is_missing(m
         return {arm: 1.0 for arm in arms if arm != "A1"}
 
     monkeypatch.setattr(hosted.pilot, "run_schedule", run_schedule)
+    regime, sc = hosted.numbered(plan)[8]
     assert hosted.run_schedule(plan, 8, RESEARCH / "calibration.json", tmp_path) == ["A1"]
-    assert calls == [(4, 0.2, 2, hosted.four_arms.order(2), "ramp", 2, 360)]
+    assert calls == [(regime["width"], regime["sigma"], sc["k"], hosted.four_arms.order(sc["k"]), sc["shape"],
+                      sc["k"], 360)]
 
 
 @pytest.fixture
@@ -193,7 +197,9 @@ def test_a_schedule_on_a_refused_machine_keeps_the_facts_and_runs_nothing(monkey
     args = ["schedule", "--plan", str(plan), "--number", "0", "--calibration", str(calibration), "--machine",
             str(facts), "--out", str(out)]
     assert hosted.main(args) == 1
-    kept = json.loads((out / "w2_s0.2" / "schedule0" / "machine.json").read_text(encoding="utf-8"))
+    regime, sc = hosted.numbered(hosted.pilot_plan(PREDICTIONS))[0]
+    place = hosted.pilot.record_path(out, regime["width"], regime["sigma"], sc["k"], "A4").parent
+    kept = json.loads((place / "machine.json").read_text(encoding="utf-8"))
     assert kept["node"]["node_cpu"] == 2.0 and kept["sha256_mb_s"] == FAST["sha256_mb_s"]
 
 
