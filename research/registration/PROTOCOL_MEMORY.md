@@ -7,10 +7,10 @@ random round that is due half an hour after T0 (section 3), so nobody could know
 this text was public. Frozen with it: the runner `memory_campaign.py`, the scorer `memory_score.py`, the
 design `memory_design.json` and the draw `small_draw.py`, all beside this file; in `research/plant2/`, the
 plant `memory_plant.py`, the planners `memory_planner.py` and the fixed plans `memory_fixed.py`; and what
-they take from `load_campaign.py`,
-`load_score.py`, `wp14_campaign.py`, `wp14_score.py`, `research/comparators/`, `research/theory/clairvoyant.py`
-and `research/analysis/`. **This file never changes again**, not even by a note at its end, because the
-seeds are made from its bytes; anything to be said later goes into `MEMORY_NOTES.md`.
+they take from `load_campaign.py`, `load_score.py`, `wp14_campaign.py`, `wp14_score.py`,
+`research/comparators/`, `research/theory/clairvoyant.py` and `research/analysis/`. **This file never
+changes again**, not even by a note at its end, because the seeds are made from its bytes; anything to be
+said later goes into `MEMORY_NOTES.md`.
 
 ## 1. Why
 
@@ -43,12 +43,12 @@ plant's, so the two plants agree where nothing waits and where everything is ful
 the answer it really gets, also when that comes in a later step.
 
 **How far this law is tested.** It is the step form, `steps`, of WP11c (`testbed/validation/PROTOCOL_V3.md`),
-which leaves chance out. On the laptop's testbed a pod gets one or two requests in a step, chance is large,
-and in WP11c's rehearsal the form promised far too much: attainments of 0.70 to 0.93 where 0.20 to 0.60
-were measured. It will probably miss its targets there. A replica of plant B serves up to 385 small
-requests in a step. Whether the law holds for a server of that kind is asked on the GPUs the plant's
-constants come from (`testbed/gpu/PROTOCOL_GPU.md`). What the two tests say goes with every sentence about
-this campaign.
+which leaves chance out. On the laptop's testbed a pod gets about one request in a step, chance is large,
+and in WP11c's second rehearsal the form promised far too much: attainments of 0.70 to 0.93 where 0.20 to
+0.60 were measured. It will probably miss its targets there. A replica of plant B serves up to 385 small
+requests in a step. Whether the law holds for a server of that kind is to be asked in a test of its own, on
+GPUs of the kind that the plant's constants were measured on; its protocol will be
+`testbed/gpu/PROTOCOL_GPU.md`. What the two tests say goes with every sentence about this campaign.
 
 | setting | requests |
 |---|---|
@@ -112,8 +112,8 @@ WP9's 120 held-out workloads (`memory/explored/`, `EXPLORED.md`). There:
 
 - all ten claims came out as written, by the tests above. The weakest was H10h, at p = 0.015;
 - in `B load` J was 0.562 for joint search with the model that forgets and 0.674 for per-knob search. With
-  the model that remembers it lay between 0.401 and 0.402 for the three searches. The
-  best fixed plan had 0.429, the layers 0.434;
+  the model that remembers it lay between 0.401 and 0.402 for the three searches. The best fixed plan had
+  0.429, the layers 0.434;
 - with servers taken for 25% slower than they are, joint search with memory had 0.431; for 25% faster, 0.617;
 - in `B own` J lay between 0.188 and 0.190 for every arm;
 - with 400 workloads of that mean and spread, at Holm's strictest threshold of 0.005, H10h would be found
@@ -122,9 +122,9 @@ WP9's 120 held-out workloads (`memory/explored/`, `EXPLORED.md`). There:
 So the outcome is expected. The campaign asks whether it holds on workloads that did not shape the claims.
 
 **Readings without a test:** every arm, those with a wrong belief included, against joint search and
-against the best fixed plan, with WP9's bootstrap intervals; what the arms did with their knobs; the gain apart for the workloads in which the
-other search refused tenants for longer than joint search did, and for the rest; and the interaction index
-of the joint planner's decisions.
+against the best fixed plan, with WP9's bootstrap intervals; what the arms did with their knobs; the gain
+apart for the workloads in which the other search refused tenants for longer than joint search did, and for
+the rest; and the interaction index of the decisions of joint search, with either model.
 
 ## 5. Meaning, fixed now
 
@@ -151,9 +151,10 @@ of the joint planner's decisions.
 ## 6. Rules
 
 - No setting, arm, configuration, test or scorer changes after the draw.
-- The runs are written only when all are done, and a campaign that has its file is not run again. If the
-  machine stops before that, no result exists yet and the campaign is started again unchanged; its runs
-  are the same, because their seeds are.
+- The campaign runs once, in twenty parts on GitHub's machines (`.github/workflows/memory.yml`). A part
+  writes its runs when all of them are done. One that the service stops before that is started again
+  unchanged; its runs are the same, because their seeds are. The parts are put together when each has ended,
+  every run there exactly once, and nothing is scored before.
 - A run that raises is recorded with its error and not run again. Its workload leaves the tests that need
   it and is counted.
 - Every test is reported in the paper as scored, whichever way it goes. Nothing is run again, widened or
