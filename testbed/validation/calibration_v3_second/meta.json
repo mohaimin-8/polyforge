@@ -1,0 +1,380 @@
+{
+ "host": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "python": "3.13.5",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)"
+ },
+ "prompts": 2000,
+ "cluster": {
+  "small": {
+   "deployment": "llama-small",
+   "spec_replicas": 1,
+   "ready_replicas": 1,
+   "image": "ghcr.io/ggml-org/llama.cpp:server-b9967",
+   "args": [
+    "--model",
+    "/models/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "--alias",
+    "tier-small",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8080",
+    "--threads",
+    "1",
+    "--threads-batch",
+    "1",
+    "--parallel",
+    "4",
+    "--no-kv-unified",
+    "--ctx-size",
+    "4096",
+    "--n-predict",
+    "48",
+    "--no-cache-prompt",
+    "--cache-ram",
+    "0",
+    "--metrics",
+    "--no-slots",
+    "--no-webui"
+   ],
+   "resources": {
+    "limits": {
+     "cpu": "1",
+     "memory": "1Gi"
+    },
+    "requests": {
+     "cpu": "1",
+     "memory": "1Gi"
+    }
+   }
+  },
+  "mid": {
+   "deployment": "llama-mid",
+   "spec_replicas": 2,
+   "ready_replicas": 2,
+   "image": "ghcr.io/ggml-org/llama.cpp:server-b9967",
+   "args": [
+    "--model",
+    "/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "--alias",
+    "tier-mid",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8080",
+    "--threads",
+    "2",
+    "--threads-batch",
+    "2",
+    "--parallel",
+    "4",
+    "--no-kv-unified",
+    "--ctx-size",
+    "4096",
+    "--n-predict",
+    "48",
+    "--no-cache-prompt",
+    "--cache-ram",
+    "0",
+    "--metrics",
+    "--no-slots",
+    "--no-webui"
+   ],
+   "resources": {
+    "limits": {
+     "cpu": "2",
+     "memory": "2Gi"
+    },
+    "requests": {
+     "cpu": "2",
+     "memory": "2Gi"
+    }
+   }
+  }
+ },
+ "started": "2026-12-27T15:18:17+0600",
+ "points": [
+  {
+   "name": "warm",
+   "kind": "warm",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 8,
+    "mid": 8
+   },
+   "seconds": 60.0,
+   "window_s": [
+    20.0,
+    60.0
+   ],
+   "started_unix": 1798363104.9321077,
+   "took_s": 126.9,
+   "requests": 24,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 26,
+    "mean_mhz": 1208.0,
+    "min_mhz": 1202,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 7.3,
+    "max_celsius": 58.9,
+    "host_cores": 2.576,
+    "user_cores": 0.74
+   }
+  },
+  {
+   "name": "small_alone_first",
+   "kind": "alone",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 1
+   },
+   "seconds": null,
+   "window_s": null,
+   "started_unix": 1798363763.9992023,
+   "took_s": 200.2,
+   "requests": 30,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 40,
+    "mean_mhz": 1201.0,
+    "min_mhz": 1198,
+    "max_mhz": 1207,
+    "steady_share": 1.0,
+    "mean_watt": 5.44,
+    "max_celsius": 50.9,
+    "host_cores": 1.489,
+    "user_cores": 0.389
+   }
+  },
+  {
+   "name": "mid_alone_first",
+   "kind": "alone",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "mid": 1
+   },
+   "seconds": null,
+   "window_s": null,
+   "started_unix": 1798363975.4548607,
+   "took_s": 261.4,
+   "requests": 30,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 52,
+    "mean_mhz": 1205.3,
+    "min_mhz": 1200,
+    "max_mhz": 1207,
+    "steady_share": 1.0,
+    "mean_watt": 6.3,
+    "max_celsius": 51.9,
+    "host_cores": 1.566,
+    "user_cores": 0.456
+   }
+  },
+  {
+   "name": "mid_r2",
+   "kind": "full",
+   "pools": [
+    1,
+    2
+   ],
+   "workers": {
+    "mid": 16
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798364266.8673828,
+   "took_s": 361.1,
+   "requests": 81,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 72,
+    "mean_mhz": 1208.5,
+    "min_mhz": 1197,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 7.53,
+    "max_celsius": 55.9,
+    "host_cores": 1.638,
+    "user_cores": 0.504
+   }
+  },
+  {
+   "name": "together_1_2",
+   "kind": "together",
+   "pools": [
+    1,
+    2
+   ],
+   "workers": {
+    "small": 8,
+    "mid": 16
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798364639.5549543,
+   "took_s": 351.1,
+   "requests": 124,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 70,
+    "mean_mhz": 1208.6,
+    "min_mhz": 1193,
+    "max_mhz": 1210,
+    "steady_share": 1.0,
+    "mean_watt": 7.95,
+    "max_celsius": 55.9,
+    "host_cores": 1.599,
+    "user_cores": 0.508
+   }
+  },
+  {
+   "name": "small_alone_last",
+   "kind": "alone",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 1
+   },
+   "seconds": null,
+   "window_s": null,
+   "started_unix": 1798365002.5476794,
+   "took_s": 229.3,
+   "requests": 30,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 46,
+    "mean_mhz": 1201.7,
+    "min_mhz": 1196,
+    "max_mhz": 1206,
+    "steady_share": 1.0,
+    "mean_watt": 5.63,
+    "max_celsius": 53.9,
+    "host_cores": 1.648,
+    "user_cores": 0.429
+   }
+  },
+  {
+   "name": "mid_alone_last",
+   "kind": "alone",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "mid": 1
+   },
+   "seconds": null,
+   "window_s": null,
+   "started_unix": 1798365243.3026175,
+   "took_s": 269.5,
+   "requests": 30,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 54,
+    "mean_mhz": 1205.2,
+    "min_mhz": 1195,
+    "max_mhz": 1207,
+    "steady_share": 1.0,
+    "mean_watt": 6.35,
+    "max_celsius": 52.9,
+    "host_cores": 1.51,
+    "user_cores": 0.432
+   }
+  }
+ ],
+ "replaced": [
+  {
+   "name": "small_alone_first",
+   "kind": "alone",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 1
+   },
+   "seconds": null,
+   "window_s": null,
+   "started_unix": 1798363238.121962,
+   "took_s": 234.4,
+   "requests": 30,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 47,
+    "mean_mhz": 1203.8,
+    "min_mhz": 1199,
+    "max_mhz": 1208,
+    "steady_share": 1.0,
+    "mean_watt": 5.84,
+    "max_celsius": 52.9,
+    "host_cores": 2.296,
+    "user_cores": 0.805
+   },
+   "problem": "the laptop was not quiet: Windows' programs kept 0.81 threads busy"
+  },
+  {
+   "name": "small_alone_first",
+   "kind": "alone",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 1
+   },
+   "seconds": null,
+   "window_s": null,
+   "started_unix": 1798363484.1505296,
+   "took_s": 268.3,
+   "requests": 30,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 53,
+    "mean_mhz": 1204.4,
+    "min_mhz": 1199,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 5.97,
+    "max_celsius": 51.9,
+    "host_cores": 2.623,
+    "user_cores": 1.103
+   },
+   "problem": "the laptop was not quiet: Windows' programs kept 1.10 threads busy"
+  }
+ ],
+ "slots": 4,
+ "full_per_pod": 8,
+ "alone_n": 30,
+ "finished": "2026-12-27T15:58:32+0600"
+}

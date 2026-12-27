@@ -1,0 +1,11 @@
+27 December 2026, about 17:10 local time, while the first of the four cells runs and before any result is read.
+
+Two laws of a pod compete for WP11c's primary form, both with every prompt's own length and the cell's own cache:
+  batches  batch_sim.py: batch after batch, a new prompt whole in one batch
+  crowd    queue_sim.simulate: k requests in service at k ** theta times the speed of one, a request's size from its
+           own prompt's tokens
+Parameters of both: calibration_v3/parameters.json, as it is now. Cells: 0, 3, 4, 5 of cells.json, one per pool shape,
+chosen because the two laws differ there by 0.13 to 0.23 in attainment.
+
+Rule: the law with the smaller mean absolute difference between predicted and measured attainment over the four
+cells becomes the primary. The other is described. The runs that count are the first valid ones.

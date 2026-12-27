@@ -4,7 +4,7 @@
 #   hvpa/smoke*      one 7-minute run per arm on the laptop's calibration: does the machinery work?
 #   hvpa/calibrate*  the service's curves on such a machine, then the fitted plant and the twin's
 #                    predictions, before any live run -> artifact "calibration"
-#   hvpa/pilot*      the pilot: six schedules per live regime -> artifacts "runs-<number>-<attempt>"
+#   hvpa/pilot*      the pilot: two schedules in every regime -> artifacts "runs-<number>-<attempt>"
 #   hvpa/main*       the registered campaign, one job per schedule of the committed plan
 #
 # A schedule whose job fails starts again as a whole, on another machine ("re-run failed jobs").

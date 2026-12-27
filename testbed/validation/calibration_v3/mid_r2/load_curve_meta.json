@@ -1,0 +1,6 @@
+{
+ "tier": "mid",
+ "replicas": 2,
+ "mu_trace_rps": 0.23931424815311017,
+ "source": "queue_fit.py, loop mid_r2"
+}

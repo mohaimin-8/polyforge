@@ -1,0 +1,57 @@
+{
+ "cell": 5,
+ "run": 0,
+ "order": 1,
+ "pools": [
+  3,
+  1
+ ],
+ "predictions_commit": "rehearsal",
+ "ac_power": true,
+ "complete": true,
+ "pools_applied": {
+  "small": 3,
+  "mid": 1
+ },
+ "ready_wait_s": 34.67089605331421,
+ "gateway_restart_s": 5.7272772789001465,
+ "posture": {
+  "knobs": {
+   "t00": {
+    "ok": true,
+    "model_tier": "small",
+    "cache_size_mb": 1
+   },
+   "t01": {
+    "ok": true,
+    "model_tier": "mid",
+    "cache_size_mb": 1
+   }
+  },
+  "errors": [],
+  "attempts": 1
+ },
+ "quiet_wait_s": 5.059354305267334,
+ "start_unix": 1798369762.04138,
+ "k6_exit": 0,
+ "end_unix": 1798370493.7035353,
+ "ac_power_end": true,
+ "lag_p99_ms": 7.943750000000016,
+ "check_exit": 0,
+ "clock": {
+  "held_mhz": 1200,
+  "samples": 145,
+  "mean_mhz": 1207.1,
+  "min_mhz": 1192,
+  "max_mhz": 1210,
+  "steady_share": 1.0,
+  "mean_watt": 7.11,
+  "max_celsius": 56.9,
+  "host_cores": 2.564,
+  "user_cores": 1.018
+ },
+ "problems": [
+  "the laptop was not quiet: Windows' programs kept 1.02 threads busy"
+ ],
+ "valid": false
+}

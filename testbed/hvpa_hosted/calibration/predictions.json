@@ -1,0 +1,146 @@
+{
+ "regimes": [
+  {
+   "width": 1,
+   "sigma": 0.05,
+   "gain_vs_A3": -1.2450910675150257,
+   "gain_vs_A1": -0.16066000081252252,
+   "gain_vs_A1_fast": -0.16066000081252252,
+   "gain_vs_A2": -0.1776478006038902,
+   "mean_index": 0.017730785737645055
+  },
+  {
+   "width": 1,
+   "sigma": 0.2,
+   "gain_vs_A3": -0.23731261088070546,
+   "gain_vs_A1": -0.05613971757825155,
+   "gain_vs_A1_fast": -0.05425925808574783,
+   "gain_vs_A2": -0.07376487601592278,
+   "mean_index": 0.022005383282107105
+  },
+  {
+   "width": 1,
+   "sigma": 0.4,
+   "gain_vs_A3": -0.022649994246045968,
+   "gain_vs_A1": -0.2128873539632022,
+   "gain_vs_A1_fast": -0.21899273898595537,
+   "gain_vs_A2": -0.22066302727654738,
+   "mean_index": 0.02382080017956283
+  },
+  {
+   "width": 2,
+   "sigma": 0.05,
+   "gain_vs_A3": 0.4259803796744067,
+   "gain_vs_A1": 0.2972053472928507,
+   "gain_vs_A1_fast": 0.2972053472928507,
+   "gain_vs_A2": 0.27989709762234394,
+   "mean_index": 0.023460717019176913
+  },
+  {
+   "width": 2,
+   "sigma": 0.2,
+   "gain_vs_A3": 0.10801093443339996,
+   "gain_vs_A1": -0.03806013113511377,
+   "gain_vs_A1_fast": -0.03806013113511377,
+   "gain_vs_A2": -0.06125633845781491,
+   "mean_index": 0.026661296679964756
+  },
+  {
+   "width": 2,
+   "sigma": 0.4,
+   "gain_vs_A3": 0.1446780057341378,
+   "gain_vs_A1": -0.20393418405800545,
+   "gain_vs_A1_fast": -0.20015136261285077,
+   "gain_vs_A2": -0.21691271428440137,
+   "mean_index": 0.028632487170937956
+  },
+  {
+   "width": 4,
+   "sigma": 0.05,
+   "gain_vs_A3": 0.6146009780438518,
+   "gain_vs_A1": 0.308789205166039,
+   "gain_vs_A1_fast": 0.308789205166039,
+   "gain_vs_A2": 0.29119299997023895,
+   "mean_index": 0.03637012495908759
+  },
+  {
+   "width": 4,
+   "sigma": 0.2,
+   "gain_vs_A3": 0.2197464103188663,
+   "gain_vs_A1": -0.06639734139708975,
+   "gain_vs_A1_fast": -0.06604420256572542,
+   "gain_vs_A2": -0.08507196362435351,
+   "mean_index": 0.03552697274962638
+  },
+  {
+   "width": 4,
+   "sigma": 0.4,
+   "gain_vs_A3": 0.17900447941030073,
+   "gain_vs_A1": -0.19690147823067164,
+   "gain_vs_A1_fast": -0.19576082096723443,
+   "gain_vs_A2": -0.2098611870158921,
+   "mean_index": 0.03540404773330262
+  }
+ ],
+ "live_regimes": [
+  {
+   "width": 1,
+   "sigma": 0.05
+  },
+  {
+   "width": 2,
+   "sigma": 0.4
+  },
+  {
+   "width": 4,
+   "sigma": 0.05
+  }
+ ],
+ "tuned_targets": {
+  "0.05": {
+   "cpu_default": 0.1,
+   "cpu_fast": 0.1,
+   "rate_default": 0.1,
+   "rate_fast": 0.1
+  },
+  "0.2": {
+   "cpu_default": 0.2,
+   "cpu_fast": 0.2,
+   "rate_default": 0.1,
+   "rate_fast": 0.1
+  },
+  "0.4": {
+   "cpu_default": 0.15,
+   "cpu_fast": 0.15,
+   "rate_default": 0.1,
+   "rate_fast": 0.1
+  }
+ },
+ "index_gain_spearman": 0.75,
+ "plant": {
+  "cpu_per_request_s": 0.042456917894591995,
+  "congestion_exponent": 0.8871750012871962,
+  "tail_f0": 1.8232323340062835,
+  "tail_b": 0.27210397530034597,
+  "slo_s": 0.4302803826664482,
+  "node_cpu": 3.29,
+  "efficiency": [],
+  "capacity_curve": [],
+  "status": "measured: calibration.json"
+ },
+ "draws": {
+  "shapes": [
+   "step_up",
+   "step_down",
+   "ramp",
+   "burst_train",
+   "azure_app1",
+   "azure_app2"
+  ],
+  "seeds": 3,
+  "tuning_seeds": [
+   100,
+   101
+  ]
+ }
+}
