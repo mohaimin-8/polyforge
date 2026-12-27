@@ -1,0 +1,251 @@
+{
+ "workloads": 300,
+ "alpha": 0.05,
+ "settings": {
+  "B own": {
+   "plant": "B",
+   "mix": "own",
+   "budget": "enforced",
+   "load": 1.0,
+   "quality": 0.0,
+   "width": 2,
+   "arms": {
+    "joint": {
+     "switch_penalty": 0.00301682,
+     "horizon_steps": 6,
+     "forecast_method": "persistence",
+     "weight_beta": 0.304185,
+     "weight_gamma": 1.33609
+    },
+    "per_knob": {
+     "switch_penalty": 0.0392714,
+     "horizon_steps": 3,
+     "forecast_method": "holt",
+     "weight_beta": 0.342979,
+     "weight_gamma": 0.0817942
+    },
+    "one_knob": {
+     "switch_penalty": 0.0165442,
+     "horizon_steps": 1,
+     "forecast_method": "persistence",
+     "weight_beta": 0.281139,
+     "weight_gamma": 0.289226
+    },
+    "layers": {
+     "forecast_method": "persistence",
+     "horizon_steps": 6,
+     "pool_signal": "queue",
+     "pool_target_utilisation": 0.246003,
+     "pool_target_queue": 2.61527,
+     "pool_weight": 58.3776,
+     "hit_value_usd": 7.76923e-05,
+     "router_latency_weight": 45.5295
+    },
+    "rules": {
+     "hpa_metric": "queue",
+     "hpa_target_utilisation": 0.497951,
+     "hpa_target_queue": 6.52236,
+     "cache_hits_per_mb_s": 7.02663e-05,
+     "router_tier": "small"
+    },
+    "static": {}
+   }
+  },
+  "B load": {
+   "plant": "B",
+   "mix": "own",
+   "budget": "enforced",
+   "load": 16.0,
+   "quality": 0.0,
+   "width": 2,
+   "arms": {
+    "joint": {
+     "switch_penalty": 0.00437393,
+     "horizon_steps": 5,
+     "forecast_method": "holt",
+     "weight_beta": 0.931567,
+     "weight_gamma": 0.954509
+    },
+    "per_knob": {
+     "switch_penalty": 0.108593,
+     "horizon_steps": 5,
+     "forecast_method": "holt",
+     "weight_beta": 0.55183,
+     "weight_gamma": 1.2502
+    },
+    "one_knob": {
+     "switch_penalty": 0.00672361,
+     "horizon_steps": 6,
+     "forecast_method": "holt",
+     "weight_beta": 0.581127,
+     "weight_gamma": 0.19103
+    },
+    "layers": {
+     "forecast_method": "persistence",
+     "horizon_steps": 1,
+     "pool_signal": "queue",
+     "pool_target_utilisation": 0.0547988,
+     "pool_target_queue": 7.48129,
+     "pool_weight": 0.18692,
+     "hit_value_usd": 6.2399e-07,
+     "router_latency_weight": 0.229385
+    },
+    "rules": {
+     "hpa_metric": "utilisation",
+     "hpa_target_utilisation": 0.948163,
+     "hpa_target_queue": 0.257685,
+     "cache_hits_per_mb_s": 0.000377901,
+     "router_tier": "small"
+    },
+    "static": {}
+   }
+  }
+ },
+ "tests": {
+  "H10a": {
+   "measure": "J",
+   "claim": "with work for the replicas, per-knob search is more than 2% worse than joint search",
+   "contrasts": [
+    {
+     "B load": {
+      "per_knob": 1,
+      "joint": -1.02
+     }
+    }
+   ]
+  },
+  "H10b": {
+   "measure": "J",
+   "claim": "there, one knob at a time gives back more than half of what per-knob search loses",
+   "contrasts": [
+    {
+     "B load": {
+      "per_knob": 1,
+      "joint": 1,
+      "one_knob": -2
+     }
+    }
+   ]
+  },
+  "H10c": {
+   "measure": "J",
+   "claim": "there, one knob at a time is within 2% of joint search",
+   "contrasts": [
+    {
+     "B load": {
+      "joint": 1.02,
+      "one_knob": -1
+     }
+    },
+    {
+     "B load": {
+      "one_knob": 1,
+      "joint": -0.98
+     }
+    }
+   ]
+  },
+  "H10d": {
+   "measure": "refused",
+   "claim": "there, per-knob search refuses tenants for longer than joint search",
+   "contrasts": [
+    {
+     "B load": {
+      "per_knob": 1,
+      "joint": -1
+     }
+    }
+   ]
+  },
+  "H10e": {
+   "measure": "J",
+   "claim": "at WP9's own demand, per-knob search is within 2% of joint search",
+   "contrasts": [
+    {
+     "B own": {
+      "joint": 1.02,
+      "per_knob": -1
+     }
+    },
+    {
+     "B own": {
+      "per_knob": 1,
+      "joint": -0.98
+     }
+    }
+   ]
+  },
+  "H10f": {
+   "measure": "J",
+   "claim": "at WP9's own demand, every controller is worse than the best fixed plan in hindsight",
+   "contrasts": [
+    {
+     "B own": {
+      "joint": 1,
+      "static": -1
+     }
+    },
+    {
+     "B own": {
+      "per_knob": 1,
+      "static": -1
+     }
+    },
+    {
+     "B own": {
+      "one_knob": 1,
+      "static": -1
+     }
+    },
+    {
+     "B own": {
+      "layers": 1,
+      "static": -1
+     }
+    },
+    {
+     "B own": {
+      "rules": 1,
+      "static": -1
+     }
+    }
+   ]
+  },
+  "H10g": {
+   "measure": "J",
+   "claim": "with work for the replicas, every controller is worse than the best fixed plan in hindsight",
+   "contrasts": [
+    {
+     "B load": {
+      "joint": 1,
+      "static": -1
+     }
+    },
+    {
+     "B load": {
+      "per_knob": 1,
+      "static": -1
+     }
+    },
+    {
+     "B load": {
+      "one_knob": 1,
+      "static": -1
+     }
+    },
+    {
+     "B load": {
+      "layers": 1,
+      "static": -1
+     }
+    },
+    {
+     "B load": {
+      "rules": 1,
+      "static": -1
+     }
+    }
+   ]
+  }
+ }
+}

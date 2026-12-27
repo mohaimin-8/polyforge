@@ -1,0 +1,122 @@
+{
+ "B own": {
+  "joint": {
+   "config": 50,
+   "tuning_J": 0.1833844816435795,
+   "params": {
+    "switch_penalty": 0.00301682,
+    "horizon_steps": 6,
+    "forecast_method": "persistence",
+    "weight_beta": 0.304185,
+    "weight_gamma": 1.33609
+   }
+  },
+  "layers": {
+   "config": 48,
+   "tuning_J": 0.18318787354132676,
+   "params": {
+    "forecast_method": "persistence",
+    "horizon_steps": 6,
+    "pool_signal": "queue",
+    "pool_target_utilisation": 0.246003,
+    "pool_target_queue": 2.61527,
+    "pool_weight": 58.3776,
+    "hit_value_usd": 7.76923e-05,
+    "router_latency_weight": 45.5295
+   }
+  },
+  "one_knob": {
+   "config": 21,
+   "tuning_J": 0.18338882950886165,
+   "params": {
+    "switch_penalty": 0.0165442,
+    "horizon_steps": 1,
+    "forecast_method": "persistence",
+    "weight_beta": 0.281139,
+    "weight_gamma": 0.289226
+   }
+  },
+  "per_knob": {
+   "config": 24,
+   "tuning_J": 0.18366492824296274,
+   "params": {
+    "switch_penalty": 0.0392714,
+    "horizon_steps": 3,
+    "forecast_method": "holt",
+    "weight_beta": 0.342979,
+    "weight_gamma": 0.0817942
+   }
+  },
+  "rules": {
+   "config": 63,
+   "tuning_J": 0.18352728197245824,
+   "params": {
+    "hpa_metric": "queue",
+    "hpa_target_utilisation": 0.497951,
+    "hpa_target_queue": 6.52236,
+    "cache_hits_per_mb_s": 7.02663e-05,
+    "router_tier": "small"
+   }
+  }
+ },
+ "B load": {
+  "joint": {
+   "config": 52,
+   "tuning_J": 0.5621875487458184,
+   "params": {
+    "switch_penalty": 0.00437393,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 0.931567,
+    "weight_gamma": 0.954509
+   }
+  },
+  "layers": {
+   "config": 47,
+   "tuning_J": 0.42432882218799556,
+   "params": {
+    "forecast_method": "persistence",
+    "horizon_steps": 1,
+    "pool_signal": "queue",
+    "pool_target_utilisation": 0.0547988,
+    "pool_target_queue": 7.48129,
+    "pool_weight": 0.18692,
+    "hit_value_usd": 6.2399e-07,
+    "router_latency_weight": 0.229385
+   }
+  },
+  "one_knob": {
+   "config": 44,
+   "tuning_J": 0.5249206902245079,
+   "params": {
+    "switch_penalty": 0.00672361,
+    "horizon_steps": 6,
+    "forecast_method": "holt",
+    "weight_beta": 0.581127,
+    "weight_gamma": 0.19103
+   }
+  },
+  "per_knob": {
+   "config": 44,
+   "tuning_J": 0.701950287618977,
+   "params": {
+    "switch_penalty": 0.108593,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 0.55183,
+    "weight_gamma": 1.2502
+   }
+  },
+  "rules": {
+   "config": 22,
+   "tuning_J": 0.4886620829737474,
+   "params": {
+    "hpa_metric": "utilisation",
+    "hpa_target_utilisation": 0.948163,
+    "hpa_target_queue": 0.257685,
+    "cache_hits_per_mb_s": 0.000377901,
+    "router_tier": "small"
+   }
+  }
+ }
+}

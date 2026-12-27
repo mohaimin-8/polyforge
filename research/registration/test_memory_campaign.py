@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
 import sys
 from pathlib import Path
@@ -76,6 +77,20 @@ def test_shards_that_lack_a_run_are_refused(tmp_path):
     knobs.write_csv(rows_of({("joint", 0): 1.0}), tmp_path / "0.csv.gz")
     with pytest.raises(SystemExit, match="every tuning run exactly once"):
         tuning.merged(tmp_path)
+
+
+# --- The design -------------------------------------------------------------
+
+def test_the_design_holds_the_configurations_that_the_tuning_chose():
+    rows = pd.read_csv(campaign.OUT / tuning.TUNING, float_precision="round_trip").fillna({"error": ""})
+    assert len(rows) == len(tuning.jobs()) and (rows.error == "").all()
+    chosen, design = tuning.choices(rows), campaign.load_design()
+    kept = json.loads((campaign.OUT / "choices.json").read_text(encoding="utf-8"))
+    assert {s: {a: pick["config"] for a, pick in arms.items()} for s, arms in chosen.items()} == \
+        {s: {a: pick["config"] for a, pick in arms.items()} for s, arms in kept.items()}
+    for setting, of in design["settings"].items():
+        assert of["load"] == tuning.SETTINGS[setting].load
+        assert of["arms"] == {**{a: pick["params"] for a, pick in kept[setting].items()}, campaign.STATIC: {}}
 
 
 # --- The campaign -----------------------------------------------------------
