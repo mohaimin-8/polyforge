@@ -3,13 +3,14 @@
   prepare  from the draw: the cells, their schedules, their prompts' tokens (a pod of the small tier counts them),
            and every form's predictions. These are committed and time-stamped
            (research/registration/timestamps.py) before any run.
-  run      only if that is so: every cell three times (run_cells.py) with the processor's clock held as in the
-           calibration (host_clock.py), up to PASSES passes over the runs that are not measurements, the
-           calibration's single requests once more (did the host's speed change?), the runs' data copied into the
-           repository, and the score. It can be started again after a stop: finished runs are kept.
+  run      only if that is so, and only if the laptop still has the calibration's speed (its single requests are sent
+           once more, and again after a repair: --check NAME): every cell three times (run_cells.py) with the
+           processor's clock held as in the calibration (host_clock.py), up to PASSES passes over the runs that are
+           not measurements, the single requests again (did the host's speed change?), the runs' data copied into
+           the repository, and the score. It can be started again after a stop: finished runs are kept.
 
     python wp11c.py prepare
-    python wp11c.py run          # for the laptop: tools/detach.py + tools/keepawake.py
+    python wp11c.py run [--check before]      # for the laptop: tools/detach.py + tools/keepawake.py
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ for p in (HERE, REGISTRATION):
         sys.path.insert(0, str(p))
 
 import run_cells  # noqa: E402
+import score_queue  # noqa: E402
 import small_draw  # noqa: E402
 import timestamps  # noqa: E402
 
@@ -46,6 +48,7 @@ PROMPT_STRIDE = 1_000           # a block of its own for every cell
 PASSES = 3
 RUN_FILES = ("k6-samples.csv.gz", "k6-summary.json", "check.json", "run.json")
 CAMPAIGN_FILES = ("actuator.jsonl", "clock.csv")
+SPEED_TOLERANCE = 0.05          # of the calibration's line, for either tier's single requests
 DRIFT_POINTS = ("warm", "small_alone_last", "mid_alone_last")
 
 
@@ -134,8 +137,25 @@ def cells_step() -> list[str]:
                 "--hold-clock")
 
 
-def campaign() -> None:
+def single_requests(out: Path) -> None:
+    """The calibration's single requests once more, unless `out` holds them."""
+    if not (out / "meta.json").exists():
+        execute([tool("calibrate_queue.py", "--prompts", OUT / "calibration_prompts.json", "--out", out,
+                      "--points", *DRIFT_POINTS)])
+
+
+def check_speed(folder: Path) -> None:
+    """No cell runs on a laptop that serves single requests at another speed than the calibration's."""
+    single_requests(folder)
+    now = {t: s["after"] for t, s in score_queue.alone_speeds(CALIBRATION, folder).items()}
+    print(f"single requests against the calibration's line: {now}", flush=True)
+    if off := {t: s for t, s in now.items() if not abs(s - 1.0) <= SPEED_TOLERANCE}:
+        raise SystemExit(f"this is not the calibrated speed: {off}")
+
+
+def campaign(check: str) -> None:
     check_registered()
+    check_speed(HERE / f"{CALIBRATION.name}_{check}")
     order = run_cells.run_order([c["cell"] for c in json.loads(CELLS.read_text(encoding="utf-8"))["cells"]])
     execute([cells_step()])
     for _ in range(PASSES):
@@ -143,9 +163,7 @@ def campaign() -> None:
             break
         print(f"not measurements yet: {left}", flush=True)
         execute([[*cells_step(), "--redo-invalid"]])
-    if not (AFTER / "meta.json").exists():
-        execute([tool("calibrate_queue.py", "--prompts", OUT / "calibration_prompts.json", "--out", AFTER,
-                      "--points", *DRIFT_POINTS)])
+    single_requests(AFTER)
     print(f"kept {keep_runs(RAW, RUNS)} runs", flush=True)
     execute([score_step()])
 
@@ -159,8 +177,9 @@ def score_step() -> list[str]:
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("what", choices=("prepare", "run"))
+    ap.add_argument("--check", default="before", help="run: names the folder of the speed check, calibration_v3_NAME")
     args = ap.parse_args(argv)
-    prepare() if args.what == "prepare" else campaign()
+    prepare() if args.what == "prepare" else campaign(args.check)
     return 0
 
 

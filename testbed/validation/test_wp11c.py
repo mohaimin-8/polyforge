@@ -85,3 +85,15 @@ def test_a_step_that_fails_stops_the_chain(monkeypatch):
     with pytest.raises(SystemExit, match="b.py stopped with exit code 1"):
         wp11c.execute([wp11c.tool(x) for x in ("a.py", "b.py", "c.py")])
     assert ran == ["a.py", "b.py"]
+
+
+@pytest.mark.parametrize("mid, runs", [(0.96, True), (0.94, False), (1.06, False), (float("nan"), False)])
+def test_no_cell_runs_on_a_laptop_of_another_speed(monkeypatch, tmp_path, mid, runs):
+    (tmp_path / "meta.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(wp11c.score_queue, "alone_speeds",
+                        lambda calibration, after: {"small": {"after": 1.01}, "mid": {"after": mid}})
+    if runs:
+        wp11c.check_speed(tmp_path)
+    else:
+        with pytest.raises(SystemExit, match="mid"):
+            wp11c.check_speed(tmp_path)
