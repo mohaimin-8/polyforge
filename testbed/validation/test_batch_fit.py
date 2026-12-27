@@ -61,4 +61,4 @@ def test_the_costs_give_back_the_lone_line_and_the_shared_time():
 
 def test_rounding_keeps_the_shape_and_twelve_digits():
     tree = {"a": [1 / 3, 2], "b": {"c": "x", "d": np.float64(2 / 3)}, "e": True}
-    assert batch_fit.rounded(tree) == {"a": [0.333333333333, 2], "b": {"c": "x", "d": 0.666666666667}, "e": True}
+    assert bf.rounded(tree) == {"a": [0.333333333333, 2], "b": {"c": "x", "d": 0.666666666667}, "e": True}

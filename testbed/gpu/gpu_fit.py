@@ -5,15 +5,14 @@ one token of every answer under way and the prompt of every request that has jus
 
     base + per_answer x answers under way + over its new prompts: prompt_fixed + per_prompt x tokens.
 
-On the laptop the server reports what each request cost. Here the client's clock has to do. In a closed loop of k
-requests at a replica, one that writes `a` tokens stays for n = a batches, and for k > 1 for one more, because it
-comes in when a batch without it has just begun. Meanwhile each of the k - 1 others comes back n / (A + 1) times,
-with a prompt to read (A, P: the loop's mean answer and prompt). So its stay is linear in the four costs:
+On the laptop the server reports what each request cost. Here the client's clock has to do. A request that writes
+`a` tokens stays for a batches, and in a closed loop of several requests for one more, because it comes in when a
+batch without it has just begun. The replica never rests meanwhile, so the stay is the sum of what it did:
 
-    prompt_fixed (1 + r) + per_prompt (p + r P) + base n + per_answer n m
+    base x those batches + per_answer x the tokens it wrote, to this request and to the others
+    + prompt_fixed x the prompts it read, this one and the others' + per_prompt x their tokens
 
-    r = n (k - 1) / (A + 1)          prompts of others read meanwhile
-    m = 1 + (k - 1) A / (A + 1)      answers under way in a batch
+and who else was there is known, because the loop's record holds everyone's coming and going.
 
   costs   least squares on the stays' relative errors, every loop with the same weight, over the loops at one replica
           with no more requests than it has slots
@@ -78,13 +77,17 @@ class At:
     window: tuple[float, float]
     all_rows: tuple[Served, ...]
 
+    def __contains__(self, r: Served) -> bool:
+        return r.start_s >= self.window[0] and r.end_s <= self.window[1]
+
     @property
     def rows(self) -> list[Served]:
-        lo, hi = self.window
-        return [r for r in self.all_rows if r.start_s >= lo and r.end_s <= hi]
+        return [r for r in self.all_rows if r in self]
 
-    def lengths(self) -> tuple[np.ndarray, np.ndarray]:
-        return np.array([r.prompt for r in self.rows]), np.array([r.answer for r in self.rows])
+    @property
+    def mean_answer(self) -> float:
+        """Over all that were sent: those that a window cuts off are the long ones."""
+        return float(np.mean([r.answer for r in self.all_rows]))
 
 
 def read_lengths(folder: Path) -> dict[int, tuple[int, int]]:
@@ -114,13 +117,22 @@ def read_loops(folder: Path) -> tuple[list[At], dict, dict[str, int]]:
 
 
 def parts(at: At) -> np.ndarray:
-    """What each of COSTS is multiplied by in the stays of a loop's requests."""
-    prompt, answer = at.lengths()
-    others, turn = at.in_flight - 1, answer.mean() + 1.0
-    batches = answer + (1.0 if others else 0.0)
-    read = batches * others / turn
-    under_way = 1.0 + others * answer.mean() / turn
-    return np.column_stack([1.0 + read, prompt + read * prompt.mean(), batches, batches * under_way])
+    """What each of COSTS is multiplied by in the stays of a loop's requests. A prompt is read about one batch after it
+    has come in; an answer's tokens are spread evenly from there to its end."""
+    start, end, prompt, answer = (np.array([getattr(r, k) for r in at.all_rows])
+                                  for k in ("start_s", "end_s", "prompt", "answer"))
+    out = []
+    for i, r in enumerate(at.all_rows):
+        if r not in at:
+            continue
+        batches = r.answer + (1.0 if at.in_flight > 1 else 0.0)
+        wait = (r.end_s - r.start_s) / batches if at.in_flight > 1 else 0.0
+        others = np.arange(len(start)) != i
+        read = others & (start + wait > r.start_s) & (start + wait < r.end_s)
+        beside = np.clip(np.minimum(end, r.end_s) - np.maximum(start + wait, r.start_s), 0.0, None)
+        written = float((answer * beside / np.maximum(end - start - wait, wait + 1e-9))[others].sum())
+        out.append([1.0 + read.sum(), r.prompt + prompt[read].sum(), batches, r.answer + written])
+    return np.array(out)
 
 
 def fit_costs(loops: Sequence[At]) -> dict[str, float]:
@@ -146,7 +158,7 @@ def answers_in_a_batch(in_flight: int, mean_answer: float, slots: int) -> float:
 
 def speed(at: At, costs: Mapping[str, float], slots: int) -> float:
     """What the replica got done in the loop's window, in the law's seconds per second: 1 is as fast as the law."""
-    (lo, hi), together = at.window, answers_in_a_batch(at.in_flight, float(at.lengths()[1].mean()), slots)
+    (lo, hi), together = at.window, answers_in_a_batch(at.in_flight, at.mean_answer, slots)
     done = sum(queue_fit.inside(r, (lo, hi)) * batch_fit.mean_request_s(costs, r.prompt, r.answer, together)
                for r in at.all_rows)
     return done / (hi - lo)
