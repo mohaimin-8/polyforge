@@ -16,6 +16,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "analysis"), str(HERE.parent / "pla
 import exploratory_knobs as knobs  # noqa: E402
 import load_campaign as h9  # noqa: E402
 import memory_campaign as campaign  # noqa: E402
+import memory_design  # noqa: E402
 import memory_tuning as tuning  # noqa: E402
 
 MASTER = "ab" * 32
@@ -107,9 +108,24 @@ def test_the_design_holds_the_configurations_that_the_tuning_chose():
     kept = json.loads((campaign.OUT / "choices.json").read_text(encoding="utf-8"))
     assert {s: {a: pick["config"] for a, pick in arms.items()} for s, arms in chosen.items()} == \
         {s: {a: pick["config"] for a, pick in arms.items()} for s, arms in kept.items()}
+    assert tuned == list(tuning.ARMS) and design == memory_design.design(kept)
     for setting, of in design["settings"].items():
         assert of["load"] == tuning.SETTINGS[setting].load
-        assert of["arms"] == {**{a: pick["params"] for a, pick in kept[setting].items()}, campaign.STATIC: {}}
+        for arm, params in of["arms"].items():
+            assert params == ({} if arm == campaign.STATIC else kept[setting][arm.split("@")[0]]["params"])
+
+
+def test_only_the_loaded_setting_has_planners_with_a_wrong_belief():
+    own, load = (set(of["arms"]) for of in campaign.load_design()["settings"].values())
+    assert own == {*memory_design.CONTROLLERS, campaign.STATIC}
+    assert load - own == set(memory_design.MISTAKEN) and len(load) == 9 + 2 * 5
+
+
+def test_a_claim_of_sameness_needs_both_sides():
+    low, high = memory_design.within("B own", "rules", "joint")
+    for j, inside in ((0.97, False), (0.99, True), (1.01, True), (1.03, False)):
+        sums = [sum(w * {"rules": j, "joint": 1.0}[arm] for arm, w in c["B own"].items()) for c in (low, high)]
+        assert (min(sums) > 0) == inside
 
 
 # --- The campaign -----------------------------------------------------------
