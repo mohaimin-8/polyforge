@@ -1,5 +1,7 @@
 """What the models expect of the GPU cells, computed before a cell runs (programme 2, WP19 step 2).
 
+A session computes this on the GPU machine, from the loops it has just run, before its first cell of a model.
+
   batches   the primary prediction: WP11c's, batch after batch (batch_sim.simulate). A cell's arrivals and the lengths
             of its requests are known, so two runs of it differ only in the client's picks between two replicas:
             REPLICATIONS runs where there are two, one where there is one. A metric is predicted by its mean.
@@ -9,18 +11,13 @@
             by itself, with plant 2's congestion and tail and these pools' measured L0 and capacity
 
 On time means answered within the cells' latency target. Scored: the requests after the warm-up.
-
-    python gpu_predict.py --parameters loops/parameters.json --cells cells --out cells/predictions.json
 """
 
 from __future__ import annotations
 
-import argparse
-import dataclasses
-import hashlib
-import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -41,6 +38,7 @@ import predict_queue  # noqa: E402
 import queue_sim as qs  # noqa: E402
 
 REPLICATIONS = 20
+WORKERS = 4
 SEED = 20261227
 METRICS = ("attainment", "mean_latency_s", "p95_latency_s", "throughput_rps")
 
@@ -68,17 +66,17 @@ def counts(times: Sequence[float]) -> np.ndarray:
     return np.bincount(np.minimum((np.asarray(times) // qs.STEP_S).astype(int), cs.STEPS - 1), minlength=cs.STEPS)
 
 
-def by_steps(cell: Mapping, asks: Sequence[bs.Ask], pool: qs.Plant, costs: Mapping, slo_s: float) -> dict:
+def by_steps(cell: Mapping, asks: Sequence[bs.Ask], pool: Mapping, slots: int, slo_s: float) -> dict:
     tier = cell["tier"]
-    lone = float(np.mean([batch_fit.mean_request_s(costs, a.prompt, a.answer) for a in asks]))
-    own = dataclasses.replace(pool, tiers={tier: dataclasses.replace(pool.tiers[tier], l0_s=lone)})
-    out = predict_queue.step_metrics(qs.fluid({tier: counts([a.t for a in asks])}, {tier: cell["replicas"]}, own), 0.0,
-                                     own, slo_s)
+    lone = float(np.mean([batch_fit.mean_request_s(pool["costs"], a.prompt, a.answer) for a in asks]))
+    plant = gpu_fit.plant(pool, tier, slots, lone)
+    out = predict_queue.step_metrics(
+        qs.fluid({tier: counts([a.t for a in asks])}, {tier: cell["replicas"]}, plant), 0.0, plant, slo_s)
     return {m: out[m] for m in METRICS}
 
 
-def static(cell: Mapping, times: Sequence[float], tier: Mapping, law: Mapping[str, float], slo_s: float) -> dict:
-    form = {**law, "l0_s": tier["l0_s"], "capacity_per_replica_rps": tier["capacity_rps"]}
+def static(cell: Mapping, times: Sequence[float], pool: Mapping, law: Mapping[str, float], slo_s: float) -> dict:
+    form = {**law, "l0_s": pool["l0_s"], "capacity_per_replica_rps": pool["capacity_rps"]}
     scored = [int(n) for n in counts(times)[cs.WARMUP_S // qs.STEP_S:] if n]
     with predict.tier_form(form, slo_s * 1000) as cfg:
         steps = [predict.step_outcome(cfg, cell["replicas"], cell["tier"], n, 0.0) for n in scored]
@@ -90,43 +88,18 @@ def static(cell: Mapping, times: Sequence[float], tier: Mapping, law: Mapping[st
 
 def predict_cell(cell: Mapping, folder: Path, parameters: Mapping, lengths: gpu_fit.Lengths, law: Mapping,
                  slo_s: float, replications: int = REPLICATIONS) -> dict:
-    times, chosen = gpu_load.read_table(folder / "inputs" / f"cell{cell['cell']:02d}.csv.gz")
+    times, chosen = gpu_load.read_schedule(gpu_load.schedule_file(folder, cell["cell"]))
     asks = [bs.Ask(t, cell["tier"], *lengths[i]) for t, i in zip(times, chosen, strict=True)]
-    fitted = parameters["tiers"][cell["tier"]]
+    pool, slots = parameters["pools"][str(cell["replicas"])], parameters["slots"]
     return {"cell": cell["cell"], "scored": sum(t >= cs.WARMUP_S for t in times),
-            "batches": by_batches(cell, asks, gpu_fit.host(parameters, cell["tier"]), slo_s, replications),
-            "steps": by_steps(cell, asks, gpu_fit.plant(parameters, cell["tier"]), fitted["costs"], slo_s),
-            "static": static(cell, times, fitted, law, slo_s)}
+            "batches": by_batches(cell, asks, gpu_fit.host(pool, cell["tier"], slots), slo_s, replications),
+            "steps": by_steps(cell, asks, pool, slots, slo_s), "static": static(cell, times, pool, law, slo_s)}
 
 
-def predict_all(folder: Path, parameters_file: Path, workers: int, replications: int = REPLICATIONS) -> dict:
-    design, parameters = (json.loads(p.read_text(encoding="utf-8")) for p in (folder / "cells.json", parameters_file))
-    if design["slo_s"] != parameters["slo_s"]:
-        raise SystemExit("the cells were drawn for another latency target than the parameters give")
-    law, cells = registered_law(), design["cells"]
-    same = (folder, parameters, gpu_fit.read_lengths(parameters_file.parent), law, design["slo_s"], replications)
-    with ProcessPoolExecutor(workers) as pool:
+def predict_cells(cells: Sequence[Mapping], folder: Path, parameters: Mapping, lengths: gpu_fit.Lengths, slo_s: float,
+                  workers: int = WORKERS, replications: int = REPLICATIONS) -> dict[str, dict]:
+    """One model's cells, whose schedules are in the folder, on its pools as gpu_fit.fit found them."""
+    same = (folder, parameters, lengths, registered_law(), slo_s, replications)
+    with ProcessPoolExecutor(workers, get_context("spawn")) as pool:       # the session's own process has threads
         rows = list(pool.map(predict_cell, cells, *([x] * len(cells) for x in same)))
-    digest = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-              for p in (folder / "cells.json", parameters_file, parameters_file.parent / "lengths.csv.gz")}
-    return {"replications": replications, "slo_s": design["slo_s"], "registered_law": law, "sha256": digest,
-            "predictions": rows}
-
-
-def main(argv: Sequence[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--parameters", type=Path, required=True)
-    ap.add_argument("--cells", type=Path, required=True, help="gpu_cells.py's folder")
-    ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--workers", type=int, default=4)
-    args = ap.parse_args(argv)
-    doc = predict_all(args.cells, args.parameters, args.workers)
-    args.out.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
-    for p in doc["predictions"]:
-        attained = (f"{form} {p[form]['attainment']:.3f}" for form in ("batches", "steps", "static"))
-        print(f"cell {p['cell']:2d}: {', '.join(attained)}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    return {gpu_load.cell_name(p["cell"]): p for p in rows}

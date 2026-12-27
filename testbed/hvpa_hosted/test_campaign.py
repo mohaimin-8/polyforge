@@ -1,8 +1,9 @@
-"""The hosted campaign's plan and score: H8's frozen functions with a fourth arm, on records made up here."""
+"""The hosted campaign's plan and score, on records made up here."""
 
 from __future__ import annotations
 
 import json
+import math
 import sys
 from collections import Counter
 from pathlib import Path
@@ -18,15 +19,18 @@ import four_arms  # noqa: E402
 import pilot  # noqa: E402
 from test_main_runs import draw  # noqa: E402
 
-LAPTOP = json.loads((campaign.REPO / "research" / "hvpa" / "predictions.json").read_text(encoding="utf-8"))
-PREDICTIONS = {**LAPTOP, "regimes": [{**r, "gain_vs_A3": 0.25, "gain_vs_A1": 0.5, "gain_vs_A2": 0.4}
-                                     for r in LAPTOP["regimes"]]}
-DRAFT = {"draft": True, "alpha": 0.05, "equivalence_margin": 0.02,
-         "H8_rank": {"predictor": "mean_index", "gain_of": "A3", "rank_correlation_min": 0.8}}
+PREDICTIONS = campaign.read(campaign.PREDICTIONS)
+REGIMES = [campaign.regime_name(r) for r in PREDICTIONS["regimes"]]
+DESIGN = {"draft": True, "alpha": 0.05, "schedules": 24, "tests": {
+    "a": {"claim": "joint control costs less than the per-knob planner", "regimes": REGIMES,
+          "sums": [{"A3": 1, "A4": -1.02}]},
+    "b": {"claim": "in one regime it costs less than either autoscaler pair", "regimes": REGIMES[:1],
+          "sums": [{"A1": 1, "A4": -1}, {"A2": 1, "A4": -1}]}}}
+SCHEDULES = 6
 
 
-def write(runs: Path, regime: tuple[int, float], k: int, arm: str, cost: float, loss: float, index: float) -> None:
-    path = pilot.record_path(runs, *regime, k, arm)
+def write(runs: Path, regime: dict, k: int, arm: str, cost: float, loss: float, index: float) -> None:
+    path = pilot.record_path(runs, regime["width"], regime["sigma"], k, arm)
     path.parent.mkdir(parents=True, exist_ok=True)
     decisions = [{"loss": loss, "index": index}, {"loss": loss, "index": index}, {"loss": float("nan"), "index": index}]
     path.write_text(json.dumps({
@@ -35,80 +39,103 @@ def write(runs: Path, regime: tuple[int, float], k: int, arm: str, cost: float, 
         **({"decisions": decisions} if arm in ("A3", "A4") else {})}), encoding="utf-8")
 
 
-def make_runs(runs: Path, schedules: int, dearer: dict[str, float], seed: int = 0) -> None:
-    """Joint control costs about 1; each other arm its surcharge more, the per-knob planner by its logged loss."""
-    rng = np.random.default_rng(seed)
-    for lr in LAPTOP["live_regimes"]:
-        for k in range(schedules):
-            loss, index = float(rng.uniform(0.5, 1.5)), float(rng.uniform(0.01, 0.03))
-            for arm in four_arms.ARMS:
-                extra = dearer.get(arm, 0.0) * (loss if arm == "A3" else 1.0) + float(rng.normal(0, 0.05))
-                write(runs, (lr["width"], lr["sigma"]), k, arm, 1.0 + extra, loss, index)
+@pytest.fixture(scope="module")
+def plan() -> dict:
+    return campaign.make_plan(DESIGN, PREDICTIONS, draw())
 
 
 @pytest.fixture
-def pilot_runs(tmp_path) -> Path:
-    make_runs(tmp_path / "pilot", pilot.PAIRS, {"A3": 0.3, "A1": 1.0, "A2": 0.8})
-    return tmp_path / "pilot"
+def made(plan, tmp_path) -> dict:
+    """Joint control costs about 1. The per-knob planner costs more, by the regime's place in the twin's ranking and
+    by the loss it logs; the pair on CPU costs 1 more, the pair on the rate 0.1 less."""
+    short = {**plan, "regimes": [{**r, "schedules": r["schedules"][:SCHEDULES]} for r in plan["regimes"]]}
+    rng, runs = np.random.default_rng(1), tmp_path / "runs"
+    ranks = np.argsort(np.argsort([r["gain_vs_A3"] for r in PREDICTIONS["regimes"]]))
+    for r, rank in zip(short["regimes"], ranks):
+        for sc in r["schedules"]:
+            loss, index = float(rng.uniform(0.0, 0.3)), float(rng.uniform(0.01, 0.03))
+            for arm, dearer in (("A4", 0.0), ("A3", 0.1 + rank + loss), ("A1", 1.0), ("A2", -0.1)):
+                write(runs, r, sc["k"], arm, 1.0 + dearer + float(rng.normal(0, 0.01)), loss, index)
+    return {"plan": short, "runs": runs, "score": campaign.score(short, runs, DESIGN, PREDICTIONS)}
 
 
-def test_the_plan_sizes_nine_contrasts_in_whole_blocks_and_runs_four_arms(pilot_runs):
-    plan = campaign.make_plan(pilot_runs, PREDICTIONS, draw())
-    assert len(plan["regimes"]) == 3 and plan["sizing"] == "after Holm"
+def test_every_regime_meets_every_pair_of_a_shape_and_an_order_once(plan):
+    assert [campaign.regime_name(r) for r in plan["regimes"]] == REGIMES and len(REGIMES) == 9
     for r in plan["regimes"]:
-        n = r["schedules_n"]
-        assert set(r["contrasts"]) == {"A3", "A1", "A2"} and n % four_arms.BLOCK == 0 and n > 0
-        assert all(c["power_after_holm"] >= 0.9 for c in r["contrasts"].values())
-        assert [tuple(s["order"]) for s in r["schedules"]] == [four_arms.order(k) for k in range(n)]
-        assert set(Counter(s["shape"] for s in r["schedules"]).values()) == {n // 6}
-        assert len({s["seed"] for s in r["schedules"]}) == n
-    assert pilot.ARMS == ("A4", "A3", "A1") and campaign.main_runs.BALANCE == 6
+        pairs = Counter((s["shape"], tuple(s["order"])) for s in r["schedules"])
+        assert len(pairs) == 24 and set(pairs.values()) == {1}
+        assert set(r["targets"]) == set(four_arms.ARMS)
+    seeds = [s["seed"] for r in plan["regimes"] for s in r["schedules"]]
+    assert len(set(seeds)) == len(seeds) == 216
 
 
-@pytest.fixture
-def scored(pilot_runs, tmp_path) -> dict:
-    plan = campaign.make_plan(pilot_runs, PREDICTIONS, draw())
-    make_runs(tmp_path / "runs", max(r["schedules_n"] for r in plan["regimes"]), {"A3": 0.3, "A1": 1.0, "A2": -0.1}, 1)
-    return {"plan": plan, "runs": tmp_path / "runs",
-            "score": campaign.score(plan, tmp_path / "runs", DRAFT, PREDICTIONS)}
+def test_the_schedules_with_one_k_hold_every_shape(plan):
+    for k in range(24):
+        assert len({r["schedules"][k]["shape"] for r in plan["regimes"]}) == 6
 
 
-def test_the_score_supports_what_is_there_and_not_what_is_not(scored):
-    by = {(c["width"], c["sigma"], c["arm"]): c for c in scored["score"]["contrasts"]}
-    assert len(by) == 9
-    assert all(c["supported"] == (arm != "A2") for (_, _, arm), c in by.items())
-    account = scored["score"]["account"]
-    assert account["rank"]["supported"] and account["better"]["supported"]
-    assert account["rank"]["schedules"] == sum(r["schedules_n"] for r in scored["plan"]["regimes"])
-    assert scored["score"]["decisions_without_loss"] == account["rank"]["schedules"]
+def test_a_plan_out_of_balance_is_refused():
+    with pytest.raises(SystemExit, match="equally often"):
+        campaign.make_plan({**DESIGN, "schedules": 12}, PREDICTIONS, draw())
 
 
-def test_the_report_names_every_arm_and_a_draft(scored):
-    text = campaign.report(scored["score"], {"draft": True, "plan_sha256": "p", "design_sha256": "d"})
-    assert "DRAFT DESIGN" in text and "nan" not in text.split()
-    assert all(f"| {name} |" in text for name in campaign.COMPARATORS.values())
-    assert text.count("| joint |") == 3 and "over the 3 regimes" in text
+def test_the_claims_stand_on_their_weakest_sum(made):
+    claims = made["score"]["claims"]
+    assert claims["a"]["supported"] and claims["a"]["n"] == SCHEDULES and claims["a"]["left_out"] == 0
+    assert not claims["b"]["supported"] and claims["b"]["contrast"] == {REGIMES[0]: {"A2": 1, "A4": -1}}
 
 
-def test_a_lost_run_leaves_its_contrast_only(scored):
-    regime = scored["plan"]["regimes"][0]
-    pilot.record_path(scored["runs"], regime["width"], regime["sigma"], 0, "A2").unlink()
-    again = campaign.score(scored["plan"], scored["runs"], DRAFT, PREDICTIONS)
-    left_out = {(c["width"], c["sigma"], c["arm"]): c["left_out"] for c in again["contrasts"]}
-    assert left_out.pop((regime["width"], regime["sigma"], "A2")) == 1 and set(left_out.values()) == {0}
+def test_a_sum_runs_over_the_regimes_of_its_claim(made):
+    expected = sum(0.1 + rank + 0.15 - 0.02 for rank in range(9))
+    assert made["score"]["claims"]["a"]["mean"] == pytest.approx(expected, abs=0.5)
 
 
-def test_plan_and_score_are_written_and_a_plan_only_once(pilot_runs, scored, tmp_path, monkeypatch):
-    predictions, plan, design = tmp_path / "predictions.json", tmp_path / "plan.json", tmp_path / "design.json"
-    predictions.write_text(json.dumps(PREDICTIONS), encoding="utf-8")
-    design.write_text(json.dumps(DRAFT), encoding="utf-8")
+def test_the_account_and_the_twins_ranking_are_one_family(made):
+    tests = made["score"]["account"]["tests"]
+    assert set(tests) == {"rank", "better", "twin"} and all(t["supported"] for t in tests.values())
+    assert tests["twin"]["value"] == pytest.approx(1.0) and tests["twin"]["p"] == pytest.approx(1 / math.factorial(9))
+    assert tests["twin"]["p_holm"] == pytest.approx(3 * tests["twin"]["p"])
+    assert made["score"]["account"]["without_loss"] == 9 * SCHEDULES
+
+
+def test_gains_that_never_vary_rank_nothing(made):
+    table = campaign.runs_table(made["plan"], made["runs"])
+    flat = table.assign(J=table.arm.map({"A4": 1.0, "A3": 2.0, "A1": 1.0, "A2": 1.0}))
+    assert campaign.twin_test(flat, PREDICTIONS)["p"] == 1.0
+
+
+def test_a_lost_run_leaves_its_schedule_out_of_the_claims_that_need_it(made):
+    r = made["plan"]["regimes"][1]
+    pilot.record_path(made["runs"], r["width"], r["sigma"], r["schedules"][0]["k"], "A3").unlink()
+    again = campaign.score(made["plan"], made["runs"], DESIGN, PREDICTIONS)
+    assert (again["claims"]["a"]["left_out"], again["claims"]["b"]["left_out"]) == (1, 0)
+    assert again["runs"] == again["planned"] - 1 == 4 * 9 * SCHEDULES - 1
+
+
+def test_the_report_has_every_arm_and_regime_and_names_a_draft(made):
+    text = campaign.report(made["score"], {"draft": True, "plan_sha256": "p", "design_sha256": "d"}, PREDICTIONS)
+    assert "DRAFT DESIGN" in text and "nan" not in text.lower()
+    assert all(text.count(f"| {name} | {SCHEDULES} |") == 9 for name in campaign.NAMES.values())
+    assert "J(per-knob) − 1.02 J(joint)" in text and "| all | J(per-knob)" in text
+
+
+def test_other_predictions_than_the_plans_are_refused(made):
+    with pytest.raises(SystemExit, match="other twin predictions"):
+        campaign.score(made["plan"], made["runs"], DESIGN, {**PREDICTIONS, "draws": 0})
+
+
+def test_plan_and_score_are_written_and_a_plan_only_once(made, tmp_path, monkeypatch):
+    plan, design = tmp_path / "plan.json", tmp_path / "design.json"
+    design.write_text(json.dumps({**DESIGN, "draft": False}), encoding="utf-8")
     monkeypatch.setattr(campaign.small_draw, "load", lambda protocol, path: draw())
-    args = ["plan", "--pilot", str(pilot_runs), "--predictions", str(predictions), "--out", str(plan)]
+    args = ["plan", "--design", str(design), "--out", str(plan)]
     assert campaign.main(args) == 0
     with pytest.raises(SystemExit, match="written once"):
         campaign.main(args)
-    out = ["score", "--plan", str(plan), "--runs", str(scored["runs"]), "--predictions", str(predictions),
-           "--design", str(design), "--out", str(tmp_path / "score")]
+    design.write_text(json.dumps(DESIGN), encoding="utf-8")
+    plan.write_text(json.dumps(made["plan"]), encoding="utf-8")
+    out = ["score", "--plan", str(plan), "--runs", str(made["runs"]), "--design", str(design), "--out",
+           str(tmp_path / "score")]
     with pytest.raises(SystemExit, match="draft"):
         campaign.main(out)
     assert campaign.main([*out, "--allow-draft"]) == 0

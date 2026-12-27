@@ -128,9 +128,11 @@ def tests(rows: Sequence[Row], alpha: float, draws: int = DRAWS) -> dict[str, di
 
 
 def table(found: Mapping[str, Mapping]) -> list[str]:
+    def between(low: float, high: float) -> str:
+        return f"[{low:+.2f}, {high:+.2f}]" if math.isfinite(low) else "none"
     L = ["| claim | schedules | value | 95% interval | p | Holm p | supported |", "|---|---:|---:|---|---:|---:|---|"]
-    return L + [f"| {t['claim']} | {t['schedules']} | {t['value']:+.2f} | [{t['ci95'][0]:+.2f}, {t['ci95'][1]:+.2f}] | "
-                f"{t['p']:.2g} | {t['p_holm']:.2g} | {'yes' if t['supported'] else 'no'} |" for t in found.values()]
+    return L + [f"| {t['claim']} | {t['schedules']} | {t['value']:+.2f} | {between(*t['ci95'])} | {t['p']:.2g} | "
+                f"{t['p_holm']:.2g} | {'yes' if t['supported'] else 'no'} |" for t in found.values()]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

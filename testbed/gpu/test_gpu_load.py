@@ -37,19 +37,20 @@ def sleeper(seconds: float, peak: list[int] | None = None):
     return send
 
 
-def test_every_replica_is_measured_alone_and_every_level_twice_in_an_order_of_its_own():
+def test_every_pool_is_measured_at_every_level_twice_in_an_order_of_its_own():
     plan = bench.loops(bench.MODELS["mid"])
     names, workers = [x.name for x in plan], {x.name: x.workers for x in plan}
-    assert names[:4] == ["warm", "warm_alone", "alone_first_0", "alone_first_1"]
-    assert names[-2:] == ["alone_last_0", "alone_last_1"] and len(names) == len(set(names))
-    busy = [f"level_{k}" for k in bench.LEVELS] + ["both_8", "both_64"]
-    turns = [[x.removesuffix(f"_{t}") for x in names[4:-2] if x.endswith(f"_{t}")] for t in range(bench.TURNS)]
-    assert names[4:-2] == [f"{x}_{t}" for t, own in enumerate(turns) for x in own]
-    assert all(sorted(own) == sorted(busy) for own in turns) and turns[0] != turns[1]
-    assert workers["alone_first_1"] == (0, 1) and workers["level_96_0"] == (96, 0) and workers["both_8_1"] == (8, 8)
+    assert names[0] == "warm" and plan[0].seconds == bench.WARM_S and len(names) == len(set(names))
+    every = [f"x{n}_k{k}" for n in (1, 2) for k in bench.LEVELS]
+    turns = [[x.removesuffix(f"_{t}") for x in names[1:] if x.endswith(f"_{t}")] for t in range(bench.TURNS)]
+    assert names[1:] == [f"{x}_{t}" for t, own in enumerate(turns) for x in own]
+    assert all(sorted(own) == sorted(every) for own in turns) and turns[0] != turns[1]
+    assert workers["warm"] == (64, 64) and workers["x1_k16_0"] == (16, 0) and workers["x2_k8_1"] == (8, 8)
     assert [x.name for x in bench.loops(bench.MODELS["mid"])] == names
     assert all(len(x.workers) == 1 for x in bench.loops(bench.MODELS["large"]))
-    assert max(bench.LEVELS) > bench.SLOTS                      # one level has requests waiting
+    assert bench.LEVELS[0] == 1 and bench.LEVELS[-1] == bench.SLOTS
+    after = {x.name: x.workers for x in bench.loops_after(bench.MODELS["mid"])}
+    assert after == {"x1_k1_after": (1, 0), "x1_k64_after": (64, 0), "x2_k1_after": (1, 1), "x2_k64_after": (64, 64)}
 
 
 def test_the_replicas_have_gpus_of_their_own():
@@ -81,7 +82,7 @@ def test_a_setting_that_does_not_start_is_a_result(monkeypatch, tmp_path):
         def __exit__(self, *_):
             return None
     monkeypatch.setattr(bench, "Servers", Refuses)
-    monkeypatch.setattr(bench, "measure_loops", lambda servers, plan, prompts: {"loops": len(plan)})
+    monkeypatch.setattr(bench, "measure_loops", lambda servers, plan, prompts, record: {"loops": len(plan)})
     record = bench.do_probe([OK], tmp_path)
     assert record["graphs"] == {"loops": 6} and list(record) == list(bench.ENGINES)
     assert record["eager"] == {"failed": "mid replica 0 exited with 1"}
@@ -119,12 +120,12 @@ def test_a_loop_keeps_its_number_of_requests_in_flight_and_stops():
     loop = bench.Loop("level_3", (3, 0), seconds=0.3)
     rows, _ = asyncio.run(bench.run_loop(loop, prompts, bench.Pool(2, 1), sleeper(0.02, peak)))
     assert max(peak) == 3 and len(rows) >= 15 and {r["replica"] for r in rows} == {0}
-    alone = bench.Loop("alone_first_1", bench.at(1, 1, 2), seconds=0.1)
+    alone = bench.Loop("alone", (0, 1), seconds=0.1)
     rows, _ = asyncio.run(bench.run_loop(alone, prompts, bench.Pool(2, 1), sleeper(0.001)))
     assert len(rows) > 3 and {(r["replica"], r["ahead"]) for r in rows} == {(1, 0)}
 
 
-def test_one_request_at_every_busy_replica_is_streamed(tmp_path):
+def test_one_request_at_every_busy_replica_is_streamed():
     loop = bench.Loop("both_8", (8, 8), seconds=0.2)
     rows, batches = asyncio.run(bench.run_loop(loop, iter(enumerate([OK] * 10_000)), bench.Pool(2, 1), sleeper(0.02)))
     for replica in (0, 1):
@@ -133,9 +134,47 @@ def test_one_request_at_every_busy_replica_is_streamed(tmp_path):
         streamed = {b["i"]: float(b["t_s"]) for b in own if b["written"]}
         ends = {r["i"]: float(r["end_s"]) for r in rows if r["i"] in streamed}
         assert all(streamed[i] <= ends[i] < streamed[i] + 0.05 for i in streamed)
-    bench.write_loop(tmp_path, "mid_both_8_0", rows, batches)
-    with gzip.open(tmp_path / "mid_both_8_0_batches.csv.gz", "rt", encoding="utf-8") as f:
-        assert tuple(next(csv.reader(f))) == bench.BATCH_FIELDS
+
+
+class Pool:
+    """gpu_load.Servers without servers."""
+
+    def __init__(self, out: Path) -> None:
+        self.tier, self.model, self.out = "mid", bench.MODELS["mid"], out
+
+
+@pytest.fixture()
+def pool(monkeypatch, tmp_path) -> Pool:
+    async def with_client(servers, work) -> None:
+        await work(sleeper(0.01))
+    monkeypatch.setattr(bench, "with_client", with_client)
+    return Pool(tmp_path)
+
+
+def header(path: Path) -> tuple[str, ...]:
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return tuple(next(csv.reader(f)))
+
+
+def test_the_loops_of_a_model_leave_two_files_each_and_their_record(pool, tmp_path):
+    plan = [bench.Loop("x1_k2_0", (2, 0), 0.05), bench.Loop("x2_k1_0", (1, 1), 0.05)]
+    done = bench.measure_loops(pool, plan, [OK] * 9, "loops.json")
+    assert header(tmp_path / "x2_k1_0.csv.gz") == bench.FIELDS
+    assert header(tmp_path / "x2_k1_0_batches.csv.gz") == bench.BATCH_FIELDS
+    record = json.loads((tmp_path / "loops.json").read_text(encoding="utf-8"))
+    assert list(record) == ["x1_k2_0", "x2_k1_0"] == list(done)
+    assert (record["x1_k2_0"]["workers"], record["x1_k2_0"]["seconds"]) == ([2, 0], 0.05)
+
+
+def test_the_cells_of_a_model_run_in_their_order_and_no_latency_is_printed(pool, tmp_path, capsys):
+    (tmp_path / "inputs").mkdir()
+    for n in (3, 12):
+        with gzip.open(bench.schedule_file(tmp_path, n), "wt", encoding="utf-8") as f:
+            f.write("t,prompt\n0.0,0\n0.02,1\n")
+    done = bench.run_cells(pool, [{"cell": 12, "replicas": 2}, {"cell": 3, "replicas": 1}], [OK, BAD], 5)
+    assert list(done) == ["cell12", "cell03"] and header(tmp_path / "cell12.csv.gz") == bench.FIELDS
+    printed = capsys.readouterr().out
+    assert "cell03: 2 requests, 1 failed, took 0 s" in printed and "median" not in printed
 
 
 class Answer:
