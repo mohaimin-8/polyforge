@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import dataclasses
 import json
 import math
 import sys
@@ -85,6 +86,18 @@ def test_the_fit_recovers_the_laws_and_the_lone_line(calibration):
         assert len(got["sizes"]) > got["line"]["requests"] == 2 * cq.ALONE_N
     assert p["residual_sd"] < 1e-3
     assert len(p["loops"]) == 6 + 5 + 2 * 4
+
+
+def test_a_slower_loop_of_single_requests_shows_in_the_table_of_them(calibration):
+    rows, meta = qf.read_calibration(calibration)
+    slower = [dataclasses.replace(r, start_s=1.1 * r.start_s, end_s=1.1 * r.end_s) if r.point == "mid_alone_last" else r
+              for r in rows]
+    alone = {m["point"]: m for m in qf.fit(slower, meta)["alone"]}
+    assert set(alone) == {f"{t}_alone_{n}" for t in ("small", "mid") for n in ("first", "last")}
+    assert alone["small_alone_first"]["speed"] == pytest.approx(1.0) and alone["small_alone_last"]["requests"] == 30
+    ratio = alone["mid_alone_first"]["speed"] / alone["mid_alone_last"]["speed"]
+    assert ratio == pytest.approx(1.1, abs=0.01)
+    assert "mid_alone_last 0.9" in qf.report(qf.fit(slower, meta), meta)
 
 
 def test_the_warm_up_loop_is_not_used(calibration, tmp_path):
