@@ -19,6 +19,10 @@ import calibrate_queue as cq  # noqa: E402
 import cells  # noqa: E402
 
 
+QUIET = {"held_mhz": 1200, "samples": 9, "steady_share": 1.0, "min_mhz": 1200, "host_cores": 0.2}
+USED = {**QUIET, "host_cores": 1.4}
+
+
 class FakeServer:
     """Answers after `delay_s`; counts how many requests it holds at once."""
 
@@ -98,9 +102,23 @@ def test_every_point_records_the_clock_over_its_own_time(tmp_path, monkeypatch) 
     points = [cq.Point(n, "alone", (1, 1), {"small": 1}) for n in "ab"]
     spans = []
     meta = cq.run(points, {"small": FakeServer()}, lambda p: None, tmp_path / "out", {},
-                  lambda start, end: spans.append((start, end)) or {"samples": len(spans)})
-    assert [p["clock"]["samples"] for p in meta["points"]] == [1, 2]
+                  lambda start, end: spans.append((start, end)) or QUIET)
+    assert [p["clock"] for p in meta["points"]] == [QUIET, QUIET] and meta["replaced"] == []
     assert [p["started_unix"] for p in meta["points"]] == [s for s, _ in spans] and all(a <= b for a, b in spans)
+
+
+def test_a_disturbed_loop_is_measured_again_and_only_its_last_attempt_counts(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(cq, "ALONE_N", 2)
+    points = [cq.Point(n, "alone", (1, 1), {"small": 1}) for n in "ab"]
+    records = iter([USED, QUIET, USED, USED, USED])
+    prepared = []
+    meta = cq.run(points, {"small": FakeServer()}, lambda p: prepared.append(p.name), tmp_path / "out", {},
+                  lambda start, end: next(records))
+    assert prepared == list("aabbb")
+    assert [p["name"] for p in meta["points"]] == ["a", "b"] and [p["name"] for p in meta["replaced"]] == list("abb")
+    assert all("not quiet" in p["problem"] for p in meta["replaced"]) and meta["points"][1]["clock"] == USED
+    with gzip.open(tmp_path / "out" / "requests.csv.gz", "rt", encoding="utf-8") as f:
+        assert [r["point"] for r in csv.DictReader(f)] == list("aabb")
 
 
 def test_an_existing_calibration_is_never_overwritten(tmp_path) -> None:

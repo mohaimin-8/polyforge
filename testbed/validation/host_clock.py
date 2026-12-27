@@ -1,4 +1,4 @@
-"""The laptop's processor at one steady clock, and the record that it was (programme 2, WP11c).
+"""The laptop's processor at one steady clock and with nothing else to do, and the record that it was (WP11c).
 
 Left alone, the clock follows heat and the firmware's power limit: during a
 calibration in the night of 27 December 2026 the same single requests became
@@ -8,13 +8,20 @@ and for every cell, and it is sampled all the time. With every model server
 busy the package then takes 8.9 W; when hot, the firmware lets it have about
 10 W, so the limit alone decides the clock.
 
+The next calibration held the clock, but the laptop was used beside it: two of
+its loops, repeated when it was not, ran 12 % and 25 % faster. So what Windows
+itself takes from the processor is sampled too. The testbed runs in a virtual
+machine, which that number leaves out.
+
   held     sets Windows' "maximum processor frequency" of the active power
            plan for the length of a block, and lifts it afterwards. A power cut
            leaves the limit in place: `python host_clock.py release` lifts it.
-  Watch    samples clock, package power and temperature every SAMPLE_S seconds
-           with Windows' own typeperf, into a CSV file.
-  problem  the rule of validity: of a run's samples, at least STEADY_SHARE must
-           lie within TOLERANCE of the limit.
+  Watch    samples clock, package power, temperature and the cores that Windows
+           itself keeps busy every SAMPLE_S seconds with its own typeperf, into a
+           CSV file.
+  problem  the rules of validity: of a run's samples, at least STEADY_SHARE must
+           lie within TOLERANCE of the limit, and Windows itself may keep at most
+           QUIET_CORES of the hardware threads busy, on the run's average.
 
     python host_clock.py show | release
 """
@@ -39,10 +46,12 @@ NO_LIMIT = 0
 SAMPLE_S = 5
 TOLERANCE = 0.05
 STEADY_SHARE = 0.95
+QUIET_CORES = 0.5
 SETTING = ("SCHEME_CURRENT", "SUB_PROCESSOR", "PROCFREQMAX")
 COUNTERS = (r"\Processor Information(_Total)\% Processor Performance", r"\Energy Meter(rapl_package0_pkg)\Power",
-            r"\Thermal Zone Information(*)\Temperature")
-FIELDS = ("unix", "mhz", "watt", "celsius")
+            r"\Thermal Zone Information(*)\Temperature",
+            r"\Hyper-V Hypervisor Root Virtual Processor(_Total)\% Total Run Time")
+FIELDS = ("unix", "mhz", "watt", "celsius", "host_cores")
 KELVIN = 273.15
 
 
@@ -52,6 +61,7 @@ class Sample:
     mhz: float
     watt: float
     celsius: float
+    host_cores: float            # hardware threads that Windows itself keeps busy, outside the testbed's machine
 
 
 def powercfg(*args: str) -> str:
@@ -94,15 +104,15 @@ def nominal_mhz() -> float:
     return float(out.stdout)
 
 
-def parse(line: str, nominal: float, now: float) -> Sample | None:
+def parse(line: str, nominal: float, now: float, threads: int = os.cpu_count() or 1) -> Sample | None:
     """One line of typeperf's CSV; None for its headings and messages."""
     try:
         cells = next(csv.reader([line]))
-        performance, milliwatt, kelvin = (float(x) for x in cells[1:4])
+        performance, milliwatt, kelvin, host = (float(x) for x in cells[1:5])
     except (StopIteration, ValueError):
         return None
     return Sample(round(now, 1), round(nominal * performance / 100), round(milliwatt / 1000, 2),
-                  round(kelvin - KELVIN, 1))
+                  round(kelvin - KELVIN, 1), round(threads * host / 100, 3))
 
 
 class Watch:
@@ -134,7 +144,7 @@ class Watch:
             for line in self.process.stdout:
                 if (s := parse(line, self.nominal, time.time())) is not None:
                     self.samples.append(s)
-                    w.writerow((s.unix, s.mhz, s.watt, s.celsius))
+                    w.writerow([getattr(s, name) for name in FIELDS])
                     f.flush()
 
     def between(self, start: float, end: float) -> list[Sample]:
@@ -149,11 +159,12 @@ def summary(samples: Sequence[Sample], held_mhz: int) -> dict:
     clock = [s.mhz for s in samples]
     return {"held_mhz": held_mhz, "samples": len(samples), "mean_mhz": round(fmean(clock), 1), "min_mhz": min(clock),
             "max_mhz": max(clock), "steady_share": round(fmean(near), 4),
-            "mean_watt": round(fmean(s.watt for s in samples), 2), "max_celsius": max(s.celsius for s in samples)}
+            "mean_watt": round(fmean(s.watt for s in samples), 2), "max_celsius": max(s.celsius for s in samples),
+            "host_cores": round(fmean(s.host_cores for s in samples), 3)}
 
 
 def problem(record: Mapping | None) -> str | None:
-    """Why the processor's clock rules a run out, if it does."""
+    """Why the processor's record rules a run out, if it does."""
     if record is None:
         return None
     if not record["samples"]:
@@ -161,6 +172,8 @@ def problem(record: Mapping | None) -> str | None:
     if record["steady_share"] < STEADY_SHARE:
         return (f"the clock left {record['held_mhz']} MHz: {record['steady_share']:.0%} of the samples near it, "
                 f"lowest {record['min_mhz']:.0f} MHz")
+    if record["host_cores"] > QUIET_CORES:
+        return f"the laptop was not quiet: Windows itself kept {record['host_cores']:.2f} threads busy"
     return None
 
 
