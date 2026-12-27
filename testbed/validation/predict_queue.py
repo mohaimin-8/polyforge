@@ -1,20 +1,25 @@
 """The queue model's predictions for the WP11c cells (programme 2).
 
-From each cell's request table (cell_schedules.py) and the parameters of the
-short calibration (queue_fit.py); nothing measured in a cell takes part.
+From each cell's request table (cell_schedules.py), the tokens of its prompts
+(prompt_tokens.py) and the parameters of the short calibration (queue_fit.py);
+nothing measured in a cell takes part.
 
-  requests  the primary prediction: queue_sim.simulate, REPLICATIONS runs that
-            differ in what nobody knows before a run: the sizes of the
-            requests (drawn from the calibration's) and Envoy's picks. The
+  batches   the primary prediction: batch_sim.simulate, REPLICATIONS runs that
+            differ in what nobody knows before a run: how long the answers
+            get (drawn from the calibration's) and Envoy's picks. The
             gateway's cache runs inside: a request looks up when it arrives,
             and a miss is stored when it is answered (cell_hits.py's
             partitions, thresholds and budgets). A metric is predicted by its
             mean over the replications.
   steps     the declared secondary: queue_sim.fluid on the counts per 10 s
-            step, its hits from cell_hits.replay_cell with the form's own
+            step, a request's lone time being the mean over the cell's own
+            prompts; its hits from cell_hits.replay_cell with the form's own
             stays as the delays before an answer is stored.
-  apart     descriptive: `requests` with gamma = 0, every pod on a processor
+  apart     descriptive: `batches` with gamma = 0, every pod on a processor
             of its own, to show what the shared host is worth.
+  requests  descriptive: the primary as it was planned before the dress
+            rehearsal (rehearsal_v3/): queue_sim.simulate, a request's size
+            drawn from the calibration's requests whatever its prompt is.
 
 On time means answered within the latency target of WP11 and WP11b, carried
 from November's speed of the host to the calibration's (november.py). Scored:
@@ -22,7 +27,7 @@ the requests after the warm-up. Every metric is defined as score.measure_run
 defines it for a run.
 
     python predict_queue.py --parameters calibration_v3/parameters.json --cells cells_v3.json \
-        --inputs inputs_v3 --out predictions_v3.json
+        --inputs inputs_v3 --tokens prompt_tokens_v3.csv.gz --out predictions_v3.json
 """
 
 from __future__ import annotations
@@ -35,7 +40,7 @@ import math
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -45,9 +50,12 @@ for p in (HERE, HERE.parent / "scripts"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+import batch_fit  # noqa: E402
+import batch_sim as bs  # noqa: E402
 import cell_hits  # noqa: E402
 import cell_schedules as cs  # noqa: E402
 import november  # noqa: E402
+import prompt_tokens  # noqa: E402
 import queue_fit  # noqa: E402
 import queue_sim as qs  # noqa: E402
 from cell_hits import COMPLETION_BYTES, NEIGHBOURS, NeighborIndex, TenantCache  # noqa: E402
@@ -58,6 +66,7 @@ SEED = 20261227
 SCORED_S = cs.DURATION_S - cs.WARMUP_S
 PRICE_CORE_HR = 0.526 / 4    # predict.py's default
 METRICS = ("mean_latency_s", "p95_latency_s", "attainment", "throughput_rps", "hit_rate")
+OneRun = Callable[[np.random.Generator], tuple[Sequence[float], Sequence[bool]]]     # latencies and hits
 
 
 class CellCache:
@@ -108,6 +117,17 @@ class Filling:
                                       self.cell.parts[tenant]["keys"][j])
 
 
+def asks_of(table: Sequence[Mapping], tokens: Mapping[int, int], answers: Mapping[str, Sequence[int]],
+            rng: np.random.Generator) -> list[bs.Ask]:
+    """The cell's requests: their own prompts, and answers as long as any of the calibration's."""
+    out = []
+    for r in table:
+        tier = cs.PINS[r["tenant"]]
+        out.append(bs.Ask(float(r["t"]), tier, tokens[r["vector_row"]],
+                          answers[tier][int(rng.integers(len(answers[tier])))]))
+    return out
+
+
 def requests_of(table: Sequence[Mapping], plant: qs.Plant, rng: np.random.Generator) -> list[qs.Request]:
     out = []
     for r in table:
@@ -126,16 +146,41 @@ def run_metrics(latency: Sequence[float], hits: Sequence[bool], table: Sequence[
             "throughput_rps": len(answered) / SCORED_S, "hit_rate": sum(hits[i] for i in scored) / len(answered)}
 
 
-def by_requests(cell: Mapping, table: Sequence[Mapping], plant: qs.Plant, cache: CellCache, slo_s: float,
-                replications: int) -> dict:
-    pods = dict(zip(("small", "mid"), cell["pools"]))
-    runs = []
-    for k in range(replications):
-        rng = np.random.default_rng([SEED, cell["cell"], k])
-        latency, hits = qs.simulate(requests_of(table, plant, rng), pods, plant, rng, cache.empty())
-        runs.append(run_metrics(latency, hits, table, slo_s))
+def replicate(cell: Mapping, table: Sequence[Mapping], run: OneRun, slo_s: float, replications: int) -> dict:
+    """Every metric's mean over `replications` runs, each with a seed of its own."""
+    runs = [run_metrics(*run(np.random.default_rng([SEED, cell["cell"], k])), table, slo_s)
+            for k in range(replications)]
     return {**{m: float(np.mean([r[m] for r in runs])) for m in METRICS},
             "attainment_sd_between_runs": float(np.std([r["attainment"] for r in runs], ddof=1))}
+
+
+def pods_of(cell: Mapping) -> dict[str, int]:
+    return dict(zip(("small", "mid"), cell["pools"]))
+
+
+def by_batches(cell: Mapping, table: Sequence[Mapping], host: bs.Host, tokens: Mapping[int, int],
+               answers: Mapping[str, Sequence[int]], cache: CellCache, slo_s: float, replications: int) -> dict:
+    def run(rng: np.random.Generator) -> tuple[list[float], list[bool]]:
+        return bs.simulate(asks_of(table, tokens, answers, rng), pods_of(cell), host, rng, cache.empty())
+    return replicate(cell, table, run, slo_s, replications)
+
+
+def by_requests(cell: Mapping, table: Sequence[Mapping], plant: qs.Plant, cache: CellCache, slo_s: float,
+                replications: int) -> dict:
+    def run(rng: np.random.Generator) -> tuple[list[float], list[bool]]:
+        return qs.simulate(requests_of(table, plant, rng), pods_of(cell), plant, rng, cache.empty())
+    return replicate(cell, table, run, slo_s, replications)
+
+
+def with_own_prompts(plant: qs.Plant, fitted: Mapping, table: Sequence[Mapping], tokens: Mapping[int, int]) -> qs.Plant:
+    """The step form's plant for one cell: a tier's L0 is the mean lone time of the cell's prompts there, with answers
+    of the calibration's mean length."""
+    tiers = {}
+    for name, tier in plant.tiers.items():
+        own, p = [tokens[r["vector_row"]] for r in table if cs.PINS[r["tenant"]] == name], fitted["tiers"][name]
+        mean = batch_fit.mean_request_s(p["batch"], float(np.mean(own)), float(np.mean(p["answers"]))) if own else None
+        tiers[name] = dataclasses.replace(tier, l0_s=mean or tier.l0_s)
+    return dataclasses.replace(plant, tiers=tiers)
 
 
 def counts(table: Sequence[Mapping], keep: Sequence[bool]) -> dict[str, np.ndarray]:
@@ -185,7 +230,7 @@ def step_metrics(slices: Sequence[qs.Slice], hits: float, plant: qs.Plant, slo_s
 
 
 def by_steps(cell: Mapping, table: Sequence[Mapping], plant: qs.Plant, hits_with: "HitReplay", slo_s: float) -> dict:
-    pods = dict(zip(("small", "mid"), cell["pools"]))
+    pods = pods_of(cell)
     stays = stays_by_step(qs.fluid(counts(table, [True] * len(table)), pods, plant))
     hits = hits_with(table, lambda tenant, step: stays[(cs.PINS[tenant], step)])
     slices = qs.fluid(counts(table, [not h for h in hits]), pods, plant)
@@ -205,15 +250,17 @@ class HitReplay:
 
 
 def cost_usd(cell: Mapping) -> float:
-    pods = dict(zip(("small", "mid"), cell["pools"]))
+    pods = pods_of(cell)
     return sum(pods[t] * qs.CORES[t] for t in pods) * PRICE_CORE_HR * SCORED_S / 3600.0
 
 
-def predict_cell(cell: Mapping, inputs: Path, parameters: Path, replications: int = REPLICATIONS) -> dict:
+def predict_cell(cell: Mapping, inputs: Path, parameters: Path, tokens_file: Path,
+                 replications: int = REPLICATIONS) -> dict:
     path = inputs / f"cell{cell['cell']:02d}.csv.gz"
     table = cs.read_table(path)
     fitted = json.loads(parameters.read_text(encoding="utf-8"))
-    plant, slo_ms = queue_fit.plant(fitted), november.slo_ms(fitted)
+    plant, host, slo_ms = queue_fit.plant(fitted), queue_fit.host(fitted), november.slo_ms(fitted)
+    tokens, answers = prompt_tokens.read(tokens_file), {t: p["answers"] for t, p in fitted["tiers"].items()}
     meta = cs.wp6_meta_path()
     known = pd.read_parquet(meta, columns=["doc", "key_bytes"])
     vectors = np.load(str(meta).replace(".meta.parquet", ".f32.npy"), mmap_mode="r")
@@ -224,24 +271,30 @@ def predict_cell(cell: Mapping, inputs: Path, parameters: Path, replications: in
     head = {"cell": cell["cell"], "slo_ms": slo_ms, "scored_s": SCORED_S, "requests": scored, "cost": cost}
     if not scored:
         return head                              # nothing to predict: score_queue.py leaves the cell out
-    apart = dataclasses.replace(plant, gamma=0.0)
-    return {**head, **by_requests(cell, table, plant, cache, slo_s, replications),
-            "steps": {**by_steps(cell, table, plant, HitReplay(vectors, docs, key_bytes, knob), slo_s), "cost": cost},
-            "apart": {**by_requests(cell, table, apart, cache, slo_s, replications), "cost": cost},
+    own, replay = with_own_prompts(plant, fitted, table, tokens), HitReplay(vectors, docs, key_bytes, knob)
+    batches, apart = (by_batches(cell, table, h, tokens, answers, cache, slo_s, replications)
+                      for h in (host, dataclasses.replace(host, gamma=0.0)))
+    return {**head, **batches, "steps": {**by_steps(cell, table, own, replay, slo_s), "cost": cost},
+            "apart": {**apart, "cost": cost},
+            "requests_drawn": {**by_requests(cell, table, plant, cache, slo_s, replications), "cost": cost},
             "input_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
-def predict_all(cells: Path, inputs: Path, parameters: Path, workers: int, replications: int = REPLICATIONS) -> dict:
+def predict_all(cells: Path, inputs: Path, parameters: Path, tokens: Path, workers: int,
+                replications: int = REPLICATIONS) -> dict:
     design = json.loads(cells.read_text(encoding="utf-8"))["cells"]
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        jobs = [pool.submit(predict_cell, c, inputs, parameters, replications) for c in design]
+        jobs = [pool.submit(predict_cell, c, inputs, parameters, tokens, replications) for c in design]
         predictions = [j.result() for j in jobs]
     p = json.loads(parameters.read_text(encoding="utf-8"))
-    return {"rules": {"primary": "requests", "secondary_with_the_same_targets": "steps", "descriptive": "apart",
+    return {"rules": {"primary": "batches", "secondary_with_the_same_targets": "steps",
+                      "descriptive": ["apart", "requests_drawn"],
                       "slo_ms": november.slo_ms(p), "warmup_s": cs.WARMUP_S, "replications": replications, "seed": SEED,
                       "slots": qs.SLOTS, "timeout_s": qs.TIMEOUT_S, "price_core_hr": PRICE_CORE_HR},
             "parameters": {"sha256": hashlib.sha256(parameters.read_bytes()).hexdigest(), "gamma": p["gamma"],
-                           "tiers": {t: {k: x[k] for k in ("l0_s", "theta", "cores")} for t, x in p["tiers"].items()}},
+                           "gamma_batches": p["batches"]["gamma"],
+                           "tiers": {t: {k: x[k] for k in ("l0_s", "theta", "batch")} for t, x in p["tiers"].items()}},
+            "prompt_tokens_sha256": hashlib.sha256(tokens.read_bytes()).hexdigest(),
             "predictions": predictions}
 
 
@@ -250,10 +303,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--parameters", type=Path, required=True)
     ap.add_argument("--cells", type=Path, required=True)
     ap.add_argument("--inputs", type=Path, required=True)
+    ap.add_argument("--tokens", type=Path, required=True, help="prompt_tokens.py's counts for these cells")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args(argv)
-    out = predict_all(args.cells, args.inputs, args.parameters, args.workers)
+    out = predict_all(args.cells, args.inputs, args.parameters, args.tokens, args.workers)
     args.out.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
     for p in out["predictions"]:
         if not p["requests"]:

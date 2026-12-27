@@ -11,6 +11,7 @@ import pytest
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import batch_fit  # noqa: E402
 import november  # noqa: E402
 import predict_old  # noqa: E402
 import queue_fit as qf  # noqa: E402
@@ -44,6 +45,20 @@ def test_the_parameters_give_back_the_measured_capacities():
         assert t.speed(4) / t.l0_s == pytest.approx(november.curve(tier, 1)["mu_trace_rps"])
         assert sum(t.sizes) / len(t.sizes) == pytest.approx(1.0, abs=1e-5)
     assert -0.25 < plant.gamma < -0.2
+
+
+def test_the_batch_law_gives_back_every_full_loop_within_its_noise():
+    p = november.parameters()
+    b = p["batches"]
+    assert [x["point"] for x in b["loops"]] == ["small_r1", "small_r2", "small_r3", "mid_r1", "mid_r2"]
+    assert all(x["speed"] == pytest.approx(x["fitted"], rel=0.03) for x in b["loops"]) and -0.3 < b["gamma"] < -0.2
+    for tier, x in p["tiers"].items():
+        rows, c = november.full_requests(tier, 1), x["batch"]
+        prompt, answer = (sum(getattr(r, k) for r in rows) / len(rows) for k in ("prompt", "answer"))
+        rate = 1 / batch_fit.mean_request_s(c, prompt, answer, 4)
+        assert rate == pytest.approx(november.curve(tier, 1)["mu_trace_rps"], rel=0.03)
+        assert c["base_s"] + c["per_answer_s"] == pytest.approx(x["line"]["per_answer_token_s"])
+        assert set(x["answers"]) <= set(range(1, 49)) and len(x["answers"]) > 60
 
 
 def test_a_slower_host_gets_the_target_in_proportion():

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ["testbed/hvpa testbed/hvpa_hosted", "testbed/validation testbed/measure testbed/gpu"]
+        what: ["testbed/validation", "research/plant2/test_memory_planner.py", "research/registration/test_memory_campaign.py research/registration/test_memory_score.py"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5

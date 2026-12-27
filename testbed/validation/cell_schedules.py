@@ -26,7 +26,8 @@ Per cell of cells.json, a schedule of real arrivals and real prompts for k6
             realised split is in demand_10s.csv, which the prediction reads.
   prompts   LMSYS-Chat-1M first user turns in file order from offset 0, the
             same for every cell (make_schedule.take_prompts), t00's chunk
-            first; requests in the first WARMUP_S seconds are served and
+            first (WP11c: --prompt-stride gives every cell a block of its
+            own); requests in the first WARMUP_S seconds are served and
             cached but not scored.
   cache     the gateway's per-tenant knob (whole MB of completion bytes):
             off 0, small 1, large 16, on both tenants.
@@ -280,7 +281,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     c.add_argument("--cells", type=Path, default=HERE / "cells.json", help="the cell design")
     c.add_argument("--inputs", type=Path, default=INPUTS, help="where the request tables go")
     c.add_argument("--seed", type=int, default=SEED, help="of the arrivals (WP11 and WP11b: the default)")
-    c.add_argument("--prompt-offset", type=int, default=PROMPT_OFFSET, help="first LMSYS turn of every cell")
+    c.add_argument("--prompt-offset", type=int, default=PROMPT_OFFSET, help="first LMSYS turn of cell 0")
+    c.add_argument("--prompt-stride", type=int, default=0,
+                   help="turns from one cell's first to the next one's (WP11 and WP11b: 0, the same prompts for all)")
     p = sub.add_parser("calibration-prompts")
     p.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
@@ -298,7 +301,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     cache_bytes = pd.read_parquet(wp6_meta_path(), columns=["prompt_bytes"])["prompt_bytes"].to_numpy()
     for cell in wanted:
         built = build_cell(cell, args.curves, population, counts, native.DAY_BINS, mk.lmsys_first_turns,
-                           cache_bytes, args.seed, args.prompt_offset)
+                           cache_bytes, args.seed, args.prompt_offset + args.prompt_stride * cell["cell"])
         write_cell(args.out / f"cell{cell['cell']:02d}", built, args.inputs)
         m = built["meta"]
         print(f"cell {cell['cell']:2d}: {m['requests']} requests, small share {m['realised_small_share']:.3f}, "

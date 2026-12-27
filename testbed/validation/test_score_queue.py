@@ -49,7 +49,8 @@ def campaign(tmp_path):
     design = {"targets": TARGETS, "cells": [{"cell": k} for k in TRUE]}
     base = {"slo_ms": 9000.0, "scored_s": 480}
     predictions = {"predictions": [{"cell": k, **base, **metrics(a * 1.1), "steps": metrics(a * 1.4),
-                                    "apart": metrics(1.0)} for k, a in TRUE.items()]}
+                                    "apart": metrics(1.0), "requests_drawn": metrics(a * 1.2)}
+                                   for k, a in TRUE.items()]}
     old = {"predictions": [{"cell": k, **base, **metrics(0.9 - a)} for k, a in TRUE.items()]}
     return design, predictions, old, tmp_path
 
@@ -60,9 +61,10 @@ def test_every_form_is_scored_on_the_valid_runs_against_the_same_targets(campaig
     assert [x["runs"] for x in result["cells"].values()] == [3] * 8
     assert result["cells"][0]["attainment"] == pytest.approx(0.1) and result["cells"][0]["attainment_sd"] > 0
     a = result["agreement"]
-    assert a["requests"]["attainment"]["mape_median"] == pytest.approx(0.1, abs=0.01)
+    assert a["batches"]["attainment"]["mape_median"] == pytest.approx(0.1, abs=0.01)
+    assert a["requests_drawn"]["attainment"]["mape_median"] == pytest.approx(0.2, abs=0.01)
     assert a["wp11b"]["attainment"]["spearman"] == pytest.approx(-1.0)
-    assert result["verdicts"] == {"requests": {"error": True, "rank": True, "both": True},
+    assert result["verdicts"] == {"batches": {"error": True, "rank": True, "both": True},
                                   "steps": {"error": False, "rank": True, "both": False}}
 
 

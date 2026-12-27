@@ -40,6 +40,7 @@ PROTOCOL, DESIGN, DRAW = HERE / "PROTOCOL_MEMORY.md", HERE / "memory_design.json
 OUT = HERE / "memory"
 FIRST_WORKLOAD = 3000               # WP8 has pop000 to pop239, WP14 pop1000 to pop1119, H9 pop2000 to pop2299
 STATIC = "static"
+INDEXED = ("joint_memory",)         # beside `joint`, whose decisions H9's runner analyses
 REHEARSAL_MASTER = hashlib.sha256(b"H10 rehearsal: not a registered draw").hexdigest()
 REHEARSAL_WORKLOADS = 2
 
@@ -61,7 +62,10 @@ def run(job: dict, design: dict) -> dict:
         return {**job, "J": memory_fixed.best_fixed(spec, condition.load), "error": ""}
     memory_planner.register()
     with memory_plant.installed(condition.load):
-        return h9.run(job, design)
+        if job["arm"] not in INDEXED:
+            return h9.run(job, design)
+        with memory_planner.logged() as log:
+            return {**h9.run(job, design), **h9.knobs.index_of(log), "error": ""}
 
 
 def run_or_error(job: dict, design: dict) -> dict:

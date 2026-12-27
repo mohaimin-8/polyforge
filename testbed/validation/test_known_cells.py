@@ -34,4 +34,5 @@ def test_the_table_has_a_line_per_form_and_both_sets(monkeypatch):
 
 
 def test_every_input_of_the_two_sets_is_in_the_repository():
+    assert kc.TOKENS.exists()
     assert all((HERE / x).exists() for files in kc.SETS.values() for x in files)

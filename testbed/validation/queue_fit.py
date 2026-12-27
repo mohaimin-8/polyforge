@@ -14,6 +14,8 @@ Everything is read from calibrate_queue.py's rows; no cell takes part.
                       + gamma x cores kept busy by other pods,
           one theta per tier and one gamma, least squares over all loops with
           equal weights and no intercept: one request alone has speed 1.
+          (the step form; batch_fit.py takes the same loops apart into the
+          parts of a batch's time, for the primary form)
 
 The rate at which a pool of n pods gets through the calibration's requests with
 every slot taken is written as WP11's curves are (small_r1/ and so on), where
@@ -33,7 +35,7 @@ import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Iterator, Mapping, Sequence
 
 import numpy as np
 
@@ -41,6 +43,8 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import batch_fit  # noqa: E402
+import batch_sim  # noqa: E402
 import queue_sim as qs  # noqa: E402
 
 TIERS = ("small", "mid")
@@ -103,13 +107,13 @@ def lone_seconds(r: Served, line: Sequence[float]) -> float:
     return max(SHORTEST_S, float(line[0] + line[1] * r.prompt + line[2] * r.answer))
 
 
+def inside(r: Served, window: Sequence[float]) -> float:
+    """The share of a request's service that lies in the window."""
+    return max(0.0, min(r.end_s, window[1]) - max(r.end_s - r.service_s, window[0])) / r.service_s
+
+
 def speed(rows: Sequence[Served], line: Sequence[float], window: Sequence[float], pods: int) -> float:
-    lo, hi = window
-    done = 0.0
-    for r in rows:
-        inside = max(0.0, min(r.end_s, hi) - max(r.end_s - r.service_s, lo))
-        done += lone_seconds(r, line) * inside / r.service_s
-    return done / (hi - lo) / pods
+    return sum(lone_seconds(r, line) * inside(r, window) for r in rows) / (window[1] - window[0]) / pods
 
 
 def other_busy_cores(point: Mapping, tier: str) -> int:
@@ -118,16 +122,30 @@ def other_busy_cores(point: Mapping, tier: str) -> int:
     return sum(qs.CORES[t] * pods[t] for t in point["workers"]) - qs.CORES[tier]
 
 
-def speeds(rows: Sequence[Served], meta: Mapping, lines: Mapping[str, Sequence[float]]) -> list[Speed]:
-    out = []
-    for point in meta["points"]:
-        if point["kind"] not in ("slots", "full", "together"):
-            continue
+def busy_loops(rows: Sequence[Served], meta: Mapping) -> Iterator[tuple[Mapping, str, int, int, list[Served]]]:
+    """(loop, tier, pods, requests in service in each, its requests) of every loop with several at a time."""
+    for point in (p for p in meta["points"] if p["kind"] in ("slots", "full", "together")):
         for tier, workers in point["workers"].items():
-            own = [r for r in rows if r.point == point["name"] and r.tier == tier]
             pods = point["pools"][TIERS.index(tier)]
-            out.append(Speed(point["name"], tier, min(qs.SLOTS, workers // pods), other_busy_cores(point, tier),
-                             speed(own, lines[tier], point["window_s"], pods), len(own)))
+            own = [r for r in rows if r.point == point["name"] and r.tier == tier]
+            yield point, tier, pods, min(qs.SLOTS, workers // pods), own
+
+
+def speeds(rows: Sequence[Served], meta: Mapping, lines: Mapping[str, Sequence[float]]) -> list[Speed]:
+    return [Speed(point["name"], tier, k, other_busy_cores(point, tier),
+                  speed(own, lines[tier], point["window_s"], pods), len(own))
+            for point, tier, pods, k, own in busy_loops(rows, meta)]
+
+
+def batch_loops(rows: Sequence[Served], meta: Mapping, lines: Mapping[str, Sequence[float]]) -> list[batch_fit.Loop]:
+    """The same loops for the batch law: their prompts' and their answers' lone seconds per second and pod."""
+    out = []
+    for point, tier, pods, k, own in busy_loops(rows, meta):
+        fixed, per_prompt, per_answer = lines[tier]
+        lo, hi = point["window_s"]
+        prompts = sum(inside(r, (lo, hi)) * (fixed + per_prompt * r.prompt) for r in own) / (hi - lo) / pods
+        answers = sum(inside(r, (lo, hi)) * per_answer * r.answer for r in own) / (hi - lo) / pods
+        out.append(batch_fit.Loop(point["name"], tier, k, other_busy_cores(point, tier), prompts, answers))
     return out
 
 
@@ -171,11 +189,14 @@ def fit(rows: Sequence[Served], meta: Mapping) -> dict:
                        "line": {"intercept_s": float(line[0]), "per_prompt_token_s": float(line[1]),
                                 "per_answer_token_s": float(line[2]), "r2": r2, "requests": len(ran_alone)},
                        "alone_mean_s": float(np.mean([r.end_s - r.start_s for r in ran_alone]))}
+        tiers[tier]["answers"] = [round(r.answer) for r in own]
     measured = speeds(rows, meta, lines)
     values, errors, left = laws(measured)
+    batches = batch_fit.fit(batch_loops(rows, meta, lines))
     for tier in TIERS:
         tiers[tier]["theta"] = values[f"theta_{tier}"]
-    return {"tiers": tiers, "gamma": values["gamma"], "standard_errors": errors,
+        tiers[tier]["batch"] = batch_fit.costs(lines[tier], batches["share"][tier], qs.CORES[tier])
+    return {"tiers": tiers, "gamma": values["gamma"], "standard_errors": errors, "batches": batches,
             "residual_sd": float(np.std(left, ddof=3)), "alone": lone_loops(rows, meta, lines),
             "loops": [{**m.__dict__, "fitted": m.speed / math.exp(e)} for m, e in zip(measured, left)]}
 
@@ -183,6 +204,12 @@ def fit(rows: Sequence[Served], meta: Mapping) -> dict:
 def plant(parameters: Mapping) -> qs.Plant:
     return qs.Plant({t: qs.Tier(p["l0_s"], p["theta"], p["cores"], tuple(p["sizes"]))
                      for t, p in parameters["tiers"].items()}, parameters["gamma"])
+
+
+def host(parameters: Mapping) -> batch_sim.Host:
+    """The same calibration as the primary form takes it."""
+    tiers = {t: batch_sim.Costs(**p["batch"]) for t, p in parameters["tiers"].items()}
+    return batch_sim.Host(tiers, parameters["batches"]["gamma"])
 
 
 def load_plant(path: Path) -> qs.Plant:
@@ -219,6 +246,23 @@ def sittings(meta: Mapping) -> list[str]:
     return ["", f"Measured in {len(parts)} sittings: {', '.join(parts)}."] if parts else []
 
 
+def batch_lines(p: Mapping) -> list[str]:
+    """The batch law's costs, and the same loops beside it."""
+    b = p["batches"]
+    e = b["standard_errors"]
+    out = ["The same loops, batch by batch (`batch_fit.py`): milliseconds of a batch, with the host to itself. The share "
+           "is that of an answer token's lone time which every further answer under way adds.", "",
+           "| tier | fixed part | per answer under way | per prompt token | per prompt | share (se) |",
+           "|---|---:|---:|---:|---:|---|"]
+    for t, x in p["tiers"].items():
+        c = x["batch"]
+        ms = (1000 * c[k] for k in ("base_s", "per_answer_s", "per_prompt_s", "prompt_fixed_s"))
+        out.append(f"| {t} | " + " | ".join(f"{x:.1f}" for x in ms) + f" | {b['share'][t]:.3f} ({e[t]:.3f}) |")
+    ratios = ", ".join(f"{x['point']} {x['tier']} {x['speed'] / x['fitted']:.3f}" for x in b["loops"])
+    return [*out, "", f"Its gamma is {b['gamma']:+.3f} (se {e['gamma']:.3f}); the residuals of log speed have a "
+            f"standard deviation of {b['residual_sd']:.3f}. Speed over fitted speed: {ratios}."]
+
+
 def report(p: Mapping, meta: Mapping) -> str:
     e = p["standard_errors"]
     out = ["# WP11c: the short calibration", "",
@@ -240,6 +284,7 @@ def report(p: Mapping, meta: Mapping) -> str:
             "|---|---|---:|---:|---:|---:|---:|---:|"]
     out += [f"| {m['point']} | {m['tier']} | {m['in_service']} | {m['others']} | {m['requests']} | {m['speed']:.3f} | "
             f"{m['fitted']:.3f} | {m['speed'] / m['fitted']:.3f} |" for m in p["loops"]]
+    out += ["", *batch_lines(p)]
     pools = [f"{tier} x{pods} {rate:.3f}" for (tier, pods), rate in capacities(p).items()]
     out += ["", f"Requests per second with every slot taken: {', '.join(pools)}."]
     if clocks := [x["clock"] for x in meta["points"] if x.get("clock")]:

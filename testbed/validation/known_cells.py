@@ -28,16 +28,18 @@ import score_queue  # noqa: E402
 
 SETS = {"WP11": ("cells.json", "inputs", "runs", "predictions.json"),
         "WP11b": ("cells_v2.json", "inputs_v2", "runs_v2", "predictions_v2.json")}
+TOKENS = HERE / "prompt_tokens_known.csv.gz"
 DRAWS = 10_000
 SEED = 20261227
-FORMS = {"requests": "`requests`", "steps": "`steps`", "apart": "`apart`", "wp11b": "the step model as registered then"}
+FORMS = {"batches": "`batches`", "steps": "`steps`", "apart": "`apart`",
+         "requests_drawn": "`requests`, sizes drawn", "wp11b": "the step model as registered then"}
 
 
 def score_set(name: str, parameters: Path, workers: int) -> tuple[dict, dict]:
     """The scorer's result and the design of one earlier set, under these parameters."""
     cells, inputs, runs, old = (HERE / x for x in SETS[name])
     design = json.loads(cells.read_text(encoding="utf-8"))
-    predictions = predict_queue.predict_all(cells, inputs, parameters, workers)
+    predictions = predict_queue.predict_all(cells, inputs, parameters, TOKENS, workers)
     return score_queue.score_all(design, predictions, json.loads(old.read_text(encoding="utf-8")), runs), design
 
 
