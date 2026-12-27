@@ -7,7 +7,8 @@ load_curve.py), never of a cell:
               cells that ran at that speed (known_cells.py). L0 and the sizes
               are those of the single requests; theta is what a pod with every
               slot taken gets done against one request alone; gamma is what
-              the cores of further replicas take from a pod.
+              the cores of further replicas take from a pod. The batch law
+              (batch_fit.py) comes from the same loops and their own requests.
   slower      how much longer the same single requests take under a later
               calibration: its line on their tokens, over their latency in
               November. The latency target of WP11 and WP11b times the small
@@ -31,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import batch_fit  # noqa: E402
 import queue_fit  # noqa: E402
 import queue_sim as qs  # noqa: E402
 
@@ -43,19 +45,45 @@ def curve(tier: str, replicas: int, folder: Path = CALIBRATION) -> dict:
     return json.loads((folder / f"{tier}_r{replicas}" / "load_curve_meta.json").read_text(encoding="utf-8"))
 
 
-def single_requests(tier: str, folder: Path = CALIBRATION) -> list[queue_fit.Served]:
-    """The real prompts that ran one at a time."""
-    with (folder / f"{tier}_r1" / "load_curve_requests.csv").open(encoding="utf-8", newline="") as f:
+def loop_requests(tier: str, replicas: int, phase: str, folder: Path = CALIBRATION) -> list[queue_fit.Served]:
+    with (folder / f"{tier}_r{replicas}" / "load_curve_requests.csv").open(encoding="utf-8", newline="") as f:
         return [queue_fit.Served(r["phase"], tier, 0.0, float(r["latency_s"]), float(r["prompt_n"]),
                                  float(r["predicted_n"]), (float(r["prompt_ms"]) + float(r["predicted_ms"])) / 1000)
-                for r in csv.DictReader(f) if r["phase"] == "baseline_trace" and r["latency_s"]]
+                for r in csv.DictReader(f) if r["phase"] == phase and r["latency_s"]]
 
 
-def tier_parameters(tier: str) -> dict:
+def single_requests(tier: str, folder: Path = CALIBRATION) -> list[queue_fit.Served]:
+    """The real prompts that ran one at a time."""
+    return loop_requests(tier, 1, "baseline_trace", folder)
+
+
+def full_requests(tier: str, replicas: int) -> list[queue_fit.Served]:
+    """The real prompts of the loop that kept every slot of a pool taken."""
+    return loop_requests(tier, replicas, "capacity_trace")
+
+
+def lone_line(tier: str) -> list[float]:
+    return [float(x) for x in queue_fit.lone_line(single_requests(tier))[0]]
+
+
+def full_loop(tier: str, replicas: int) -> batch_fit.Loop:
+    """What a pool's full loop got done: it answered its requests at mu_trace_rps."""
+    fixed, per_prompt, per_answer = lone_line(tier)
+    rows, others = full_requests(tier, replicas), (replicas - 1) * qs.CORES[tier]
+    pod_seconds = len(rows) / curve(tier, replicas)["mu_trace_rps"] * replicas
+    return batch_fit.Loop(f"{tier}_r{replicas}", tier, qs.SLOTS, others,
+                          sum(fixed + per_prompt * r.prompt for r in rows) / pod_seconds,
+                          sum(per_answer * r.answer for r in rows) / pod_seconds)
+
+
+def tier_parameters(tier: str, steps: Mapping[str, float]) -> dict:
     meta, alone = curve(tier, 1), [r.end_s for r in single_requests(tier)]
-    l0 = sum(alone) / len(alone)
+    l0, line = sum(alone) / len(alone), lone_line(tier)
+    answers = [*single_requests(tier), *(r for n in (1, *REPLICAS[tier]) for r in full_requests(tier, n))]
     return {"l0_s": l0, "theta": math.log(meta["mu_trace_rps"] * l0) / math.log(qs.SLOTS), "cores": qs.CORES[tier],
-            "sizes": [round(s / l0, 6) for s in alone]}
+            "sizes": [round(s / l0, 6) for s in alone], "answers": [round(r.answer) for r in answers],
+            "line": dict(zip(("intercept_s", "per_prompt_token_s", "per_answer_token_s"), line)),
+            "batch": batch_fit.costs(line, steps, qs.CORES[tier])}
 
 
 def gamma() -> float:
@@ -67,7 +95,9 @@ def gamma() -> float:
 
 
 def parameters() -> dict:
-    return {"tiers": {t: tier_parameters(t) for t in queue_fit.TIERS}, "gamma": gamma(), "slo_ms": SLO_MS}
+    batches = batch_fit.fit([full_loop(t, n) for t in queue_fit.TIERS for n in (1, *REPLICAS[t])])
+    tiers = {t: tier_parameters(t, batches["steps"][t]) for t in queue_fit.TIERS}
+    return {**batch_fit.rounded({"tiers": tiers, "gamma": gamma(), "batches": batches}), "slo_ms": SLO_MS}
 
 
 def slower(later: Mapping) -> dict[str, float]:

@@ -3,9 +3,10 @@
 Measured: per cell and metric, the mean over its valid runs, as score.py does
 for WP11 and WP11b. Compared with it, on the same runs:
 
-  requests  the primary prediction (predict_queue.py)
+  batches   the primary prediction (predict_queue.py)
   steps     the declared secondary, held to the same targets
   apart     descriptive: the primary's model without the shared host
+  requests_drawn  descriptive: the primary as planned before the dress rehearsal
   WP11b     the simulator's step form as WP11b validated it (predict.py, capacity
             as n ** beta, November's calibration), predicted for these cells
             beforehand like the others
@@ -39,18 +40,20 @@ import queue_fit  # noqa: E402
 import score  # noqa: E402
 
 METRICS = (*score.METRICS, "hit_rate")
-FORMS = {"requests": "Primary: every request, a queue and a shared host",
-         "steps": "Declared secondary: the same laws on counts per 10 s step",
+FORMS = {"batches": "Primary: batch by batch, a queue and a shared host",
+         "steps": "Declared secondary: a queue and a shared host on counts per 10 s step",
          "apart": "Descriptive: the primary without the shared host",
+         "requests_drawn": "Descriptive: the primary as planned before the rehearsal",
          "wp11b": "Descriptive: the simulator's step form of WP11b"}
-WITH_TARGETS = ("requests", "steps")
+PRIMARY = "batches"
+WITH_TARGETS = (PRIMARY, "steps")
 RESAMPLES = 10_000
 SEED = 20261227
 
 
 def form(prediction: Mapping, old: Mapping, name: str) -> Mapping:
     """One cell's prediction under one form."""
-    if name == "requests":
+    if name == PRIMARY:
         return prediction
     return old if name == "wp11b" else prediction[name]
 
@@ -154,13 +157,14 @@ def report(design: Mapping, result: Mapping, speeds: Mapping[str, Mapping[str, f
     sd = np.nanmean([x["attainment_sd"] for x in cells.values()])
     out += ["## Per cell", "",
             f"The attainment of a cell's runs differs with a mean standard deviation of {sd:.3f}.", "",
-            "| cell | runs | attainment measured (sd) | requests | steps | apart | WP11b | mean s measured | "
-            "requests | steps | hits measured | requests | failed |",
-            "|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+            "| cell | runs | attainment measured (sd) | batches | steps | apart | requests, drawn | WP11b | "
+            "mean s measured | batches | steps | hits measured | batches | failed |",
+            "|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for k, x in cells.items():
         p, o = result["by_cell"][k], result["old"][k]
         out.append(f"| {k} | {x['runs']} | {x['attainment']:.3f} ({x['attainment_sd']:.3f}) | {p['attainment']:.3f} | "
-                   f"{p['steps']['attainment']:.3f} | {p['apart']['attainment']:.3f} | {o['attainment']:.3f} | "
+                   f"{p['steps']['attainment']:.3f} | {p['apart']['attainment']:.3f} | "
+                   f"{p['requests_drawn']['attainment']:.3f} | {o['attainment']:.3f} | "
                    f"{x['mean_latency_s']:.2f} | {p['mean_latency_s']:.2f} | {p['steps']['mean_latency_s']:.2f} | "
                    f"{x['hit_rate']:.3f} | {p['hit_rate']:.3f} | {x['failed_rate']:.3f} |")
     return "\n".join([*out, "", *(speed_lines(speeds) if speeds else [])])
@@ -185,7 +189,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     text = report(design, result, alone_speeds(args.calibration, args.after) if args.after else None)
     args.report.write_text(text, encoding="utf-8", newline="\n")
     if args.plot:
-        score.plot(result["agreement"]["requests"], args.plot)
+        score.plot(result["agreement"][PRIMARY], args.plot)
     print(text)
     return 0
 

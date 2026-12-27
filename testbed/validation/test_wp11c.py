@@ -32,10 +32,14 @@ def test_the_seeds_follow_from_the_master_alone_and_differ():
 
 
 def test_every_step_reads_what_an_earlier_one_or_the_calibration_wrote():
-    cells, schedules, queue, old = wp11c.prepare_steps({"cells": 11, "schedules": 22})
+    cells, schedules, tokens, queue, old = wp11c.prepare_steps({"cells": 11, "schedules": 22})
     assert cells[1:4] == ["cells.py", "--seed", "11"]
     assert schedules[schedules.index("--seed") + 1] == "22" and "50000" in schedules
     assert schedules[schedules.index("--curves") + 1] == str(wp11c.CALIBRATION)
+    assert schedules[schedules.index("--prompt-stride") + 1] == "1000"
+    for option in ("--schedules", "--inputs"):
+        assert tokens[tokens.index(option) + 1] == schedules[schedules.index(option.replace("schedules", "out")) + 1]
+    assert queue[queue.index("--tokens") + 1] == tokens[tokens.index("--out") + 1] == str(wp11c.TOKENS)
     for step in (queue, old):
         assert step[step.index("--parameters") + 1] == str(wp11c.CALIBRATION / "parameters.json")
     for step in (schedules, queue, old):

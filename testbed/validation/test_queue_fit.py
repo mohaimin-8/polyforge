@@ -21,11 +21,13 @@ import queue_fit as qf  # noqa: E402
 import queue_sim as qs  # noqa: E402
 
 THETA, GAMMA = {"small": 0.25, "mid": 0.4}, -0.22
+SHARE = {"small": 0.4, "mid": 0.6}
 LINE = {"small": (0.05, 0.011, 0.05), "mid": (0.08, 0.017, 0.065)}
 
 
-def loop_rows(point: cq.Point, rng: np.random.Generator) -> list[dict]:
-    """The rows of a closed loop whose pods keep all their slots busy at the laws' speed."""
+def loop_rows(point: cq.Point, rng: np.random.Generator, batches: bool = False) -> list[dict]:
+    """The rows of a closed loop whose pods keep all their slots busy at the laws' speed, that of the crowd or that
+    of the batches."""
     pods = dict(zip(("small", "mid"), point.pools))
     rows = []
     for tier, workers in point.workers.items():
@@ -35,8 +37,11 @@ def loop_rows(point: cq.Point, rng: np.random.Generator) -> list[dict]:
         for slot in range(k * pods[tier]):
             now, i = 0.0, 0
             while (i < cq.ALONE_N) if point.seconds is None else (now < point.seconds):
-                p, a = int(rng.integers(5, 600)), int(rng.integers(4, 49))
+                p, a = int(rng.integers(5, 90)), int(rng.integers(4, 49))      # short enough for either law
                 service = (LINE[tier][0] + LINE[tier][1] * p + LINE[tier][2] * a) / each
+                if batches:
+                    own = LINE[tier][2] * a * (SHARE[tier] + (1 - SHARE[tier]) / k)
+                    service = k * (LINE[tier][0] + LINE[tier][1] * p + own) / math.exp(GAMMA * others)
                 now, i = now + service, i + 1
                 rows.append({"point": point.name, "tier": tier, "worker": slot, "i": i, "start_s": now - service,
                              "end_s": now, "prompt_n": p, "prompt_ms": 400 * service, "predicted_n": a,
@@ -86,6 +91,23 @@ def test_the_fit_recovers_the_laws_and_the_lone_line(calibration):
         assert len(got["sizes"]) > got["line"]["requests"] == 2 * cq.ALONE_N
     assert p["residual_sd"] < 1e-3
     assert len(p["loops"]) == 6 + 5 + 2 * 4
+
+
+def test_the_batch_law_comes_back_from_loops_that_follow_it():
+    rng, points = np.random.default_rng(3), cq.plan()
+    rows = [qf.Served(r["point"], r["tier"], r["start_s"], r["end_s"], r["prompt_n"], r["predicted_n"],
+                      (r["prompt_ms"] + r["predicted_ms"]) / 1000) for p in points for r in loop_rows(p, rng, True)]
+    p = qf.fit(rows, {"points": [cq.describe(x) for x in points]})
+    for tier, share in SHARE.items():
+        line = {str(k): 1 + share * (k - 1) for k in (2, 3, 4)}
+        assert p["batches"]["steps"][tier] == pytest.approx(line, rel=0.03)
+    assert p["batches"]["gamma"] == pytest.approx(GAMMA, abs=5e-3) and p["batches"]["residual_sd"] < 0.01
+    host = qf.host(p)
+    assert host.gamma == p["batches"]["gamma"] and host.tiers["mid"].cores == 2
+    assert host.tiers["small"].steps_s == pytest.approx([0.05 * (1 + 0.4 * k) for k in range(4)], rel=0.03)
+    text = qf.report(p, {"points": [], "started": "a", "finished": "b"})
+    assert "| tier | 1 under way (se) | 2 under way (se) |" in text and "| small | 50.0 | " in text
+    assert set(p["tiers"]["small"]["answers"]) <= set(range(4, 49))
 
 
 def test_a_slower_loop_of_single_requests_shows_in_the_table_of_them(calibration):

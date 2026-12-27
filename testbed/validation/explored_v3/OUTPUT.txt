@@ -1,0 +1,179 @@
+What the scripts of this folder print (README.md). WP11's cells are V1, WP11b's V2.
+
+==== explore.py ====
+host law: log speed per extra busy core -0.2289 [(1, -0.248), (2, -0.462), (2, -0.444)]
+{'small': (2.91, 0.473, 1.376), 'mid': (3.94, 0.309, 1.217)}
+V1 queue + shared host: median abs % error 13.6%, spearman +0.92, mean diff +0.025, mean abs diff 0.077
+V1 committed prediction: median abs % error 65.4%, spearman +0.62, mean diff +0.197, mean abs diff 0.241
+V1 mean latency: median abs % error 21.5%
+  cell  0  new 0.399  measured 0.378  old 0.720   mean s new 16.3 measured 18.2
+  cell  1  new 0.022  measured 0.023  old 0.370   mean s new 65.2 measured 68.4
+  cell  2  new 0.047  measured 0.046  old 0.691   mean s new 79.1 measured 59.5
+  cell  3  new 0.584  measured 0.558  old 0.484   mean s new 10.3 measured 10.2
+  cell  4  new 0.049  measured 0.104  old 0.588   mean s new 79.2 measured 47.1
+  cell  5  new 0.904  measured 0.752  old 0.797   mean s new 5.1 measured 8.3
+  cell  6  new 0.276  measured 0.219  old 0.470   mean s new 19.7 measured 24.7
+  cell  7  new 0.187  measured 0.430  old 0.818   mean s new 24.2 measured 14.8
+  cell  8  new 0.494  measured 0.390  old 0.706   mean s new 22.1 measured 29.5
+  cell  9  new 0.041  measured 0.039  old 0.487   mean s new 91.3 measured 82.7
+  cell 10  new 0.427  measured 0.224  old 0.457   mean s new 13.6 measured 29.8
+  cell 11  new 0.927  measured 0.833  old 0.652   mean s new 4.5 measured 5.6
+  cell 12  new 0.959  measured 0.849  old 0.779   mean s new 4.1 measured 5.3
+  cell 13  new 0.335  measured 0.299  old 0.387   mean s new 23.0 measured 25.8
+  cell 14  new 0.282  measured 0.394  old 0.491   mean s new 26.9 measured 14.7
+  cell 15  new 0.654  measured 0.766  old 0.843   mean s new 9.7 measured 7.9
+  cell 16  new 0.629  measured 0.590  old 0.883   mean s new 9.2 measured 11.4
+  cell 17  new 0.912  measured 0.889  old 0.875   mean s new 5.1 measured 5.2
+  cell 18  new 0.397  measured 0.322  old 0.654   mean s new 21.9 measured 24.3
+  cell 19  new 0.630  measured 0.551  old 0.448   mean s new 9.3 measured 13.3
+V2 queue + shared host: median abs % error 7.2%, spearman +0.98, mean diff +0.029, mean abs diff 0.038
+V2 committed prediction: median abs % error 29.8%, spearman +0.89, mean diff +0.015, mean abs diff 0.141
+V2 mean latency: median abs % error 6.8%
+  cell  0  new 0.683  measured 0.621  old 0.681   mean s new 8.6 measured 9.1
+  cell  1  new 0.816  measured 0.797  old 0.620   mean s new 6.3 measured 6.7
+  cell  2  new 0.745  measured 0.692  old 0.463   mean s new 7.4 measured 7.5
+  cell  3  new 0.069  measured 0.065  old 0.248   mean s new 59.4 measured 58.3
+  cell  4  new 0.000  measured 0.000  old 0.324   mean s new 84.1 measured 76.6
+  cell  5  new 0.888  measured 0.774  old 0.704   mean s new 5.0 measured 6.6
+  cell  6  new 0.255  measured 0.296  old 0.448   mean s new 32.4 measured 32.0
+  cell  7  new 0.064  measured 0.066  old 0.150   mean s new 70.9 measured 59.5
+  cell  8  new 0.384  measured 0.383  old 0.399   mean s new 18.1 measured 15.8
+  cell  9  new 0.650  measured 0.638  old 0.493   mean s new 8.7 measured 9.4
+  cell 10  new 0.204  measured 0.151  old 0.317   mean s new 43.8 measured 42.5
+  cell 11  new 0.831  measured 0.786  old 0.747   mean s new 6.1 measured 6.5
+  cell 12  new 0.419  measured 0.334  old 0.430   mean s new 14.5 measured 18.9
+  cell 13  new 0.944  measured 0.922  old 0.918   mean s new 4.2 measured 4.2
+  cell 14  new 0.875  measured 0.844  old 0.530   mean s new 5.6 measured 5.8
+  cell 15  new 0.962  measured 0.910  old 0.877   mean s new 4.2 measured 4.4
+  cell 16  new 0.035  measured 0.038  old 0.304   mean s new 78.5 measured 55.5
+  cell 17  new 0.798  measured 0.729  old 0.553   mean s new 6.8 measured 7.4
+  cell 18  new 0.215  measured 0.255  old 0.176   mean s new 20.2 measured 16.4
+  cell 19  new 0.276  measured 0.227  old 0.435   mean s new 35.7 measured 38.6
+
+==== explore2.py ====
+small tokens = 22.3 + 0.285 bytes cp 0.0114 cd 0.0430 over 0.028 lsq [ 0.0119  0.0446 -0.0671] mean tokens 111.46666666666667 mean gen 36.96666666666667
+mid tokens = 22.3 + 0.285 bytes cp 0.0165 cd 0.0571 over 0.032 lsq [ 0.0175  0.059  -0.1082] mean tokens 111.46666666666667 mean gen 35.46666666666667
+draws (as before): V1 median abs % error 13.6%, spearman +0.92, mean diff +0.025, mean abs diff 0.077, latency 21.5%; mean bytes 287 vs calibration 313
+draws (as before): V2 median abs % error 7.2%, spearman +0.98, mean diff +0.029, mean abs diff 0.038, latency 6.8%; mean bytes 289 vs calibration 313
+sizes from bytes: V1 median abs % error 20.5%, spearman +0.93, mean diff +0.058, mean abs diff 0.079, latency 18.7%; mean bytes 287 vs calibration 313
+   cell  0 new 0.459 measured 0.378 old 0.720 | mean s 16.4 measured 18.2 | bytes 282
+   cell  1 new 0.033 measured 0.023 old 0.370 | mean s 66.2 measured 68.4 | bytes 289
+   cell  2 new 0.047 measured 0.046 old 0.691 | mean s 79.9 measured 59.5 | bytes 283
+   cell  3 new 0.677 measured 0.558 old 0.484 | mean s 8.7 measured 10.2 | bytes 270
+   cell  4 new 0.065 measured 0.104 old 0.588 | mean s 62.4 measured 47.1 | bytes 283
+   cell  5 new 0.899 measured 0.752 old 0.797 | mean s 5.0 measured 8.3 | bytes 309
+   cell  6 new 0.353 measured 0.219 old 0.470 | mean s 16.4 measured 24.7 | bytes 283
+   cell  7 new 0.261 measured 0.430 old 0.818 | mean s 21.5 measured 14.8 | bytes 284
+   cell  8 new 0.590 measured 0.390 old 0.706 | mean s 18.6 measured 29.5 | bytes 275
+   cell  9 new 0.041 measured 0.039 old 0.487 | mean s 92.4 measured 82.7 | bytes 272
+   cell 10 new 0.409 measured 0.224 old 0.457 | mean s 13.1 measured 29.8 | bytes 286
+   cell 11 new 0.883 measured 0.833 old 0.652 | mean s 4.8 measured 5.6 | bytes 322
+   cell 12 new 0.891 measured 0.849 old 0.779 | mean s 4.5 measured 5.3 | bytes 335
+   cell 13 new 0.389 measured 0.299 old 0.387 | mean s 18.7 measured 25.8 | bytes 285
+   cell 14 new 0.413 measured 0.394 old 0.491 | mean s 16.2 measured 14.7 | bytes 275
+   cell 15 new 0.760 measured 0.766 old 0.843 | mean s 7.5 measured 7.9 | bytes 287
+   cell 16 new 0.651 measured 0.590 old 0.883 | mean s 10.3 measured 11.4 | bytes 281
+   cell 17 new 0.933 measured 0.889 old 0.875 | mean s 4.8 measured 5.2 | bytes 285
+   cell 18 new 0.483 measured 0.322 old 0.654 | mean s 15.7 measured 24.3 | bytes 275
+   cell 19 new 0.579 measured 0.551 old 0.448 | mean s 10.4 measured 13.3 | bytes 289
+sizes from bytes: V2 median abs % error 10.9%, spearman +0.98, mean diff +0.057, mean abs diff 0.059, latency 13.9%; mean bytes 289 vs calibration 313
+   cell  0 new 0.731 measured 0.621 old 0.681 | mean s 8.0 measured 9.1 | bytes 284
+   cell  1 new 0.868 measured 0.797 old 0.620 | mean s 5.7 measured 6.7 | bytes 286
+   cell  2 new 0.853 measured 0.692 old 0.463 | mean s 5.8 measured 7.5 | bytes 280
+   cell  3 new 0.075 measured 0.065 old 0.248 | mean s 60.2 measured 58.3 | bytes 272
+   cell  4 new 0.000 measured 0.000 old 0.324 | mean s 81.8 measured 76.6 | bytes 291
+   cell  5 new 0.877 measured 0.774 old 0.704 | mean s 5.0 measured 6.6 | bytes 314
+   cell  6 new 0.287 measured 0.296 old 0.448 | mean s 34.7 measured 32.0 | bytes 281
+   cell  7 new 0.064 measured 0.066 old 0.150 | mean s 68.1 measured 59.5 | bytes 273
+   cell  8 new 0.469 measured 0.383 old 0.399 | mean s 13.9 measured 15.8 | bytes 288
+   cell  9 new 0.712 measured 0.638 old 0.493 | mean s 7.8 measured 9.4 | bytes 278
+   cell 10 new 0.212 measured 0.151 old 0.317 | mean s 34.9 measured 42.5 | bytes 275
+   cell 11 new 0.866 measured 0.786 old 0.747 | mean s 5.4 measured 6.5 | bytes 288
+   cell 12 new 0.462 measured 0.334 old 0.430 | mean s 14.6 measured 18.9 | bytes 291
+   cell 13 new 0.911 measured 0.922 old 0.918 | mean s 4.3 measured 4.2 | bytes 335
+   cell 14 new 0.910 measured 0.844 old 0.530 | mean s 5.0 measured 5.8 | bytes 300
+   cell 15 new 0.943 measured 0.910 old 0.877 | mean s 4.0 measured 4.4 | bytes 316
+   cell 16 new 0.035 measured 0.038 old 0.304 | mean s 75.2 measured 55.5 | bytes 272
+   cell 17 new 0.813 measured 0.729 old 0.553 | mean s 6.4 measured 7.4 | bytes 298
+   cell 18 new 0.281 measured 0.255 old 0.176 | mean s 16.5 measured 16.4 | bytes 271
+   cell 19 new 0.291 measured 0.227 old 0.435 | mean s 37.3 measured 38.6 | bytes 286
+
+==== gamma.py ====
+request level, gamma -0.170: V1: 35.4%, spearman +0.95, mean diff +0.140 | V2: 25.9%, spearman +0.97, mean diff +0.108
+request level, gamma -0.200: V1: 17.7%, spearman +0.95, mean diff +0.078 | V2: 11.2%, spearman +0.98, mean diff +0.064
+request level, gamma -0.229: V1: 12.0%, spearman +0.91, mean diff +0.021 | V2: 6.7%, spearman +0.98, mean diff +0.029
+request level, gamma -0.260: V1: 13.5%, spearman +0.86, mean diff -0.043 | V2: 7.8%, spearman +0.98, mean diff -0.013
+
+==== hybrid.py ====
+a {'small': 0.822, 'mid': 0.632} sigma {'small': 0.52, 'mid': 0.56}
+step + backlog + host                      V1: 49.9%, rho +0.91, diff -0.188, abs 0.188, lat 106% | V2: 48.4%, rho +0.97, diff -0.191, abs 0.191, lat 159%
+step + backlog, no host                    V1: 53.5%, rho +0.60, diff +0.172, abs 0.220, lat 47% | V2: 35.5%, rho +0.73, diff +0.087, abs 0.203, lat 51%
+step + host, no backlog                    V1: 29.8%, rho +0.89, diff -0.100, abs 0.130, lat 52% | V2: 38.8%, rho +0.96, diff -0.124, abs 0.147, lat 114%
+requests, two different pods               V1: 13.6%, rho +0.92, diff +0.025, abs 0.077, lat 21% | V2: 7.2%, rho +0.98, diff +0.029, abs 0.038, lat 7%
+requests, Envoy's real pick                V1: 13.6%, rho +0.91, diff +0.023, abs 0.075, lat 21% | V2: 6.9%, rho +0.98, diff +0.025, abs 0.036, lat 6%
+requests, Envoy's pick, gain +5%           V1: 21.0%, rho +0.91, diff +0.059, abs 0.093, lat 30% | V2: 9.2%, rho +0.97, diff +0.048, abs 0.053, lat 10%
+requests, Envoy's pick, gain -5%           V1: 14.1%, rho +0.91, diff -0.017, abs 0.076, lat 19% | V2: 5.3%, rho +0.98, diff -0.002, abs 0.028, lat 5%
+
+==== fluid.py ====
+sigma {'small': 0.52, 'mid': 0.56}
+spread on service: V1 fluid with memory: median abs % error 17.9%, spearman +0.91, mean diff +0.081, mean abs diff 0.117, latency 31.7%
+  cell  0  fluid 0.353  measured 0.378  old 0.720   mean s 18.1 measured 18.2
+  cell  1  fluid 0.019  measured 0.023  old 0.370   mean s 77.8 measured 68.4
+  cell  2  fluid 0.047  measured 0.046  old 0.691   mean s 90.4 measured 59.5
+  cell  3  fluid 0.711  measured 0.558  old 0.484   mean s 7.9 measured 10.2
+  cell  4  fluid 0.047  measured 0.104  old 0.588   mean s 88.6 measured 47.1
+  cell  5  fluid 0.957  measured 0.752  old 0.797   mean s 4.1 measured 8.3
+  cell  6  fluid 0.415  measured 0.219  old 0.470   mean s 15.0 measured 24.7
+  cell  7  fluid 0.154  measured 0.430  old 0.818   mean s 19.8 measured 14.8
+  cell  8  fluid 0.602  measured 0.390  old 0.706   mean s 19.1 measured 29.5
+  cell  9  fluid 0.041  measured 0.039  old 0.487   mean s 107.2 measured 82.7
+  cell 10  fluid 0.481  measured 0.224  old 0.457   mean s 12.6 measured 29.8
+  cell 11  fluid 0.980  measured 0.833  old 0.652   mean s 3.4 measured 5.6
+  cell 12  fluid 0.983  measured 0.849  old 0.779   mean s 3.3 measured 5.3
+  cell 13  fluid 0.353  measured 0.299  old 0.387   mean s 19.6 measured 25.8
+  cell 14  fluid 0.421  measured 0.394  old 0.491   mean s 18.0 measured 14.7
+  cell 15  fluid 0.861  measured 0.766  old 0.843   mean s 6.1 measured 7.9
+  cell 16  fluid 0.684  measured 0.590  old 0.883   mean s 8.2 measured 11.4
+  cell 17  fluid 0.965  measured 0.889  old 0.875   mean s 4.0 measured 5.2
+  cell 18  fluid 0.475  measured 0.322  old 0.654   mean s 19.5 measured 24.3
+  cell 19  fluid 0.720  measured 0.551  old 0.448   mean s 7.4 measured 13.3
+spread on service: V2 fluid with memory: median abs % error 15.9%, spearman +0.98, mean diff +0.080, mean abs diff 0.087, latency 27.3%
+  cell  0  fluid 0.809  measured 0.621  old 0.681   mean s 6.7 measured 9.1
+  cell  1  fluid 0.906  measured 0.797  old 0.620   mean s 4.8 measured 6.7
+  cell  2  fluid 0.826  measured 0.692  old 0.463   mean s 5.9 measured 7.5
+  cell  3  fluid 0.000  measured 0.065  old 0.248   mean s 96.8 measured 58.3
+  cell  4  fluid 0.000  measured 0.000  old 0.324   mean s 89.7 measured 76.6
+  cell  5  fluid 0.920  measured 0.774  old 0.704   mean s 4.4 measured 6.6
+  cell  6  fluid 0.319  measured 0.296  old 0.448   mean s 60.9 measured 32.0
+  cell  7  fluid 0.066  measured 0.066  old 0.150   mean s 95.2 measured 59.5
+  cell  8  fluid 0.433  measured 0.383  old 0.399   mean s 15.5 measured 15.8
+  cell  9  fluid 0.737  measured 0.638  old 0.493   mean s 7.1 measured 9.4
+  cell 10  fluid 0.279  measured 0.151  old 0.317   mean s 44.6 measured 42.5
+  cell 11  fluid 0.930  measured 0.786  old 0.747   mean s 4.5 measured 6.5
+  cell 12  fluid 0.389  measured 0.334  old 0.430   mean s 13.4 measured 18.9
+  cell 13  fluid 0.978  measured 0.922  old 0.918   mean s 3.4 measured 4.2
+  cell 14  fluid 0.953  measured 0.844  old 0.530   mean s 4.0 measured 5.8
+  cell 15  fluid 0.978  measured 0.910  old 0.877   mean s 3.4 measured 4.4
+  cell 16  fluid 0.035  measured 0.038  old 0.304   mean s 97.4 measured 55.5
+  cell 17  fluid 0.917  measured 0.729  old 0.553   mean s 5.0 measured 7.4
+  cell 18  fluid 0.392  measured 0.255  old 0.176   mean s 14.6 measured 16.4
+  cell 19  fluid 0.266  measured 0.227  old 0.435   mean s 46.6 measured 38.6
+spread on all: V1 fluid with memory: median abs % error 28.8%, spearman +0.90, mean diff +0.103, mean abs diff 0.127, latency 31.7%
+spread on all: V2 fluid with memory: median abs % error 21.0%, spearman +0.98, mean diff +0.097, mean abs diff 0.102, latency 27.3%
+
+==== fluid2.py ====
+lumps of requests, gamma -0.229: V1: 37.4%, spearman +0.74, mean diff -0.053, mean abs 0.139, latency 36.5% | V2: 15.2%, spearman +0.93, mean diff -0.066, mean abs 0.096, latency 33.7%
+lumps of work, gamma -0.229: V1: 34.0%, spearman +0.73, mean diff -0.066, mean abs 0.139, latency 36.7% | V2: 25.2%, spearman +0.93, mean diff -0.091, mean abs 0.114, latency 53.4%
+lumps of work, gamma -0.210: V1: 39.4%, spearman +0.76, mean diff -0.023, mean abs 0.129, latency 25.9% | V2: 20.6%, spearman +0.92, mean diff -0.052, mean abs 0.096, latency 29.4%
+lumps of work, gamma -0.190: V1: 32.1%, spearman +0.78, mean diff +0.026, mean abs 0.124, latency 29.1% | V2: 14.1%, spearman +0.92, mean diff -0.012, mean abs 0.083, latency 17.1%
+
+==== variants2.py ====
+WP11  cumulative: attainment error 20.8%, spearman +0.91, mean diff +0.093, mean |diff| 0.118, mean latency 29.5%, p95 25.2%
+WP11  entry     : attainment error 22.8%, spearman +0.90, mean diff +0.102, mean |diff| 0.127, mean latency 29.4%, p95 23.9%
+WP11  arrival   : attainment error 14.3%, spearman +0.92, mean diff +0.049, mean |diff| 0.083, mean latency 21.3%, p95 23.3%
+WP11  tagged    : attainment error 18.1%, spearman +0.89, mean diff -0.079, mean |diff| 0.113, mean latency 24.3%, p95 20.3%
+WP11b cumulative: attainment error 17.7%, spearman +0.98, mean diff +0.096, mean |diff| 0.096, mean latency 23.4%, p95 23.8%
+WP11b entry     : attainment error 19.7%, spearman +0.98, mean diff +0.104, mean |diff| 0.104, mean latency 27.5%, p95 24.4%
+WP11b arrival   : attainment error 8.1%, spearman +0.99, mean diff +0.051, mean |diff| 0.051, mean latency 8.5%, p95 15.5%
+WP11b tagged    : attainment error 13.4%, spearman +0.97, mean diff -0.058, mean |diff| 0.075, mean latency 11.8%, p95 11.5%
+19 s
