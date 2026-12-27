@@ -11,6 +11,17 @@
     "weight_gamma": 1.33609
    }
   },
+  "joint_memory": {
+   "config": 32,
+   "tuning_J": 0.18266688248504276,
+   "params": {
+    "switch_penalty": 0.00740697,
+    "horizon_steps": 6,
+    "forecast_method": "holt",
+    "weight_beta": 0.312913,
+    "weight_gamma": 1.50612
+   }
+  },
   "layers": {
    "config": 48,
    "tuning_J": 0.18318787354132676,
@@ -36,6 +47,17 @@
     "weight_gamma": 0.289226
    }
   },
+  "one_knob_memory": {
+   "config": 25,
+   "tuning_J": 0.18274030118964232,
+   "params": {
+    "switch_penalty": 0.00240926,
+    "horizon_steps": 5,
+    "forecast_method": "persistence",
+    "weight_beta": 10.781,
+    "weight_gamma": 0.718223
+   }
+  },
   "per_knob": {
    "config": 24,
    "tuning_J": 0.18366492824296274,
@@ -45,6 +67,17 @@
     "forecast_method": "holt",
     "weight_beta": 0.342979,
     "weight_gamma": 0.0817942
+   }
+  },
+  "per_knob_memory": {
+   "config": 32,
+   "tuning_J": 0.18265125455363815,
+   "params": {
+    "switch_penalty": 0.018446,
+    "horizon_steps": 6,
+    "forecast_method": "persistence",
+    "weight_beta": 0.601375,
+    "weight_gamma": 0.657461
    }
   },
   "rules": {
@@ -69,6 +102,17 @@
     "forecast_method": "holt",
     "weight_beta": 0.931567,
     "weight_gamma": 0.954509
+   }
+  },
+  "joint_memory": {
+   "config": 14,
+   "tuning_J": 0.39539704481079346,
+   "params": {
+    "switch_penalty": 0.00839399,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 6.81235,
+    "weight_gamma": 1.23628
    }
   },
   "layers": {
@@ -96,6 +140,17 @@
     "weight_gamma": 0.19103
    }
   },
+  "one_knob_memory": {
+   "config": 13,
+   "tuning_J": 0.39503939398028304,
+   "params": {
+    "switch_penalty": 0.010706,
+    "horizon_steps": 2,
+    "forecast_method": "holt",
+    "weight_beta": 7.97115,
+    "weight_gamma": 0.71971
+   }
+  },
   "per_knob": {
    "config": 44,
    "tuning_J": 0.701950287618977,
@@ -105,6 +160,17 @@
     "forecast_method": "holt",
     "weight_beta": 0.55183,
     "weight_gamma": 1.2502
+   }
+  },
+  "per_knob_memory": {
+   "config": 52,
+   "tuning_J": 0.3970240965579055,
+   "params": {
+    "switch_penalty": 0.00396219,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 8.78697,
+    "weight_gamma": 0.469374
    }
   },
   "rules": {

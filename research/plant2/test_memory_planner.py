@@ -71,6 +71,26 @@ def test_what_waits_makes_the_requests_behind_it_late(plant_b):
     assert (behind.p95_s >= clear.p95_s - 1e-9).all()
 
 
+@pytest.mark.parametrize("speed", planner.BELIEFS)
+def test_a_wrong_belief_is_the_outlook_of_a_plant_with_servers_of_that_speed(plant_b, speed):
+    plant = plant_b(16.0)
+    for r in BEFORE["a burst"]:
+        plant.evaluate(model.TenantConfig("a", "premium"), ONE_SMALL, rps(r))
+    other = copy.deepcopy(plant)
+    other.services = planner.believed(plant.services, speed)
+    asked = STATES, real(COMING, 16.0), 2.5
+    ours = planner.outlook(plant, "a", *asked, other.services)
+    theirs, right = planner.outlook(other, "a", *asked), planner.outlook(plant, "a", *asked)
+    assert (ours.late == theirs.late).all() and (ours.p95_s == theirs.p95_s).all()
+    worse, better = (ours, right) if speed < 1.0 else (right, ours)
+    assert (worse.late >= better.late - 1e-9).all() and worse.late.sum() > better.late.sum()
+
+
+def test_servers_that_never_finish_are_refused(plant_b):
+    with pytest.raises(ValueError, match="0 times as fast"):
+        planner.believed(plant_b().services, 0)
+
+
 def test_at_a_light_load_the_percentile_is_the_registered_plants(plant_b):
     plant, config = plant_b(), model.TenantConfig("a", "standard")
     ahead = planner.outlook(plant, "a", STATES, real([0.01], 1.0), 6.25)
@@ -96,6 +116,9 @@ def test_the_arms_are_wp9s_but_for_their_model(registered):
         assert dataclasses.replace(ours, name=wp9.name, controller=wp9.controller, maps_to=wp9.maps_to,
                                    description=wp9.description) == wp9
         assert arms.space(name) == arms.space(base)
+        for speed in planner.BELIEFS:
+            mistaken = arms.arm(planner.believing(name, speed))
+            assert mistaken.fixed == (*ours.fixed, ("believed_speed", speed)) and mistaken.space == ours.space
 
 
 def test_a_run_with_each_of_them_repeats_and_leaves_nothing_behind(registered, one_run):
@@ -107,6 +130,15 @@ def test_a_run_with_each_of_them_repeats_and_leaves_nothing_behind(registered, o
         assert first == again and 0.0 <= first["mean_violation"] <= 1.0
         assert first["mean_violation"] != wp9["mean_violation"]
         assert mp.MemoryPlant.running is None
+
+
+def test_a_belief_changes_a_run_and_the_right_one_does_not(registered, one_run):
+    loaded = dataclasses.replace(one_run, model_form=tuple(form_of(16.0).items()))
+    params = arms.sample_configs("joint", 1, 0)[0]
+    with mp.installed(16.0):
+        plain, right, wrong = (arms.execute(name, {**params, **more}, loaded)["metrics"] for name, more in (
+            ("joint_memory", {}), ("joint_memory", {"believed_speed": 1.0}), ("joint_memory@0.5", {})))
+    assert plain == right and wrong != plain
 
 
 def test_they_run_on_the_plant_with_memory_only(registered, one_run):

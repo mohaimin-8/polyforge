@@ -29,7 +29,9 @@ import memory_campaign as campaign  # noqa: E402
 
 tables = h9.tables
 REMEMBERING = {arm: f"{tables.LABEL[base]}, remembering" for arm, base in campaign.memory_planner.ARMS.items()}
-tables.LABEL = {**tables.LABEL, **REMEMBERING, campaign.STATIC: "best fixed plan"}   # H9's tables name the arms by it
+MISTAKEN = {campaign.memory_planner.believing(arm, speed): f"{label}, servers believed {speed:g}x as fast"
+            for arm, label in REMEMBERING.items() for speed in campaign.memory_planner.BELIEFS}
+tables.LABEL = {**tables.LABEL, **REMEMBERING, **MISTAKEN, campaign.STATIC: "best fixed plan"}   # H9's tables use it
 SCORE, EXPLORED = "SCORE.md", "EXPLORED.md"
 
 

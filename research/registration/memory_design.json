@@ -48,6 +48,27 @@
      "cache_hits_per_mb_s": 7.02663e-05,
      "router_tier": "small"
     },
+    "joint_memory": {
+     "switch_penalty": 0.00740697,
+     "horizon_steps": 6,
+     "forecast_method": "holt",
+     "weight_beta": 0.312913,
+     "weight_gamma": 1.50612
+    },
+    "per_knob_memory": {
+     "switch_penalty": 0.018446,
+     "horizon_steps": 6,
+     "forecast_method": "persistence",
+     "weight_beta": 0.601375,
+     "weight_gamma": 0.657461
+    },
+    "one_knob_memory": {
+     "switch_penalty": 0.00240926,
+     "horizon_steps": 5,
+     "forecast_method": "persistence",
+     "weight_beta": 10.781,
+     "weight_gamma": 0.718223
+    },
     "static": {}
    }
   },
@@ -97,6 +118,97 @@
      "cache_hits_per_mb_s": 0.000377901,
      "router_tier": "small"
     },
+    "joint_memory": {
+     "switch_penalty": 0.00839399,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 6.81235,
+     "weight_gamma": 1.23628
+    },
+    "per_knob_memory": {
+     "switch_penalty": 0.00396219,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 8.78697,
+     "weight_gamma": 0.469374
+    },
+    "one_knob_memory": {
+     "switch_penalty": 0.010706,
+     "horizon_steps": 2,
+     "forecast_method": "holt",
+     "weight_beta": 7.97115,
+     "weight_gamma": 0.71971
+    },
+    "joint_memory@0.5": {
+     "switch_penalty": 0.00839399,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 6.81235,
+     "weight_gamma": 1.23628
+    },
+    "joint_memory@0.75": {
+     "switch_penalty": 0.00839399,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 6.81235,
+     "weight_gamma": 1.23628
+    },
+    "joint_memory@1.25": {
+     "switch_penalty": 0.00839399,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 6.81235,
+     "weight_gamma": 1.23628
+    },
+    "joint_memory@1.5": {
+     "switch_penalty": 0.00839399,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 6.81235,
+     "weight_gamma": 1.23628
+    },
+    "joint_memory@2": {
+     "switch_penalty": 0.00839399,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 6.81235,
+     "weight_gamma": 1.23628
+    },
+    "per_knob_memory@0.5": {
+     "switch_penalty": 0.00396219,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 8.78697,
+     "weight_gamma": 0.469374
+    },
+    "per_knob_memory@0.75": {
+     "switch_penalty": 0.00396219,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 8.78697,
+     "weight_gamma": 0.469374
+    },
+    "per_knob_memory@1.25": {
+     "switch_penalty": 0.00396219,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 8.78697,
+     "weight_gamma": 0.469374
+    },
+    "per_knob_memory@1.5": {
+     "switch_penalty": 0.00396219,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 8.78697,
+     "weight_gamma": 0.469374
+    },
+    "per_knob_memory@2": {
+     "switch_penalty": 0.00396219,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 8.78697,
+     "weight_gamma": 0.469374
+    },
     "static": {}
    }
   }
@@ -104,7 +216,31 @@
  "tests": {
   "H10a": {
    "measure": "J",
-   "claim": "with work for the replicas, per-knob search is more than 2% worse than joint search",
+   "claim": "with work for the replicas, each of the three searches costs more with the model that forgets than with the one that remembers",
+   "contrasts": [
+    {
+     "B load": {
+      "joint": 1,
+      "joint_memory": -1.02
+     }
+    },
+    {
+     "B load": {
+      "per_knob": 1,
+      "per_knob_memory": -1.02
+     }
+    },
+    {
+     "B load": {
+      "one_knob": 1,
+      "one_knob_memory": -1.02
+     }
+    }
+   ]
+  },
+  "H10b": {
+   "measure": "J",
+   "claim": "there, with the model that forgets, per-knob search is more than 2% worse than joint search",
    "contrasts": [
     {
      "B load": {
@@ -114,52 +250,75 @@
     }
    ]
   },
-  "H10b": {
-   "measure": "J",
-   "claim": "there, one knob at a time gives back more than half of what per-knob search loses",
-   "contrasts": [
-    {
-     "B load": {
-      "per_knob": 1,
-      "joint": 1,
-      "one_knob": -2
-     }
-    }
-   ]
-  },
   "H10c": {
    "measure": "J",
-   "claim": "there, one knob at a time is within 2% of joint search",
+   "claim": "there, with the model that remembers, per-knob search is within 2% of joint search",
    "contrasts": [
     {
      "B load": {
-      "joint": 1.02,
-      "one_knob": -1
+      "joint_memory": 1.02,
+      "per_knob_memory": -1
      }
     },
     {
      "B load": {
-      "one_knob": 1,
-      "joint": -0.98
+      "per_knob_memory": 1,
+      "joint_memory": -0.98
      }
     }
    ]
   },
   "H10d": {
-   "measure": "refused",
-   "claim": "there, per-knob search refuses tenants for longer than joint search",
+   "measure": "J",
+   "claim": "there, with the model that remembers, one knob at a time is within 2% of joint search",
    "contrasts": [
     {
      "B load": {
-      "per_knob": 1,
-      "joint": -1
+      "joint_memory": 1.02,
+      "one_knob_memory": -1
+     }
+    },
+    {
+     "B load": {
+      "one_knob_memory": 1,
+      "joint_memory": -0.98
      }
     }
    ]
   },
   "H10e": {
    "measure": "J",
-   "claim": "at WP9's own demand, per-knob search is within 2% of joint search",
+   "claim": "there, the layers and the rules are more than 2% worse than joint search with the model that remembers",
+   "contrasts": [
+    {
+     "B load": {
+      "layers": 1,
+      "joint_memory": -1.02
+     }
+    },
+    {
+     "B load": {
+      "rules": 1,
+      "joint_memory": -1.02
+     }
+    }
+   ]
+  },
+  "H10f": {
+   "measure": "J",
+   "claim": "there, joint search with the model that remembers costs less than the best fixed plan in hindsight",
+   "contrasts": [
+    {
+     "B load": {
+      "static": 1,
+      "joint_memory": -1.0
+     }
+    }
+   ]
+  },
+  "H10g": {
+   "measure": "J",
+   "claim": "at WP9's own demand, every other controller is within 2% of joint search",
    "contrasts": [
     {
      "B own": {
@@ -172,77 +331,131 @@
       "per_knob": 1,
       "joint": -0.98
      }
+    },
+    {
+     "B own": {
+      "joint": 1.02,
+      "one_knob": -1
+     }
+    },
+    {
+     "B own": {
+      "one_knob": 1,
+      "joint": -0.98
+     }
+    },
+    {
+     "B own": {
+      "joint": 1.02,
+      "layers": -1
+     }
+    },
+    {
+     "B own": {
+      "layers": 1,
+      "joint": -0.98
+     }
+    },
+    {
+     "B own": {
+      "joint": 1.02,
+      "rules": -1
+     }
+    },
+    {
+     "B own": {
+      "rules": 1,
+      "joint": -0.98
+     }
+    },
+    {
+     "B own": {
+      "joint": 1.02,
+      "joint_memory": -1
+     }
+    },
+    {
+     "B own": {
+      "joint_memory": 1,
+      "joint": -0.98
+     }
+    },
+    {
+     "B own": {
+      "joint": 1.02,
+      "per_knob_memory": -1
+     }
+    },
+    {
+     "B own": {
+      "per_knob_memory": 1,
+      "joint": -0.98
+     }
+    },
+    {
+     "B own": {
+      "joint": 1.02,
+      "one_knob_memory": -1
+     }
+    },
+    {
+     "B own": {
+      "one_knob_memory": 1,
+      "joint": -0.98
+     }
     }
    ]
   },
-  "H10f": {
+  "H10h": {
    "measure": "J",
    "claim": "at WP9's own demand, every controller is worse than the best fixed plan in hindsight",
    "contrasts": [
     {
      "B own": {
       "joint": 1,
-      "static": -1
+      "static": -1.0
      }
     },
     {
      "B own": {
       "per_knob": 1,
-      "static": -1
+      "static": -1.0
      }
     },
     {
      "B own": {
       "one_knob": 1,
-      "static": -1
+      "static": -1.0
      }
     },
     {
      "B own": {
       "layers": 1,
-      "static": -1
+      "static": -1.0
      }
     },
     {
      "B own": {
       "rules": 1,
-      "static": -1
-     }
-    }
-   ]
-  },
-  "H10g": {
-   "measure": "J",
-   "claim": "with work for the replicas, every controller is worse than the best fixed plan in hindsight",
-   "contrasts": [
-    {
-     "B load": {
-      "joint": 1,
-      "static": -1
+      "static": -1.0
      }
     },
     {
-     "B load": {
-      "per_knob": 1,
-      "static": -1
+     "B own": {
+      "joint_memory": 1,
+      "static": -1.0
      }
     },
     {
-     "B load": {
-      "one_knob": 1,
-      "static": -1
+     "B own": {
+      "per_knob_memory": 1,
+      "static": -1.0
      }
     },
     {
-     "B load": {
-      "layers": 1,
-      "static": -1
-     }
-    },
-    {
-     "B load": {
-      "rules": 1,
-      "static": -1
+     "B own": {
+      "one_knob_memory": 1,
+      "static": -1.0
      }
     }
    ]

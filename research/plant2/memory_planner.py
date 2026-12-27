@@ -11,7 +11,11 @@ make later.
 They are told the step's demand and the line itself, both of which a serving stack reports, and not, as WP9's are, the
 waiting requests as if they came again.
 
-`register` puts them beside WP9's arms as joint_memory, per_knob_memory and one_knob_memory.
+Their model is the plant's own, which no operator has. So each comes once more with a belief that is wrong: it takes
+the servers to be 0.5 to 2 times as fast as they are (`believed`), and sees the line as it really is.
+
+`register` puts them beside WP9's arms as joint_memory, per_knob_memory and one_knob_memory, and joint_memory@0.75 is
+the first with servers believed 0.75 times as fast.
 """
 
 from __future__ import annotations
@@ -36,6 +40,7 @@ from tunable_planner import TunablePlanner  # noqa: E402
 
 CONTROLLER = "wp9_memory_planner"
 ARMS = {f"{base}_memory": base for base in ("joint", "per_knob", "one_knob")}
+BELIEFS = (0.5, 0.75, 1.25, 1.5, 2.0)       # how fast the servers are taken to be, in times of what they are
 UNSUPPORTED = ("belief_scale", "headroom_calibration", "quality_weight")
 DIGITS = 10                 # what a candidate is worth is rounded, so that no plan hangs on a processor's last bit
 _Z = np.linspace(-8.0, 8.0, 16001)
@@ -66,6 +71,18 @@ class Pools:
         """memory_plant.Service.rate for every column."""
         k = np.minimum(inside, self.room)
         return np.where(k <= self.replicas, k, self.replicas ** (1.0 - self.theta) * k ** self.theta) / self.l0_s
+
+
+def believing(arm: str, speed: float) -> str:
+    """The name of the arm whose planner takes the servers to be `speed` times as fast as they are."""
+    return f"{arm}@{speed:g}"
+
+
+def believed(services: Mapping[str, memory_plant.Service], speed: float) -> dict[str, memory_plant.Service]:
+    """The servers' laws if every one of them were `speed` times as fast."""
+    if not speed > 0.0:
+        raise ValueError(f"servers cannot be {speed} times as fast")
+    return {tier: dataclasses.replace(law, l0_s=law.l0_s / speed) for tier, law in services.items()}
 
 
 def pools_of(states: Sequence[model.TenantState], services: Mapping[str, memory_plant.Service]) -> Pools:
@@ -122,10 +139,12 @@ def tail_factor(hit: float, sigma: float) -> float:
 
 
 def outlook(plant: memory_plant.MemoryPlant, tenant: str, states: Sequence[model.TenantState],
-            offered: Sequence[float], target_s: float) -> Outlook:
-    """The steps ahead if `offered` requests come in them and one of the `states`, which all serve, is held."""
+            offered: Sequence[float], target_s: float,
+            services: Mapping[str, memory_plant.Service] | None = None) -> Outlook:
+    """The steps ahead if `offered` requests come in them and one of the `states`, which all serve, is held; served
+    by the plant's laws, or by those that somebody believes in."""
     line = plant.lines.get(tenant) or memory_plant.Line()
-    n, pools = PER_STEP * len(offered), pools_of(states, plant.services)
+    n, pools = PER_STEP * len(offered), pools_of(states, services or plant.services)
     hit = np.array([model.hit_rate(s.cache_mb) for s in states])
     new = np.repeat(np.outer(np.asarray(offered, dtype=float) / PER_STEP, 1.0 - hit), PER_STEP, axis=0)
     came = line.inside + np.vstack([np.zeros(len(states)), np.cumsum(new, axis=0)])
@@ -150,13 +169,14 @@ class RememberingPlanner(TunablePlanner):
 
     name = CONTROLLER
 
-    def __init__(self, configs: dict, **params) -> None:
+    def __init__(self, configs: dict, believed_speed: float = 1.0, **params) -> None:
         super().__init__(configs, **params)
         if used := [name for name in UNSUPPORTED if getattr(self, name, None)]:
             raise ValueError(f"the planner that remembers has no {', '.join(used)}")
         if memory_plant.MemoryPlant.running is None:
             raise RuntimeError("a planner that remembers runs on the plant with memory only")
         self.lines_of = memory_plant.MemoryPlant.running
+        self.laws = believed(self.lines_of.services, believed_speed)
 
     def plan(self, states: dict, demands: dict, *args, **kwargs) -> dict:
         self._held = states
@@ -176,7 +196,7 @@ class RememberingPlanner(TunablePlanner):
         target_s = model.SLO_BASE_MS["ai"] * model.SLO_CLASS_FACTOR[config.slo_class] / 1000.0
         offered = [d.rps.get(KIND, 0.0) * STEP_S * self.lines_of.load for d in demands]
         serving = [s for s in states if s.tier in SERVING]
-        ahead = outlook(self.lines_of, tid, serving, offered, target_s)
+        ahead = outlook(self.lines_of, tid, serving, offered, target_s, self.laws)
         over = np.maximum(0.0, ahead.p95_s / target_s - 1.0)
         column = {s: i for i, s in enumerate(serving)}
         out = []
@@ -195,6 +215,12 @@ def register() -> None:
     arms.FACTORIES[CONTROLLER] = RememberingPlanner
     for name, base in ARMS.items():
         published = arms.ARMS[base]
-        arms.ARMS[name] = dataclasses.replace(
+        ours = dataclasses.replace(
             published, name=name, controller=CONTROLLER, maps_to=f"{base} with memory_planner.RememberingPlanner",
             description=f"{published.description}; lateness by the laws of the plant with memory")
+        arms.ARMS[name] = ours
+        for speed in BELIEFS:
+            mistaken = believing(name, speed)
+            arms.ARMS[mistaken] = dataclasses.replace(
+                ours, name=mistaken, fixed=(*ours.fixed, ("believed_speed", speed)),
+                description=f"{ours.description}, the servers taken to be {speed:g} times as fast as they are")
