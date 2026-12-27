@@ -8,8 +8,9 @@ schedules of its own.
   the twin      run again on every schedule's own demand: does it know what a live run costs?
   the account   account.py's two tests, on these schedules
   the power     of every claim of main_design.json: the share of made-up campaigns in which it is supported. A made-up
-                campaign is the twin on new demands plus the pilot's difference between live and twin: the mean of that
-                difference per regime and arm, times a share of 1, 0.5 or 0, and the scatter of whole schedules around it
+                campaign is the twin on new demands plus the pilot's difference between live and twin: that
+                difference's mean per regime and arm, times a share of 1, 0.5 or 0, and the scatter of whole
+                schedules around it
 
     python pilot_report.py --runs pilot_runs --out PILOT.md
 """

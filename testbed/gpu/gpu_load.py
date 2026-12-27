@@ -56,7 +56,7 @@ SKIP_S = 15.0                # a loop's first seconds are not used
 # The server's settings on trial. These cards are too old for FlashAttention 2 (compute capability 7.5). vLLM 0.11's
 # only engine then takes FlexAttention, which reached 114 tokens/s with 64 requests, and its xformers refuses the
 # cards. vLLM 0.9.2 still has the engine before that one, whose xformers runs on them. Both settings answered about
-# 500 tokens/s with 64 requests; without graphs the batches were more even (probe/PROBE.md).
+# 500 tokens/s with 64 requests; only without graphs did a streamed request see each batch's own time (probe/PROBE.md).
 ENGINES: dict[str, tuple[tuple[str, ...], dict[str, str]]] = {
     "graphs": ((), {"VLLM_USE_V1": "0"}),
     "eager": (("--enforce-eager",), {"VLLM_USE_V1": "0"}),
