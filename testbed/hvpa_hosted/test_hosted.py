@@ -25,13 +25,27 @@ def container(job: dict) -> dict:
 def test_inside_the_block_a_generator_asks_for_a_tenth_of_a_core_and_nothing_else_changes():
     before, curve = hosted.live.k6_job("x"), hosted.cs.job(0.5, 60.0)
     with hosted.fitted():
-        for made, own in ((hosted.live.k6_job("x"), before), (hosted.cs.job(0.5, 60.0), curve)):
+        started_when_due = hosted.cs.job(0.5, 60.0)
+        assert container(started_when_due)["command"][:3] == ["python", "-u", "/m/due_arrivals.py"]
+        container(started_when_due)["command"][2] = "/m/cpu_curve.py"
+        for made, own in ((hosted.live.k6_job("x"), before), (started_when_due, curve)):
             assert container(made)["resources"]["requests"]["cpu"] == "100m"
             container(made)["resources"]["requests"]["cpu"] = container(own)["resources"]["requests"]["cpu"]
             assert made == own and container(own)["resources"]["limits"]["cpu"] == "1"
         assert (hosted.pilot.ATTEMPTS, hosted.cs.LIVE_RESERVE) == (1, pytest.approx(0.35))
     assert hosted.live.k6_job("x") == before and hosted.cs.job(0.5, 60.0) == curve
     assert (hosted.pilot.ATTEMPTS, hosted.cs.LIVE_RESERVE) == (3, 1.25)
+
+
+def test_the_calibrations_config_map_holds_its_program_too(monkeypatch):
+    asked = []
+    monkeypatch.setattr(hosted.cs, "kubectl", lambda *args, **kwargs: asked.append(args) or "")
+    with hosted.fitted():
+        hosted.cs.kubectl("create", "configmap", "wp17-measure", "--from-file=a.py")
+        hosted.cs.kubectl("apply", "-f", "-", stdin="x")
+    assert asked == [("create", "configmap", "wp17-measure", "--from-file=a.py",
+                      f"--from-file={hosted.DUE_ARRIVALS}"), ("apply", "-f", "-")]
+    assert hosted.DUE_ARRIVALS.exists()
 
 
 def test_after_a_rollout_the_network_gets_time_to_forget_the_old_pod(monkeypatch):

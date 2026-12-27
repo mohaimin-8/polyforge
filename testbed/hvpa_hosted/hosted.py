@@ -7,6 +7,8 @@ and what a fresh machine makes needless:
   - the load generators (k6, and the calibration's) ask the scheduler for 0.1 core instead of one. The
     calibration's used at most 0.05 of its core on the laptop (testbed/hvpa/DEVIATIONS.md, 16 November). Their
     limit stays one core;
+  - the calibration starts a request's thread when the request is due (measure/due_arrivals.py): all of a minute's
+    threads at once did not fit its Job (27 December, the third and the fourth calibration);
   - the calibration measures the horizontal points that fit three cores (POINTS);
   - after a rollout the first request waits SETTLE_S. On these fast machines it could still be sent to the pod that
     was just replaced, and then hung for two minutes (27 December, the second calibration);
@@ -56,6 +58,7 @@ SPEED_TOLERANCE = 0.10    # of the calibration machine's, as host_speed.TOLERANC
 NODE_TOLERANCE = 0.01     # cores
 SETTLE_S = 15.0
 CALIBRATION, MACHINE = "calibration.json", "machine.json"      # in a calibration's folder
+DUE_ARRIVALS = HERE / "measure" / "due_arrivals.py"
 
 
 def smaller(make: Callable[..., dict]) -> Callable[..., dict]:
@@ -65,6 +68,25 @@ def smaller(make: Callable[..., dict]) -> Callable[..., dict]:
         made["spec"]["template"]["spec"]["containers"][0]["resources"]["requests"]["cpu"] = GENERATOR_CPU
         return made
     return job
+
+
+def with_due_arrivals(make: Callable[..., dict]) -> Callable[..., dict]:
+    """The calibration's Job, smaller, with DUE_ARRIVALS as its program: that runs cpu_curve.py."""
+    def job(*args: object, **kwargs: object) -> dict:
+        made = smaller(make)(*args, **kwargs)
+        container = made["spec"]["template"]["spec"]["containers"][0]
+        container["command"] = [f"/m/{DUE_ARRIVALS.name}" if part == "/m/cpu_curve.py" else part
+                                for part in container["command"]]
+        return made
+    return job
+
+
+def shipping_it(kubectl: Callable[..., str]) -> Callable[..., str]:
+    """kubectl, putting DUE_ARRIVALS into the config map of the calibration's code."""
+    def ask(*args: str, **kwargs: object) -> str:
+        more = (f"--from-file={DUE_ARRIVALS}",) if args[:2] == ("create", "configmap") else ()
+        return kubectl(*args, *more, **kwargs)
+    return ask
 
 
 def settled(rollout: Callable[..., None]) -> Callable[..., None]:
@@ -95,19 +117,14 @@ def on_pods(check: Callable[..., list[str]]) -> Callable[..., list[str]]:
 def fitted() -> Iterator[None]:
     """testbed/hvpa's modules fitted to a hosted machine inside the block."""
     reserve = cs.cpu_cores(GENERATOR_CPU) + PLANNER_CPU
-    changes = ((live, "k6_job", smaller(live.k6_job)), (cs, "job", smaller(cs.job)), (cs, "REPLICA_POINTS", POINTS),
-               (cs, "LIVE_RESERVE", reserve), (pilot, "ATTEMPTS", 1), (cs, "set_level", settled(cs.set_level)),
-               (live, "reset", settled(live.reset)), (smoke_live, "planner_checks", on_pods(smoke_live.planner_checks)),
-               (pilot, "ARMS", four_arms.ARMS), (pilot, "ORDERS", four_arms.ORDERS),
-               (pilot, "contrasts", four_arms.contrasts))
-    kept = [(module, name, getattr(module, name)) for module, name, _ in changes]
-    for module, name, value in changes:
-        setattr(module, name, value)
-    try:
+    with four_arms.changed(
+            (live, "k6_job", smaller(live.k6_job)), (cs, "job", with_due_arrivals(cs.job)),
+            (cs, "kubectl", shipping_it(cs.kubectl)), (cs, "REPLICA_POINTS", POINTS), (cs, "LIVE_RESERVE", reserve),
+            (pilot, "ATTEMPTS", 1), (cs, "set_level", settled(cs.set_level)),
+            (live, "reset", settled(live.reset)), (smoke_live, "planner_checks", on_pods(smoke_live.planner_checks)),
+            (pilot, "ARMS", four_arms.ARMS), (pilot, "ORDERS", four_arms.ORDERS),
+            (pilot, "contrasts", four_arms.contrasts)):
         yield
-    finally:
-        for module, name, value in kept:
-            setattr(module, name, value)
 
 
 def node_free(ask: Callable[..., str] = live.kubectl) -> dict:
