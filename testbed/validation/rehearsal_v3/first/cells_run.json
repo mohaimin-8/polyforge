@@ -1,0 +1,47 @@
+{
+ "protocol": "plan WP11; testbed/validation/cells.py",
+ "seed": 20261227,
+ "targets": {
+  "rank_correlation_min": 0.8,
+  "median_abs_pct_error_max": 0.25,
+  "metrics_with_targets": [
+   "attainment",
+   "cost"
+  ],
+  "metrics_reported": [
+   "mean_latency",
+   "p95_latency",
+   "attainment",
+   "throughput",
+   "cost"
+  ]
+ },
+ "runs_per_cell": 3,
+ "predictions": "written and committed after the in-cluster tier measurements, before any cell runs",
+ "cells": [
+  {
+   "cell": 1,
+   "target_util": 0.5041,
+   "small_share": 0.6738,
+   "stream": "burstgpt/ChatGPT/conv",
+   "pools": [
+    3,
+    1
+   ],
+   "cache": "small",
+   "cores": 5
+  },
+  {
+   "cell": 16,
+   "target_util": 0.7878,
+   "small_share": 0.5615,
+   "stream": "burstgpt/ChatGPT/conv",
+   "pools": [
+    1,
+    1
+   ],
+   "cache": "large",
+   "cores": 3
+  }
+ ]
+}

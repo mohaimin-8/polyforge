@@ -22,7 +22,8 @@ import score  # noqa: E402
 
 FOLDER, PARAMETERS = HERE / "rehearsal_v3", HERE / "calibration_v3" / "parameters.json"
 SCORED_S = 480
-PREDICTED = {"first": {"as first planned": "predictions.json"},
+PREDICTED = {"first": {"as first planned": "predictions.json",
+                       "batches, steps measured": "predictions_measured_steps.json"},
              "second": {"batches, steps on a line": "predictions.json", "k^theta": "predictions_crowd.json",
                         "batches, steps measured": "predictions_measured_steps.json"}}
 
