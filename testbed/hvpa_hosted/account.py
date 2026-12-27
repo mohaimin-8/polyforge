@@ -10,7 +10,8 @@ gain is J(A3) - J(A4), on the same machine and the same demand.
           difference between regimes cannot make it. p is the share of permutations of the losses within the regimes
           that correlate as much or more;
   better  that correlation minus the index's. p is the share of bootstrap samples of the schedules, drawn within the
-          regimes, in which it is not above zero.
+          regimes, in which it is not above zero. An index that never varies ranks nothing: the difference is then
+          undefined and counts as not above zero.
 
 Holm's correction runs over the two. `--runs` gives the same numbers for the records of any plan.
 
@@ -84,7 +85,8 @@ def ranks(values: np.ndarray, regime: np.ndarray) -> np.ndarray:
 
 def correlation(x: np.ndarray, y: np.ndarray, regime: np.ndarray) -> np.ndarray:
     a, b = ranks(x, regime), ranks(y, regime)
-    return (a * b).sum(-1) / np.sqrt((a * a).sum(-1) * (b * b).sum(-1))
+    with np.errstate(invalid="ignore"):          # nan where one of the two never varies
+        return (a * b).sum(-1) / np.sqrt((a * a).sum(-1) * (b * b).sum(-1))
 
 
 def permutation_p(x: np.ndarray, y: np.ndarray, regime: np.ndarray, rng: np.random.Generator, draws: int) -> float:
@@ -119,7 +121,7 @@ def tests(rows: Sequence[Row], alpha: float, draws: int = DRAWS) -> dict[str, di
     rho, rho_index = (float(correlation(v, gain, regime)) for v in (loss, index))
     found = {"rank": {"value": rho, "ci95": interval(of_loss), "p": p_rank},
              "better": {"value": rho - rho_index, "ci95": interval(of_loss - of_index),
-                        "p": float((1 + np.sum(of_loss <= of_index)) / (draws + 1))}}
+                        "p": float((1 + np.sum(~(of_loss > of_index))) / (draws + 1))}}
     adjusted = main_score.stats.holm({name: t["p"] for name, t in found.items()}, list(found))
     return {name: {"claim": CLAIMS[name], "schedules": len(rows), **t, "p_holm": adjusted[name],
                    "supported": adjusted[name] < alpha} for name, t in found.items()}

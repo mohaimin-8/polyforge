@@ -56,6 +56,12 @@ def test_an_index_that_ranks_as_well_is_not_beaten():
     assert found["rank"]["supported"] and not found["better"]["supported"]
 
 
+def test_against_an_index_that_never_varies_nothing_is_shown():
+    found = account.tests([r._replace(index=0.02) for r in rows(1, slope=0.8)], alpha=0.05, draws=2000)
+    assert found["rank"]["supported"]
+    assert math.isnan(found["better"]["value"]) and found["better"]["p"] == 1.0 and not found["better"]["supported"]
+
+
 def test_without_an_association_the_permutation_rejects_at_its_level():
     rng, regime = np.random.default_rng(4), np.repeat([0, 1], 15)
     ps = [account.permutation_p(rng.normal(size=30), rng.normal(size=30), regime, rng, 400) for _ in range(300)]

@@ -25,10 +25,10 @@ DRAFT = {"draft": True, "alpha": 0.05, "equivalence_margin": 0.02,
          "H8_rank": {"predictor": "mean_index", "gain_of": "A3", "rank_correlation_min": 0.8}}
 
 
-def write(runs: Path, regime: tuple[int, float], k: int, arm: str, cost: float, loss: float) -> None:
+def write(runs: Path, regime: tuple[int, float], k: int, arm: str, cost: float, loss: float, index: float) -> None:
     path = pilot.record_path(runs, *regime, k, arm)
     path.parent.mkdir(parents=True, exist_ok=True)
-    decisions = [{"loss": loss, "index": 0.02}, {"loss": loss, "index": 0.03}, {"loss": float("nan"), "index": 0.01}]
+    decisions = [{"loss": loss, "index": index}, {"loss": loss, "index": index}, {"loss": float("nan"), "index": index}]
     path.write_text(json.dumps({
         "arm": arm, "k6_job": "succeeded", "k6": {"requests": 1000, "attainment": 1.0}, "power": {},
         "watch": {"cost": cost, "max_gap_s": 10.0, "resizes": 2, "reversals": 1},
@@ -40,10 +40,10 @@ def make_runs(runs: Path, schedules: int, dearer: dict[str, float], seed: int = 
     rng = np.random.default_rng(seed)
     for lr in LAPTOP["live_regimes"]:
         for k in range(schedules):
-            loss = float(rng.uniform(0.5, 1.5))
+            loss, index = float(rng.uniform(0.5, 1.5)), float(rng.uniform(0.01, 0.03))
             for arm in four_arms.ARMS:
                 extra = dearer.get(arm, 0.0) * (loss if arm == "A3" else 1.0) + float(rng.normal(0, 0.05))
-                write(runs, (lr["width"], lr["sigma"]), k, arm, 1.0 + extra, loss)
+                write(runs, (lr["width"], lr["sigma"]), k, arm, 1.0 + extra, loss, index)
 
 
 @pytest.fixture
@@ -68,7 +68,7 @@ def test_the_plan_sizes_nine_contrasts_in_whole_blocks_and_runs_four_arms(pilot_
 @pytest.fixture
 def scored(pilot_runs, tmp_path) -> dict:
     plan = campaign.make_plan(pilot_runs, PREDICTIONS, draw())
-    make_runs(tmp_path / "runs", max(r["schedules_n"] for r in plan["regimes"]), {"A3": 0.3, "A1": 1.0, "A2": 0.0}, 1)
+    make_runs(tmp_path / "runs", max(r["schedules_n"] for r in plan["regimes"]), {"A3": 0.3, "A1": 1.0, "A2": -0.1}, 1)
     return {"plan": plan, "runs": tmp_path / "runs",
             "score": campaign.score(plan, tmp_path / "runs", DRAFT, PREDICTIONS)}
 
@@ -78,8 +78,8 @@ def test_the_score_supports_what_is_there_and_not_what_is_not(scored):
     assert len(by) == 9
     assert all(c["supported"] == (arm != "A2") for (_, _, arm), c in by.items())
     account = scored["score"]["account"]
-    assert account["rank"]["supported"] and account["rank"]["schedules"] == \
-        sum(r["schedules_n"] for r in scored["plan"]["regimes"])
+    assert account["rank"]["supported"] and account["better"]["supported"]
+    assert account["rank"]["schedules"] == sum(r["schedules_n"] for r in scored["plan"]["regimes"])
     assert scored["score"]["decisions_without_loss"] == account["rank"]["schedules"]
 
 
