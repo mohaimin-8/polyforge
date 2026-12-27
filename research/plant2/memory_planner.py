@@ -89,18 +89,21 @@ def departures(came: np.ndarray, new: np.ndarray, gone: np.ndarray, pools: Pools
     return left
 
 
-def entries(came: np.ndarray, new: np.ndarray, left: np.ndarray, pools: Pools) -> np.ndarray:
-    """The sub-step in which the arrivals of each sub-step get their slot (memory_plant.entries). Behind the last one
-    the pool goes on at its full rate, because whoever is left there waits for a slot."""
+def entries(came: np.ndarray, new: np.ndarray, left: np.ndarray, pools: Pools) -> tuple[np.ndarray, np.ndarray]:
+    """The sub-step in which the arrivals of each sub-step get their slot (memory_plant.entries), and how many they
+    find in the pool then. Behind the last sub-step nobody comes any more, and the pool goes on at its full rate for as
+    long as anybody waits for a slot."""
     n, own = len(new), np.arange(len(new))
-    full, out = pools.rate(pools.room) * DT_S, np.empty(new.shape, dtype=int)
+    full, inside = pools.rate(pools.room) * DT_S, came - left
+    entry, found = np.empty(new.shape, dtype=int), np.empty(new.shape)
     for c, room in enumerate(pools.room):
         need = came[:n, c] + 0.5 * new[:, c] - room             # so many must have left before
         at = np.searchsorted(left[:, c], need)
         after = at > n
         at[after] = n + np.ceil((need[after] - left[n, c]) / full[c])
-        out[:, c] = np.maximum(at, own)
-    return out
+        entry[:, c] = np.maximum(at, own)
+        found[:, c] = inside[np.minimum(entry[:, c], n), c] - np.maximum(at - n, 0) * full[c]
+    return entry, found
 
 
 def on_time(target_s: float, wait_s: np.ndarray, service_s: np.ndarray, sigma: float) -> np.ndarray:
@@ -126,11 +129,10 @@ def outlook(plant: memory_plant.MemoryPlant, tenant: str, states: Sequence[model
     new = np.repeat(np.outer(np.asarray(offered, dtype=float) / PER_STEP, 1.0 - hit), PER_STEP, axis=0)
     came = line.inside + np.vstack([np.zeros(len(states)), np.cumsum(new, axis=0)])
     left = departures(came, new, timed_out(line, n), pools)
-    entry = entries(came, new, left, pools)
+    entry, found = entries(came, new, left, pools)
     own = np.arange(n)[:, None]
     wait = np.where(entry > own, (entry - own - 0.5) * DT_S, 0.0)
-    found = np.take_along_axis(came - left, np.minimum(entry, n), axis=0)
-    crowd = np.where(entry > n, pools.room, np.minimum(found + 1.0, pools.room)) / pools.replicas
+    crowd = np.minimum(found + 1.0, pools.room) / pools.replicas
     service = pools.l0_s * np.maximum(1.0, crowd) ** (1.0 - pools.theta)
 
     def per_step(x: np.ndarray) -> np.ndarray:

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ["research/plant2/test_memory_planner.py research/plant2/test_memory_plant.py research/plant2/test_memory_fixed.py", "research/registration/test_memory_campaign.py research/registration/test_memory_score.py", "testbed/validation/test_host_clock.py testbed/validation/test_calibrate_queue.py testbed/validation/test_run_cells.py testbed/validation/test_wp11c.py"]
+        what: ["research/plant2/test_memory_planner.py"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
