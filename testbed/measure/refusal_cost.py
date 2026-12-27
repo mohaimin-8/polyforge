@@ -19,6 +19,7 @@ That is the light plant if a refused request takes less than sqrt(1/20) = 22% of
 the full plant if it takes more.
 
     python refusal_cost.py --out ../out/refusal_cost      # about 15 min: blocks.json and REFUSAL_COST.md
+    python refusal_cost.py --out refusal_cost --report-only     # the report again, from the blocks kept there
 """
 
 from __future__ import annotations
@@ -328,10 +329,21 @@ def report(blocks: Sequence[Mapping]) -> str:
         f"requests that the cache answered, not counted: {hits}.", ""])
 
 
+def write_report(out: Path) -> None:
+    """REFUSAL_COST.md from the blocks beside it."""
+    text = report(json.loads((out / "blocks.json").read_text(encoding="utf-8"))["blocks"])
+    (out / "REFUSAL_COST.md").write_text(text, encoding="utf-8", newline="\n")
+    print(text)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--report-only", action="store_true", help="rebuild the report of --out, measure nothing")
     args = ap.parse_args(argv)
+    if args.report_only:
+        write_report(args.out)
+        return 0
     if (args.out / "blocks.json").exists():
         raise SystemExit(f"{args.out} holds a measurement already; choose another folder")
     args.out.mkdir(parents=True, exist_ok=True)
@@ -344,8 +356,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     record = {"started": started, "finished": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "host": load_curve.host_facts(),
               "rate_per_s": RATE_PER_S, "served_workers": SERVED_WORKERS, "projects": PROJECTS, "blocks": blocks}
     (args.out / "blocks.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
-    (args.out / "REFUSAL_COST.md").write_text(report(blocks), encoding="utf-8", newline="\n")
-    print(report(blocks))
+    write_report(args.out)
     return 0
 
 
