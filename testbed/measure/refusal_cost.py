@@ -121,14 +121,24 @@ def sender(address: tuple[str, int], method: str, path: str, key: str, body: Cal
     """Requests over one kept connection per thread, as a client with a pool sends them."""
     local = threading.local()
 
-    def send(n: int) -> str:
-        if getattr(local, "http", None) is None:
-            local.http = http.client.HTTPConnection(*address, timeout=120)
+    def ask(n: int) -> str:
         headers = {"Content-Type": "application/json", "X-PolyForge-API-Key": key}
         local.http.request(method, path, body=body(n), headers=headers)
         reply = local.http.getresponse()
         reply.read()
         return HIT if reply.getheader("X-PolyForge-Cache") == "hit" else str(reply.status)
+
+    def send(n: int) -> str:
+        kept = getattr(local, "http", None) is not None
+        if not kept:
+            local.http = http.client.HTTPConnection(*address, timeout=120)
+        try:
+            return ask(n)
+        except (http.client.RemoteDisconnected, ConnectionError):
+            local.http = None
+            if not kept:
+                raise
+        return send(n)          # the server had closed the kept connection between two blocks: a new one, once
     return send
 
 

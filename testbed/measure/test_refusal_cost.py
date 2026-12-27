@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import http.client
 import json
+import socketserver
 import subprocess
+import threading
 
 import pytest
 
@@ -108,3 +111,38 @@ def test_only_running_containers_on_the_path_are_counted(monkeypatch):
                       pod("prometheus", "running", "c")]}
     monkeypatch.setattr(rc.run_cells, "kubectl", lambda *a: json.dumps(pods))
     assert rc.containers() == {"a": "ai-gateway"}
+
+
+class OneAnswerPerConnection(socketserver.StreamRequestHandler):
+    """Answers as if the connection stayed open, then closes it, as a server does after its idle time."""
+
+    answers = True
+
+    def handle(self) -> None:
+        while self.rfile.readline() not in (b"\r\n", b""):
+            pass
+        if self.answers:
+            self.wfile.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+
+
+class NoAnswer(OneAnswerPerConnection):
+    answers = False
+
+
+def asked(handler: type, times: int) -> list[str]:
+    with socketserver.ThreadingTCPServer(("127.0.0.1", 0), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            send = rc.sender(server.server_address, "GET", "/", "key", lambda n: None)
+            return [send(n) for n in range(times)]
+        finally:
+            server.shutdown()
+
+
+def test_a_kept_connection_that_the_server_has_closed_is_opened_again():
+    assert asked(OneAnswerPerConnection, 3) == ["200", "200", "200"]
+
+
+def test_a_server_that_answers_nothing_is_not_asked_for_ever():
+    with pytest.raises((http.client.RemoteDisconnected, ConnectionError)):
+        asked(NoAnswer, 1)
