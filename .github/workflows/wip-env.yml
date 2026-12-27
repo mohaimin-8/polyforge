@@ -18,7 +18,7 @@ jobs:
           PACKAGES=$(python - <<'P'
           import ast, pathlib
           tree = ast.parse(pathlib.Path("research/calibration/kernels/polyforge-gpu-cells/polyforge-gpu-cells.py").read_text())
-          print(*next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == "PACKAGES"))
+          print(*next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "PACKAGES"))
           P
           )
           echo "packages: $PACKAGES"
