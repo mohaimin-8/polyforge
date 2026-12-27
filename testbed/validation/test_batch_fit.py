@@ -57,3 +57,8 @@ def test_the_costs_give_back_the_lone_line_and_the_shared_time():
     assert bf.mean_request_s(c, 100, 40) == pytest.approx(-0.2 + 3.5 + 4.4)
     assert bf.mean_request_s(c, 100, 40, 4) == pytest.approx(-0.2 + 3.5 + 4.4 * (0.4 + 0.6 / 4))
     assert c["cores"] == 1 and c["base_s"] + c["per_answer_s"] == pytest.approx(0.11)
+
+
+def test_rounding_keeps_the_shape_and_twelve_digits():
+    tree = {"a": [1 / 3, 2], "b": {"c": "x", "d": np.float64(2 / 3)}, "e": True}
+    assert batch_fit.rounded(tree) == {"a": [0.333333333333, 2], "b": {"c": "x", "d": 0.666666666667}, "e": True}

@@ -196,9 +196,10 @@ def fit(rows: Sequence[Served], meta: Mapping) -> dict:
     for tier in TIERS:
         tiers[tier]["theta"] = values[f"theta_{tier}"]
         tiers[tier]["batch"] = batch_fit.costs(lines[tier], batches["share"][tier], qs.CORES[tier])
-    return {"tiers": tiers, "gamma": values["gamma"], "standard_errors": errors, "batches": batches,
-            "residual_sd": float(np.std(left, ddof=3)), "alone": lone_loops(rows, meta, lines),
-            "loops": [{**m.__dict__, "fitted": m.speed / math.exp(e)} for m, e in zip(measured, left)]}
+    return batch_fit.rounded(
+        {"tiers": tiers, "gamma": values["gamma"], "standard_errors": errors, "batches": batches,
+         "residual_sd": float(np.std(left, ddof=3)), "alone": lone_loops(rows, meta, lines),
+         "loops": [{**m.__dict__, "fitted": m.speed / math.exp(e)} for m, e in zip(measured, left)]})
 
 
 def plant(parameters: Mapping) -> qs.Plant:
@@ -250,8 +251,8 @@ def batch_lines(p: Mapping) -> list[str]:
     """The batch law's costs, and the same loops beside it."""
     b = p["batches"]
     e = b["standard_errors"]
-    out = ["The same loops, batch by batch (`batch_fit.py`): milliseconds of a batch, with the host to itself. The share "
-           "is that of an answer token's lone time which every further answer under way adds.", "",
+    out = ["The same loops, batch by batch (`batch_fit.py`): milliseconds of a batch, with the host to itself. The "
+           "share is that of an answer token's lone time which every further answer under way adds.", "",
            "| tier | fixed part | per answer under way | per prompt token | per prompt | share (se) |",
            "|---|---:|---:|---:|---:|---|"]
     for t, x in p["tiers"].items():

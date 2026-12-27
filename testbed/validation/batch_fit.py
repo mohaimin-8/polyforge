@@ -14,13 +14,25 @@ With k requests in service and every slot of the loop taken, a pod needs for one
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 
 START = 0.35             # where the search for a share begins
 ROUNDS = 100
 SMALL_STEP = 1e-10
+DIGITS = 12              # significant digits of a fitted number that are kept: the last ones differ between machines
+
+
+def rounded(tree: Any) -> Any:
+    """The same tree of mappings and lists, its floats to DIGITS significant digits."""
+    if isinstance(tree, float):
+        return float(f"{tree:.{DIGITS}g}")
+    if isinstance(tree, Mapping):
+        return {k: rounded(v) for k, v in tree.items()}
+    if isinstance(tree, (list, tuple)):
+        return [rounded(v) for v in tree]
+    return tree
 
 
 @dataclass(frozen=True)
@@ -78,7 +90,7 @@ def costs(line: Sequence[float], share: float, cores: int) -> dict[str, float]:
             "prompt_fixed_s": fixed, "cores": cores}
 
 
-def mean_request_s(c: Mapping[str, float], prompt: float, answer: float, in_service: int = 1) -> float:
+def mean_request_s(c: Mapping[str, float], prompt: float, answer: float, in_service: float = 1) -> float:
     """What a pod needs for a request of these lengths with `in_service` like it at a time."""
     return (c["prompt_fixed_s"] + c["per_prompt_s"] * prompt
             + (c["base_s"] / in_service + c["per_answer_s"]) * answer)

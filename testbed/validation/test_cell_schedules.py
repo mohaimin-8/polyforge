@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
+import pandas as pd
 import pytest
 
 HERE = Path(__file__).resolve().parent
@@ -135,6 +137,33 @@ def test_another_seed_draws_other_arrivals_and_another_offset_other_prompts(tmp_
     assert [r["t"] for r in moved["table"]] == [r["t"] for r in first["table"]]
     assert [r["vector_row"] - 1000 for r in moved["table"]] == [r["vector_row"] for r in first["table"]]
     assert moved["meta"]["prompts"]["offset"] == 1000
+
+
+def test_a_stride_gives_every_cell_prompts_of_its_own(tmp_path, monkeypatch):
+    curves, prompts = _curves(tmp_path, mu=0.1), [f"prompt number {i}" for i in range(5000)]
+    np.savez(tmp_path / "counts.npz", s__x=np.random.default_rng(4).poisson(2.0, size=4 * DAY_BINS))
+    (tmp_path / "population.json").write_text(json.dumps(
+        {"workloads": [{"split": "evaluation", "tenants": [{"stream": "s/x", "window": 30}]}]}))
+    cell = {"target_util": 0.6, "small_share": 0.75, "stream": "s/x", "pools": [2, 1], "cache": "small"}
+    (tmp_path / "cells.json").write_text(json.dumps({"cells": [{**cell, "cell": 0}, {**cell, "cell": 2}]}))
+    monkeypatch.setattr(cs.mk, "research_module",
+                        lambda name: SimpleNamespace(COUNTS=tmp_path / "counts.npz", DAY_BINS=DAY_BINS))
+    monkeypatch.setattr(cs.mk, "POPULATION", tmp_path / "population.json")
+    monkeypatch.setattr(cs.mk, "lmsys_first_turns", lambda: iter(prompts))
+    monkeypatch.setattr(cs, "wp6_meta_path", lambda: tmp_path / "not read")
+    monkeypatch.setattr(pd, "read_parquet",
+                        lambda *a, **k: pd.DataFrame({"prompt_bytes": [len(p.encode()) for p in prompts]}))
+
+    def rows(stride: str) -> list[list[int]]:
+        inputs = tmp_path / f"inputs{stride}"
+        assert cs.main(["cells", "--curves", str(curves), "--out", str(tmp_path / f"schedules{stride}"),
+                        "--cells", str(tmp_path / "cells.json"), "--inputs", str(inputs), "--prompt-offset", "100",
+                        "--prompt-stride", stride]) == 0
+        return [sorted(r["vector_row"] for r in cs.read_table(inputs / f"cell{c:02d}.csv.gz")) for c in (0, 2)]
+
+    same, apart = rows("0"), rows("1000")
+    assert same[0][0] == same[1][0] == 100
+    assert [x[0] for x in apart] == [100, 2100] and not set(apart[0]) & set(apart[1])
 
 
 def test_capacity_needs_the_measured_curve(tmp_path):

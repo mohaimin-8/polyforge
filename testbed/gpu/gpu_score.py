@@ -28,14 +28,14 @@ for p in (HERE, HERE.parent / "validation"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-import queue_fit  # noqa: E402
+import batch_fit  # noqa: E402
 import score  # noqa: E402
 import score_queue  # noqa: E402
 
 LATE_S = 0.1
-FORMS = {"requests": "Primary: every request, a queue with memory", "steps": "Declared secondary: the same laws on "
+FORMS = {"batches": "Primary: every request, batch after batch", "steps": "Declared secondary: the same laws on "
          "counts per 10 s step", "static": "Descriptive: the simulator's registered step form"}
-WITH_TARGETS = ("requests", "steps")
+WITH_TARGETS = ("batches", "steps")
 METRICS = ("mean_latency_s", "p95_latency_s", "attainment", "throughput_rps")
 
 
@@ -81,14 +81,12 @@ def score_all(design: Mapping, predictions: Mapping, measured: Mapping[int, Mapp
 
 
 def drift(runs: Path, parameters: Mapping) -> list[str]:
-    """Per round and replica, the speed of single requests after the cells, 1 being the loops' own line."""
+    """Per round and replica, the speed of single requests after the cells, 1 being the calibration's law."""
     out = ["| round | loop | requests | speed |", "|---|---|---:|---:|"]
     for path in sorted(runs.glob("*/*_alone_after_*.csv.gz")):
-        a = parameters["tiers"][path.name.split("_")[0]]["line"]
-        line = (a["intercept_s"], a["per_prompt_token_s"], a["per_answer_token_s"])
+        costs = parameters["tiers"][path.name.split("_")[0]]["costs"]
         rows = [r for r in read_run(path) if not r["error"]]
-        alone = [max(queue_fit.SHORTEST_S, line[0] + line[1] * float(r["prompt_tokens"]) + line[2]
-                     * float(r["answer_tokens"])) for r in rows]
+        alone = [batch_fit.mean_request_s(costs, float(r["prompt_tokens"]), float(r["answer_tokens"])) for r in rows]
         took = sum(float(r["end_s"]) - float(r["start_s"]) for r in rows)
         loop = path.name.removesuffix(".csv.gz")
         out.append(f"| {path.parent.name} | {loop} | {len(rows)} | {sum(alone) / took:.3f} |")
@@ -107,14 +105,14 @@ def report(design: Mapping, result: Mapping, measured: Mapping[int, Mapping], le
     for f, title in FORMS.items():
         used = t if f in WITH_TARGETS else {**t, "metrics_with_targets": []}
         out += [f"## {title}", "", *score.table_rows(result["agreement"][f], used), ""]
-    out += ["## Per cell", "", "| cell | pool | load | stream | attainment, each run | requests | steps | static | "
-            "mean s | requests | steps | failed |", "|---:|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    out += ["## Per cell", "", "| cell | pool | load | stream | attainment, each run | batches | steps | static | "
+            "mean s | batches | steps | failed |", "|---:|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|"]
     for k, x in measured.items():
         c, p = cells[k], result["by_cell"][k]
         out.append(f"| {k} | {c['tier']} x{c['replicas']} | {c['load']:.2f} | {c['stream']} | "
-                   f"{', '.join(f'{a:.3f}' for a in x['between'])} | {p['requests']['attainment']:.3f} | "
+                   f"{', '.join(f'{a:.3f}' for a in x['between'])} | {p['batches']['attainment']:.3f} | "
                    f"{p['steps']['attainment']:.3f} | {p['static']['attainment']:.3f} | {x['mean_latency_s']:.2f} | "
-                   f"{p['requests']['mean_latency_s']:.2f} | {p['steps']['mean_latency_s']:.2f} | {x['failed']} |")
+                   f"{p['batches']['mean_latency_s']:.2f} | {p['steps']['mean_latency_s']:.2f} | {x['failed']} |")
     return "\n".join([*out, "", "## Did the machines drift?", "", *speeds, ""])
 
 

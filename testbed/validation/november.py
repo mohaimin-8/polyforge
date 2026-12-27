@@ -96,8 +96,8 @@ def gamma() -> float:
 
 def parameters() -> dict:
     batches = batch_fit.fit([full_loop(t, n) for t in queue_fit.TIERS for n in (1, *REPLICAS[t])])
-    return {"tiers": {t: tier_parameters(t, batches["share"][t]) for t in queue_fit.TIERS}, "gamma": gamma(),
-            "batches": batches, "slo_ms": SLO_MS}
+    tiers = {t: tier_parameters(t, batches["share"][t]) for t in queue_fit.TIERS}
+    return {**batch_fit.rounded({"tiers": tiers, "gamma": gamma(), "batches": batches}), "slo_ms": SLO_MS}
 
 
 def slower(later: Mapping) -> dict[str, float]:
