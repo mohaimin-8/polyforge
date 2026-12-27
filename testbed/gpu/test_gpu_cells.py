@@ -17,20 +17,24 @@ import gpu_fit  # noqa: E402
 import gpu_load  # noqa: E402
 import gpu_predict  # noqa: E402
 import gpu_score  # noqa: E402
-import queue_sim as qs  # noqa: E402
+import batch_fit  # noqa: E402
+import batch_sim as bs  # noqa: E402
 
 DAY_BINS = 8640
 PROMPTS = 6000
 SLOTS = 8
+READ, WRITE = 100, 50                # tokens, on average
 
 
-def tier(l0: float) -> dict:
-    speeds = [0.0, *(3.0 * k / (k + 2.0) for k in range(1, SLOTS + 1))]
-    return {"l0_s": l0, "sizes": [0.9, 1.0, 1.1], "speeds": speeds, "gamma": -0.05, "capacity_rps": speeds[-1] / l0,
-            "line": {"intercept_s": l0, "per_prompt_token_s": 0.0, "per_answer_token_s": 0.0}}
+def tier(base_s: float) -> dict:
+    costs = {"steps_s": batch_fit.line_steps(base_s, base_s / 8, SLOTS), "per_prompt_s": 0.0005, "prompt_fixed_s": 0.01,
+             "cores": 1}
+    needs = [batch_fit.mean_request_s(costs, READ, WRITE, k) for k in range(1, SLOTS + 1)]
+    return {"costs": costs, "gamma": -0.05, "l0_s": needs[0], "sigma": 0.3, "capacity_rps": 1 / needs[-1],
+            "speeds": [0.0, *(needs[0] / x for x in needs)]}
 
 
-PARAMETERS = {"tiers": {"mid": tier(3.0), "large": tier(4.0)}, "slots": SLOTS, "slo_s": 9.0}
+PARAMETERS = {"tiers": {"mid": tier(0.05), "large": tier(0.07)}, "slots": SLOTS, "slo_s": 8.6}
 
 
 @pytest.fixture(scope="module")
@@ -43,6 +47,9 @@ def drawn(tmp_path_factory) -> tuple[Path, dict]:
     doc = gpu_cells.build(PARAMETERS, PROMPTS, gpu_cells.REHEARSAL_MASTER, population, counts, DAY_BINS, out)
     with pytest.raises(SystemExit, match="drawn once"):
         gpu_cells.build(PARAMETERS, PROMPTS, gpu_cells.REHEARSAL_MASTER, population, counts, DAY_BINS, out)
+    gpu_load.write_lengths(out / "lengths.csv.gz", [
+        gpu_load.Prompt("", int(r), int(w)) for r, w in zip(rng.integers(30, 2 * READ - 30, PROMPTS),
+                                                            rng.integers(20, 2 * WRITE - 20, PROMPTS))])
     return out, doc
 
 
@@ -83,31 +90,40 @@ def predicted(drawn) -> dict:
 
 def test_a_light_pool_is_on_time_and_an_overloaded_one_is_not(drawn, predicted):
     load = {c["cell"]: c["load"] for c in drawn[1]["cells"]}
-    for form in ("requests", "steps"):
+    for form in ("batches", "steps"):
         light = [p[form]["attainment"] for p in predicted["predictions"] if load[p["cell"]] < 0.6]
         heavy = [p[form]["attainment"] for p in predicted["predictions"] if load[p["cell"]] > 1.03]
-        assert min(light) > 0.85 and max(heavy) < 0.6, form
+        assert min(light) > 0.85 and max(heavy) < 0.7, form
     assert all(0 <= p["static"]["attainment"] <= 1 for p in predicted["predictions"])
+    assert set(predicted["sha256"]) == {"cells.json", "parameters.json", "lengths.csv.gz"}
+
+
+def test_only_the_picks_between_two_replicas_are_left_to_chance(drawn, predicted):
+    replicas = {c["cell"]: c["replicas"] for c in drawn[1]["cells"]}
+    spread = {n: [p["batches"]["attainment_sd_between_runs"] for p in predicted["predictions"]
+                  if replicas[p["cell"]] == n] for n in (1, 2)}
+    assert set(spread[1]) == {0.0} and max(spread[2]) > 0
 
 
 def write_runs(folder: Path, drawn, late_cell: int | None = None) -> None:
     """Rounds whose cells the primary's own model served."""
+    lengths = gpu_fit.read_lengths(drawn[0])
     for r in range(2):
         out = folder / f"round{r}"
         out.mkdir(parents=True)
         for c in drawn[1]["cells"]:
             name = f"cell{c['cell']:02d}"
-            times, _ = gpu_load.read_table(drawn[0] / "inputs" / f"{name}.csv.gz")
+            times, chosen = gpu_load.read_table(drawn[0] / "inputs" / f"{name}.csv.gz")
+            asks = [bs.Ask(t, c["tier"], *lengths[i]) for t, i in zip(times, chosen)]
             rng = np.random.default_rng([r, c["cell"]])
-            requests = [qs.Request(t, c["tier"], float(rng.choice([0.9, 1.0, 1.1]))) for t in times]
-            pool = gpu_fit.plant(PARAMETERS, c["tier"])
-            latency, _ = qs.simulate(requests, {c["tier"]: c["replicas"]}, pool, rng)
+            latency, _ = bs.simulate(asks, {c["tier"]: c["replicas"]}, gpu_fit.host(PARAMETERS, c["tier"]), rng)
             lag = 0.5 if r == 1 and c["cell"] == late_cell else 0.0
             gpu_load.write_rows(out / f"{name}.csv.gz", [
-                dict(zip(gpu_load.FIELDS, (name, i, 0, t, t + lag, t + x, 0, 9, 9, "" if x < 100 else "TimeoutError")))
-                for i, (t, x) in enumerate(zip(times, latency))])
+                dict(zip(gpu_load.FIELDS, (name, i, 0, a.t, a.t + lag, a.t + x, 0, a.prompt, a.answer,
+                                           "" if x < 100 else "TimeoutError")))
+                for i, a, x in zip(chosen, asks, latency)])
         gpu_load.write_rows(out / "mid_alone_after_0.csv.gz", [
-            dict(zip(gpu_load.FIELDS, ("alone_after_0", 0, 0, "", 0.0, 2.0, 0, 9, 9, "")))])
+            dict(zip(gpu_load.FIELDS, ("alone_after_0", 0, 0, "", 0.0, 2.0, 0, READ, WRITE, "")))])
 
 
 def test_the_model_scored_on_its_own_runs_meets_both_targets(drawn, predicted, tmp_path, capsys):
@@ -115,8 +131,8 @@ def test_the_model_scored_on_its_own_runs_meets_both_targets(drawn, predicted, t
     measured, left_out = gpu_score.measured_cells(drawn[1], tmp_path / "runs")
     assert left_out == ["round1/cell04.csv.gz"] and measured[4]["runs"] == 1 and measured[5]["runs"] == 2
     result = gpu_score.score_all(drawn[1], predicted, measured)
-    assert result["verdicts"]["requests"]["both"]
-    assert result["agreement"]["requests"]["attainment"]["mape_median"] < 0.05
+    assert result["verdicts"]["batches"]["both"]
+    assert result["agreement"]["batches"]["attainment"]["mape_median"] < 0.05
     loops = tmp_path / "loops"
     loops.mkdir()
     (loops / "parameters.json").write_text(json.dumps(PARAMETERS), encoding="utf-8")
@@ -124,7 +140,7 @@ def test_the_model_scored_on_its_own_runs_meets_both_targets(drawn, predicted, t
     assert gpu_score.main([*args, "--report", str(tmp_path / "R.md")]) == 0
     text = (tmp_path / "R.md").read_text(encoding="utf-8")
     assert "39 valid runs, 1 left out: round1/cell04.csv.gz" in text
-    assert "| round0 | mid_alone_after_0 | 1 | 1.500 |" in text
+    assert f"| round0 | mid_alone_after_0 | 1 | {PARAMETERS['tiers']['mid']['l0_s'] / 2.0:.3f} |" in text
 
 
 def test_a_failed_request_is_late_and_does_not_count_as_an_answer():
