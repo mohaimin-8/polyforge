@@ -149,9 +149,16 @@ def test_keda_alone_keeps_the_size_of_its_pods_and_follows_the_rate():
         arm = qt.Keda(PLANT, cpu, 0.5)
         found = qt.run(arm, PLANT, np.array([5.0] * 40 + [25.0] * 60), seed=1)
         assert found["cores"][0] == pytest.approx(1.0) and {c / cpu % 1 for c in found["cores"]} == {0.0}
-        low, high = (min(8, int(np.ceil(rate / (0.5 * PLANT.capacity_rps(cpu))))) for rate in (5.0, 25.0))
-        assert found["pods"][-1] == min(high, int(3.29 / cpu)) or found["pods"][-1] == high
-        assert found["pods"][28] == arm.pods and found["pods"][35] == low        # none goes in the first 5 minutes
+        for step, rate in ((35, 5.0), (-1, 25.0)):
+            wanted = min(8.0, rate / arm.target_rps)
+            assert wanted / 1.1 <= found["pods"][step] < wanted + 1              # the HPA's tolerance is 10%
+        assert found["pods"][28] == arm.pods                                     # none goes in the first 5 minutes
+
+
+def test_a_shorter_window_takes_pods_away_sooner():
+    load = np.array([25.0] * 30 + [5.0] * 60)
+    default, short = (qt.run(qt.Keda(PLANT, 0.5, 0.5, w), PLANT, load, seed=1)["pods"] for w in (300.0, 60.0))
+    assert default[:30] == short[:30] and default[45] > short[45] and default[-1] == short[-1]
 
 
 def test_the_demand_is_a_share_of_h8s_and_the_same_for_every_arm():

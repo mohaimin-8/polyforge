@@ -146,11 +146,13 @@ def keda_vpa(plant: service_plant.Plant, share: float) -> Autoscalers:
 
 
 class Keda:
-    """KEDA on the request rate with pods of a size chosen beforehand: its reading every 30 s, the HPA's sync every 15 s
-    with the default behaviour. `share`: of what one such pod can serve, as the target."""
+    """KEDA on the request rate with pods of a size chosen beforehand: its reading every 30 s, the HPA's sync every 15 s.
+    `share`: of what one such pod can serve, as the target. `window_s`: how long the HPA waits before it takes a pod
+    away (stabilizationWindowSeconds, 300 by default); the rest of its behaviour is the default."""
 
-    def __init__(self, plant: service_plant.Plant, cpu: float, share: float) -> None:
-        self.cpu, self.target_rps = cpu, share * plant.capacity_rps(cpu)
+    def __init__(self, plant: service_plant.Plant, cpu: float, share: float,
+                 window_s: float = k8s_hpa.SCALE_DOWN_WINDOW_S) -> None:
+        self.cpu, self.target_rps, self.window_s = cpu, share * plant.capacity_rps(cpu), window_s
         self.pods, self.rate = max(1, round(math.prod(INITIAL) / cpu)), 0.0
         self.history = first_history(self.pods)
 
@@ -161,9 +163,11 @@ class Keda:
         if twin.ticks(view.now, twin.KEDA_POLL_S):
             self.rate = view.rate
         if twin.ticks(view.now, twin.HPA_SYNC_S):
-            at = math.ceil(view.now / twin.HPA_SYNC_S - twin.EPS) * twin.HPA_SYNC_S
-            ratio = self.rate / max(1, len(cl.pods)) / self.target_rps
-            n, self.history = k8s_hpa.reconcile(self.history, at, len(cl.pods), ratio, lattice.RMIN, lattice.RMAX)
+            at, now = math.ceil(view.now / twin.HPA_SYNC_S - twin.EPS) * twin.HPA_SYNC_S, len(cl.pods)
+            wanted = k8s_hpa.metric_recommendation(now, self.rate / max(1, now) / self.target_rps)
+            stable, history = k8s_hpa.stabilize(self.history, at, now, wanted, down_window=self.window_s)
+            n = k8s_hpa.rate_limited(history, at, now, stable, lattice.RMIN, lattice.RMAX)
+            self.history = k8s_hpa.record_event(history, at, now, n)
             cl.scale_to(n, self.cpu, view.now)
 
 
