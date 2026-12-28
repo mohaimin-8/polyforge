@@ -54,14 +54,18 @@ def test_a_schedule_runs_its_seven_arms_in_its_order_and_keeps_them(ready, tmp_p
     assert files == {"machine.json", *(f"{arm}.json" for arm in sa.ARMS)}
 
 
-def test_a_slower_machine_or_a_smaller_node_runs_nothing(ready, tmp_path, monkeypatch):
+def test_the_other_kind_of_machine_a_slower_one_and_a_smaller_node_run_nothing(ready, tmp_path, monkeypatch, capsys):
+    """The other kind hashes only 5% slower: its name gives it away."""
     plan, machine, made = ready
-    slow = {**MACHINE, "sha256_mb_s": {k: 0.8 * v for k, v in MACHINE["sha256_mb_s"].items()}}
-    machine.write_text(json.dumps(slow), encoding="utf-8")
-    assert schedule(plan, machine, tmp_path / "a") == 1 and not made
+    other = {**MACHINE, "processor": {**MACHINE["processor"], "Model name": "Neoverse-V3"},
+             "sha256_mb_s": {"alone": 1946.4, "each_of_3": 1945.9}}
+    slow = {**MACHINE, "sha256_mb_s": {k: 0.94 * v for k, v in MACHINE["sha256_mb_s"].items()}}
+    for name, facts, why in (("other", other, "the processor is a Neoverse-V3"), ("slow", slow, "MB/s")):
+        machine.write_text(json.dumps(facts), encoding="utf-8")
+        assert schedule(plan, machine, tmp_path / name) == 1 and not made and why in capsys.readouterr().out
     machine.write_text(json.dumps(MACHINE), encoding="utf-8")
     monkeypatch.setattr(h11.hosted, "node_free", lambda: {"node_cpu": NODE - 0.2})
-    assert schedule(plan, machine, tmp_path / "b") == 1 and not made
+    assert schedule(plan, machine, tmp_path / "small") == 1 and not made and "cores" in capsys.readouterr().out
 
 
 def test_the_log_shows_no_result(ready, tmp_path, capsys):

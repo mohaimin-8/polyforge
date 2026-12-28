@@ -7,7 +7,7 @@
 #   h11/predict*   what the twins expect of the campaign's plan, before it runs -> artifact "expected"
 #   h11/main*      the registered campaign, one job per schedule of the committed plan
 #
-# A schedule whose job fails starts again as a whole, on another machine ("re-run failed jobs").
+# h11-try.yml finds a machine of the calibrated kind for each, and gives a schedule that failed to another machine.
 # Nothing is committed here: the artifacts are checked and committed by hand.
 name: h11
 
@@ -101,26 +101,14 @@ jobs:
 
   smoke:
     if: startsWith(github.ref_name, 'h11/smoke')
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         arm: [joint, forgets, order, apart, keda, keda_vpa, fixed]
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ./.github/actions/hvpa-machine
-      - run: >
-          python "$H11/h11.py" smoke --arm ${{ matrix.arm }} --settings "$H11/settings.json" --machine machine.json
-          --out smoke
-      - if: always()
-        run: kubectl get pods -A -o wide; kubectl describe node | sed -n '/Non-terminated/,$p'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: smoke-${{ matrix.arm }}
-          path: smoke
-          retention-days: 30
+    uses: ./.github/workflows/h11-try.yml
+    with:
+      command: smoke --arm ${{ matrix.arm }} --settings testbed/h11/settings.json
+      artifact: smoke-${{ matrix.arm }}
 
   plan:
     if: startsWith(github.ref_name, 'h11/pilot') || startsWith(github.ref_name, 'h11/main')
@@ -145,24 +133,12 @@ jobs:
 
   schedule:
     needs: plan
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 355
     strategy:
       fail-fast: false
       max-parallel: 18
       matrix:
         number: ${{ fromJSON(needs.plan.outputs.numbers) }}
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ./.github/actions/hvpa-machine
-      - name: One schedule, its seven arms back to back
-        env:
-          PLAN: ${{ needs.plan.outputs.plan }}
-          NUMBER: ${{ matrix.number }}
-        run: python "$H11/h11.py" schedule --plan "$PLAN" --number "$NUMBER" --machine machine.json --out runs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: runs-${{ matrix.number }}-${{ github.run_attempt }}
-          path: runs
-          retention-days: 90
+    uses: ./.github/workflows/h11-try.yml
+    with:
+      command: schedule --plan ${{ needs.plan.outputs.plan }} --number ${{ matrix.number }}
+      artifact: runs-${{ matrix.number }}
