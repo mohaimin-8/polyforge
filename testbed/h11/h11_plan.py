@@ -28,7 +28,7 @@ import queue_twin  # noqa: E402
 import seven_arms  # noqa: E402
 import step_twin  # noqa: E402
 
-CALIBRATION = HERE.parent / "hvpa_hosted" / "calibration"
+CALIBRATION = HERE / "calibration"    # of the kind of machine that GitHub gives most often (h11.refusal)
 PLANT = queue_twin.service_plant.from_calibration(CALIBRATION / "calibration.json")
 SIGMAS = (0.05, 0.2, 0.4)
 TUNING_SEEDS = tuple(range(300_000, 300_008))
