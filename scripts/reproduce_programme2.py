@@ -179,6 +179,9 @@ STEPS = [
     ("H11's sample size (a simulation)", T / "h11",
      ["h11_power.py", "--made", "power", "--pilot", "pilot", "--plan", "pilot_plan.json", "--out", "power/POWER.md"],
      ["power/POWER.md"], []),
+    ("H11's planner with a forecast (a simulation)", T / "h11_foresight",
+     ["foresight.py", "compare", "--plan", "../h11/main_plan.json", "--expected", "../h11/main_expected.csv", "--out",
+      "FORESIGHT.md"], ["FORESIGHT.md"], []),
 ]
 
 
