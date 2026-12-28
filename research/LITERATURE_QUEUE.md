@@ -17,6 +17,7 @@ fixed search questions, a mark for how much of each paper was read, and the pape
    live, or one that holds a simulator of LLM serving that forgets the waiting requests
    against a live server. H10 (simulated) and H11 (live) are of the first kind, H11j and the
    GPU test's question "memory matters" of the second. A search cannot prove that none exists.
+   H10 and H11 do not change the same thing, though (end of section 3).
 3. **The nearest results point the other way** (section 1). They have to be named wherever
    ours are.
 4. **Practice is split** (section 3). Of 30 planners that plan an interval ahead with a model,
@@ -113,6 +114,16 @@ Requests left over from the last interval are no input to the plan.
 | Ramesh et al., *FluidPD*, arXiv 2610.06917 | Demand "counts the prefill work arriving per second and the backlog that must be cleared within one TTFT SLO" | T |
 | Bharadwaj et al., *GAUSS*, arXiv 2610.37989 | "a Lindley-recurrence model of queueing under stochastic arrivals", at a given mean rate | T |
 
+### Where this project's own planners stand
+
+- **H11's planner without memory sizes for what arrives**: it sees the request rate and nothing
+  else. The planners it is compared with count what waits.
+- **H10's planners that forget count what waits.** They are told the queue as demand that comes
+  again, and then judge every step by itself, much like the analyzer of llm-d above. Those that
+  remember carry the queue through the steps ahead. So H10a says how the queue has to enter a
+  planner's model. It does not say what a planner loses that leaves the queue out, and must not
+  be quoted for the 20 planners of the first table.
+
 ### Follow a signal instead of a model (not counted)
 
 Zhang et al. (cross-model autoscaling, arXiv 2609.29160) move GPUs by a ratio that covers
@@ -156,7 +167,8 @@ about planners that forget concerns the larger group of section 3.
 - Do not write that LLM autoscalers ignore the backlog. Write what section 3 shows: the
   planners of this sample are split, and the authors of the ones that leave the queue out
   sometimes say so themselves.
-- Claim only the comparison that changes this one point, with its results wherever they fall.
+- Claim only the comparison that changes this one point, with its results wherever they fall,
+  and say which point it is: H11's planner does not see the queue, H10's do and forget it.
 - Systems that drop late requests (Themis, Faro) carry less over. A result on systems that let
   requests wait does not pass to them by itself.
 
