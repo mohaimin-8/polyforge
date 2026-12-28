@@ -107,6 +107,19 @@ def test_the_check_of_the_machinery_wants_every_arm_but_the_fixed_plan_to_move(r
     assert smoke("joint") == 0 and smoke("fixed") == 1
 
 
+def test_the_check_of_the_machinery_runs_every_arm_twice(ready, tmp_path, monkeypatch):
+    """What a run leaves behind shows only in the one after it."""
+    _, machine, _ = ready
+    settings, moved = tmp_path / "settings.json", [[0, 1, 1, 1.0, 0], [5, 2, 2, 2.0, 0]]
+    settings.write_text(json.dumps(SETTINGS), encoding="utf-8")
+    said = iter([[], ["the first decision came too early"]])
+    monkeypatch.setattr(h11.h11_run, "run",
+                        lambda arm, *_: {"arm": arm, "problems": next(said), "readings": moved})
+    assert h11.main(["smoke", "--arm", "joint", "--settings", str(settings), "--machine", str(machine),
+                     "--out", str(tmp_path / "out")]) == 1
+    assert sorted(p.name for p in (tmp_path / "out").iterdir() if p.is_dir()) == ["first", "second"]
+
+
 def test_tuning_on_many_machines_ends_in_one_file_of_settings(tmp_path, monkeypatch):
     few = [h11_plan.Job("fixed", setting, 0.2, "ramp", seed) for setting in ((1, 2.0), (3, 1.0)) for seed in (1, 2)]
     monkeypatch.setattr(h11_plan, "tuning_jobs", lambda plant: few)

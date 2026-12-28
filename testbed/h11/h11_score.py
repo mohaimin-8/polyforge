@@ -5,8 +5,11 @@
   claims     on every schedule d = log J(a) - log J(b), so d is a ratio of costs and every schedule counts the same.
              A claim that a costs more than b is a one-sided paired t-test of d > 0. Equivalence is two one-sided
              tests against a margin. Holm's correction runs over all of them;
-  twins      Spearman's rank correlation of the expected with the live J over all runs, the typical size of the error,
-             and the same contrasts in each twin beside the live ones.
+  twins      Spearman's rank correlation of the expected with the live J over all runs, and the typical size of the
+             error (the median of |log(live / expected)|), with intervals from schedules drawn with replacement. Two
+             tests, each of two parts that must both hold: the twin that holds every request reaches fixed targets,
+             and it is better at both than the twin that forgets. Beside them what each twin's choice of an arm
+             costs, and the claims' contrasts in each twin.
 
     python h11_score.py collect --plan pilot_plan.json --from DOWNLOADS --out pilot/runs
     python h11_score.py score --plan pilot_plan.json --runs pilot/runs --expected pilot/expected.csv \
@@ -37,6 +40,8 @@ from wp14_score import holm  # noqa: E402
 
 ALPHA = 0.05
 MARGIN = 0.10                        # a tenth of the cost: more than a pilot's noise, less than any effect below
+RANK, ERROR = 0.8, 0.10              # what a twin has to reach: WP11's rank correlation; a tenth of J, as MARGIN
+DRAWS, DRAW_SEED = 5000, 20261228
 KEPT = "kept.json"                   # collect's word on what it left out
 TWINS = {"J_twin": "holds every request", "J_forgets": "forgets"}
 
@@ -55,7 +60,13 @@ CLAIMS = (
     Claim("H11d", "forgets", "joint", "a planner that does not see the waiting requests costs more"),
     Claim("H11e", "keda_vpa", "keda", "a second autoscaler that does not know of the first costs more than none"),
     Claim("H11f", "fixed", "joint", "here scaling pays: the best fixed plan costs more"))
-SAME = Claim("H11g", "keda", "joint", "one knob whose settings are all well chosen does as well as the joint planner")
+EQUAL = (
+    Claim("H11g", "keda", "joint", "one knob whose settings are all well chosen does as well as the joint planner"),
+    Claim("H11h", "forgets", "joint", "what the sight of the waiting requests is worth to a planner here, if anything, "
+          "is less than a tenth of the cost"))
+TWIN_CLAIMS = {
+    "H11i": "a simulator that holds every request ranks the runs and is right about their cost",
+    "H11j": "a simulator has to hold them: the one that forgets is worse at both"}
 
 
 def read_json(path: Path) -> dict:
@@ -132,7 +143,8 @@ def contrast(of: pd.DataFrame, a: str, b: str, column: str = "J") -> dict:
     n, mean, se = len(d), float(d.mean()), float(d.sem())
     low, high = stats.t.interval(0.95, n - 1, mean, se)
     return {"n": n, "mean": mean, "sd": float(d.std()), "low": float(low), "high": float(high),
-            "p": float(stats.t.sf(mean / se, n - 1)), "worse": float((d > 0).mean())}
+            "p": float(stats.t.sf(mean / se, n - 1)), "worse": float((d > 0).mean()),
+            "p_wilcoxon": float(stats.wilcoxon(d, alternative="greater").pvalue)}
 
 
 def equivalence(of: pd.DataFrame, a: str, b: str, margin: float) -> dict:
@@ -141,13 +153,14 @@ def equivalence(of: pd.DataFrame, a: str, b: str, margin: float) -> dict:
     n, mean, se = len(d), float(d.mean()), float(d.sem())
     low, high = stats.t.interval(0.90, n - 1, mean, se)
     sides = (stats.t.sf((mean + edge) / se, n - 1), stats.t.cdf((mean - edge) / se, n - 1))
+    ranks = (stats.wilcoxon(d + edge, alternative="greater"), stats.wilcoxon(d - edge, alternative="less"))
     return {"n": n, "mean": mean, "sd": float(d.std()), "low90": float(low), "high90": float(high),
-            "p": float(max(sides))}
+            "p": float(max(sides)), "p_wilcoxon": float(max(r.pvalue for r in ranks))}
 
 
 def verdicts(of: pd.DataFrame) -> dict[str, dict]:
     found = {c.name: contrast(of, c.costs_more, c.than) for c in CLAIMS}
-    found[SAME.name] = equivalence(of, SAME.costs_more, SAME.than, MARGIN)
+    found |= {c.name: equivalence(of, c.costs_more, c.than, MARGIN) for c in EQUAL}
     corrected = holm({name: f["p"] for name, f in found.items()}, list(found))
     return {name: {**f, "p_holm": corrected[name], "supported": corrected[name] < ALPHA} for name, f in found.items()}
 
@@ -163,19 +176,46 @@ def agreement(of: pd.DataFrame, twin: str) -> dict:
             "by_arm": {arm: rank(g[twin], g["J"]) for arm, g in of.groupby("arm", sort=False)}}
 
 
-def gap_between_twins(of: pd.DataFrame, draws: int = 5000, seed: int = 20261228) -> dict:
-    """How much better the twin that holds every request ranks the runs: Spearman's difference, with a 95% interval
-    from schedules drawn with replacement."""
-    wide = {c: of.pivot(index="number", columns="arm", values=c).to_numpy() for c in ("J", *TWINS)}
-    rng, n = np.random.default_rng(seed), len(wide["J"])
-    found = []
-    for _ in range(draws):
-        pick = rng.integers(n, size=n)
-        live, holds, forgets = (stats.rankdata(wide[c][pick]) for c in ("J", *TWINS))
-        found.append(np.corrcoef(holds, live)[0, 1] - np.corrcoef(forgets, live)[0, 1])
-    low, high = np.quantile(found, (0.025, 0.975))
-    return {"mean": agreement(of, "J_twin")["spearman"] - agreement(of, "J_forgets")["spearman"],
-            "low": float(low), "high": float(high)}
+def centred_ranks(of: np.ndarray) -> np.ndarray:
+    ranks = stats.rankdata(of, axis=1)
+    return ranks - ranks.mean(axis=1, keepdims=True)
+
+
+def fit(live: np.ndarray, holds: np.ndarray, forgets: np.ndarray) -> np.ndarray:
+    """Per draw of (draw, schedule, arm): rank correlation and typical error of the twin that holds every request, then
+    both less those of the other."""
+    live, holds, forgets = (x.reshape(len(x), -1) for x in (live, holds, forgets))
+    a, ranks, errors = centred_ranks(live), [], []
+    for twin in (holds, forgets):
+        b = centred_ranks(twin)
+        ranks.append((a * b).sum(axis=1) / np.sqrt((a * a).sum(axis=1) * (b * b).sum(axis=1)))
+        errors.append(np.expm1(np.median(np.abs(np.log(live / twin)), axis=1)))
+    return np.column_stack([ranks[0], errors[0], ranks[0] - ranks[1], errors[0] - errors[1]])
+
+
+def twin_tests(live: np.ndarray, holds: np.ndarray, forgets: np.ndarray, draws: int = DRAWS,
+               seed: int = DRAW_SEED) -> dict[str, dict]:
+    """Both twins' tests on arrays of J, one row per schedule and one column per arm. A part holds when its whole 95%
+    interval, from schedules drawn with replacement, lies on the right side."""
+    n = len(live)
+    pick = np.random.default_rng(seed).integers(n, size=(draws, n))
+    at, drawn = fit(live[None], holds[None], forgets[None])[0], fit(live[pick], holds[pick], forgets[pick])
+    rank, error, d_rank, d_error = ((float(x), *map(float, side)) for x, side in
+                                    zip(at, np.quantile(drawn, (0.025, 0.975), axis=0).T))
+    return {"H11i": {"rank": rank, "error": error, "supported": rank[1] >= RANK and error[2] <= ERROR},
+            "H11j": {"rank": d_rank, "error": d_error, "supported": d_rank[1] > 0 and d_error[2] < 0}}
+
+
+def by_schedule(of: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """J live, J of the twin that holds every request and of the one that forgets, as twin_tests takes them."""
+    live, holds, forgets = (of.pivot(index="number", columns="arm", values=c)[list(seven_arms.ARMS)].to_numpy()
+                            for c in ("J", *TWINS))
+    return live, holds, forgets
+
+
+def advice(live: np.ndarray, twin: np.ndarray) -> float:
+    """How much more than each schedule's best arm the arm costs that the twin holds for the best, on average."""
+    return float(np.mean(live[np.arange(len(live)), twin.argmin(axis=1)] / live.min(axis=1)) - 1.0)
 
 
 def percent(log: float) -> str:
@@ -197,9 +237,9 @@ def arm_rows(of: pd.DataFrame) -> list[str]:
 
 def claim_rows(of: pd.DataFrame) -> list[str]:
     found = verdicts(of)
-    out = ["| claim | live | 95% interval | sd of the log ratio | worse in | p (Holm) | supported | expected | "
-           "expected, forgets |", "|---|---:|---|---:|---:|---:|---|---:|---:|"]
-    for c in (*CLAIMS, SAME):
+    out = ["| claim | live | 95% interval | sd of the log ratio | worse in | p (Holm) | supported | p of Wilcoxon's "
+           "test, not corrected | expected | expected, forgets |", "|---|---:|---|---:|---:|---:|---|---:|---:|---:|"]
+    for c in (*CLAIMS, *EQUAL):
         f = found[c.name]
         low, high = (f["low"], f["high"]) if "low" in f else (f["low90"], f["high90"])
         said = [percent(float(log_ratio(of, c.costs_more, c.than, twin).mean())) for twin in TWINS]
@@ -207,25 +247,51 @@ def claim_rows(of: pd.DataFrame) -> list[str]:
         sign = "against" if "worse" in f else f"within {100 * MARGIN:.0f}% of"
         out.append(f"| **{c.name}** {seven_arms.LABELS[c.costs_more]} {sign} {seven_arms.LABELS[c.than]} | "
                    f"{percent(f['mean'])} | {percent(low)} to {percent(high)}{'' if 'low' in f else ' (90%)'} | "
-                   f"{f['sd']:.3f} | {more} | {f['p_holm']:.2g} | {'yes' if f['supported'] else 'no'} | {said[0]} | "
-                   f"{said[1]} |")
+                   f"{f['sd']:.3f} | {more} | {f['p_holm']:.2g} | {'yes' if f['supported'] else 'no'} | "
+                   f"{f['p_wilcoxon']:.2g} | {said[0]} | {said[1]} |")
+    return out
+
+
+def group_rows(of: pd.DataFrame) -> list[str]:
+    """Every claim's live ratio for the demands of one volatility, and for those of one shape."""
+    claims = (*CLAIMS, *EQUAL[:1])                        # H11h's contrast is H11d's
+    out = ["| demands | schedules | " + " | ".join(c.name for c in claims) + " |",
+           "|---|" + "---:|" * (len(claims) + 1)]
+    for by, name in (("sigma", "volatility {:g}"), ("shape", "{}")):
+        for value, g in of.groupby(by, sort=False):
+            ratios = [percent(float(log_ratio(g, c.costs_more, c.than).mean())) for c in claims]
+            out.append(f"| {name.format(value)} | {g['number'].nunique()} | " + " | ".join(ratios) + " |")
+    return out
+
+
+def test_rows(of: pd.DataFrame, draws: int) -> list[str]:
+    found = twin_tests(*by_schedule(of), draws)
+    what = {"H11i": f"holds every request; targets: at least {RANK:g}, at most {100 * ERROR:.0f}%",
+            "H11j": "holds every request, less the one that forgets"}
+    out = ["| claim | rank correlation | typical error | supported |", "|---|---:|---:|---|"]
+    for name, sign, unit in (("H11i", "", "%"), ("H11j", "+", " points")):
+        (r, r_low, r_high), (e, e_low, e_high) = found[name]["rank"], (100 * x for x in found[name]["error"])
+        out.append(f"| **{name}** {what[name]} | {r:{sign}.3f} ({r_low:{sign}.3f} to {r_high:{sign}.3f}) | "
+                   f"{e:{sign}.1f}{unit} ({e_low:{sign}.1f} to {e_high:{sign}.1f}) | "
+                   f"{'yes' if found[name]['supported'] else 'no'} |")
     return out
 
 
 def twin_rows(of: pd.DataFrame, draws: int) -> list[str]:
-    out = ["| twin | Spearman of J, all runs | typical error of J | mean error of J | Spearman per arm |",
-           "|---|---:|---:|---:|---|"]
-    for twin, name in TWINS.items():
+    out = [*test_rows(of, draws), "", "Intervals: 95%, schedules drawn with replacement. A claim is supported when "
+           "both of its intervals lie on the right side.", "",
+           "| twin | Spearman of J, all runs | typical error of J | mean error of J | its choice of an arm costs | "
+           "Spearman per arm |", "|---|---:|---:|---:|---:|---|"]
+    live, *twins = by_schedule(of)
+    for (twin, name), said in zip(TWINS.items(), twins):
         a = agreement(of, twin)
         each = ", ".join(f"{seven_arms.LABELS[arm]} {r:+.2f}" for arm, r in a["by_arm"].items())
         out.append(f"| {name} | {a['spearman']:+.3f} | {percent(a['median_abs_log_error'])} | "
-                   f"{percent(a['mean_log_error'])} | {each} |")
-    gap = gap_between_twins(of, draws)
-    return [*out, "", f"The first ranks the runs better by {gap['mean']:.3f} (95% interval {gap['low']:.3f} to "
-            f"{gap['high']:.3f}, schedules drawn with replacement)."]
+                   f"{percent(a['mean_log_error'])} | {100 * advice(live, said):+.1f}% | {each} |")
+    return out
 
 
-def report(plan: Mapping, of: pd.DataFrame, kept: Mapping, title: str, draws: int = 5000) -> str:
+def report(plan: Mapping, of: pd.DataFrame, kept: Mapping, title: str, draws: int = DRAWS) -> str:
     complete = of.groupby("number")["arm"].size().eq(len(seven_arms.ARMS)).sum()
     lost = "; ".join(f"{k}: {v}" for k, v in kept["incomplete"].items()) or "none"
     settings = [f"| {s} | " + " | ".join(" ".join(f"{x:g}" for x in arms[arm]) for arm in seven_arms.ARMS) + " |"
@@ -235,8 +301,10 @@ def report(plan: Mapping, of: pd.DataFrame, kept: Mapping, title: str, draws: in
         f"each with its seven arms on one machine, {plan['seconds'] / 60:.0f} minutes per run. J = the cost of the "
         f"cores + {plan['kappa']:g} USD per late request. Ratios are geometric means over the schedules. Attempts "
         f"without seven measurements: {lost}.", "", "## The arms", "", *arm_rows(of), "", "## The claims", "",
-        *(f"- **{c.name}**: {c.says}." for c in (*CLAIMS, SAME)), "", *claim_rows(of), "",
-        "## The twins", "", *twin_rows(of, draws), "", "## The settings", "",
+        *(f"- **{c.name}**: {c.says}." for c in (*CLAIMS, *EQUAL)), "", *claim_rows(of), "",
+        "The same live ratios for parts of the demands, without a test:", "", *group_rows(of), "",
+        "## The twins", "", *(f"- **{name}**: {says}." for name, says in TWIN_CLAIMS.items()), "",
+        *twin_rows(of, draws), "", "## The settings", "",
         "Per volatility of the demand: a planner's headroom; KEDA's cores per pod, target and window; the fixed plan's "
         "pods and cores.", "", "| volatility | " + " | ".join(seven_arms.LABELS.values()) + " |",
         "|---:" * (len(seven_arms.ARMS) + 1) + "|", *settings, ""])

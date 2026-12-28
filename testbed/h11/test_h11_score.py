@@ -90,12 +90,14 @@ def test_a_contrast_is_the_paired_t_test_on_the_log_ratio(table):
     low, high = stats.t.interval(0.95, 35, d.mean(), stats.sem(d))
     assert (found["low"], found["high"]) == (pytest.approx(low), pytest.approx(high))
     assert found["mean"] == pytest.approx(math.log(1.4), abs=0.03)
+    assert found["p_wilcoxon"] == pytest.approx(stats.wilcoxon(d, alternative="greater").pvalue)
 
 
 def test_equivalence_needs_both_sides(table):
     same, other = hs.equivalence(table, "keda", "joint", 0.10), hs.equivalence(table, "forgets", "joint", 0.05)
     assert same["p"] < 1e-6 and other["p"] > 0.5
     assert same["low90"] > -math.log(1.1) and same["high90"] < math.log(1.1)
+    assert same["p_wilcoxon"] < 1e-6 and other["p_wilcoxon"] > 0.5
 
 
 def test_the_claims_are_corrected_together(table):
@@ -111,11 +113,37 @@ def test_the_claims_are_corrected_together(table):
 def test_the_twin_that_was_right_is_told_from_the_one_that_was_not(table):
     good, bad = (hs.agreement(table, twin) for twin in ("J_twin", "J_forgets"))
     assert good["spearman"] > 0.95 > bad["spearman"] and good["median_abs_log_error"] < 0.05
-    gap = hs.gap_between_twins(table, draws=300)
-    assert gap["low"] > 0 and gap["mean"] == pytest.approx(good["spearman"] - bad["spearman"], abs=0.05)
+    found = hs.twin_tests(*hs.by_schedule(table), draws=300)
+    assert found["H11i"]["supported"] and found["H11j"]["supported"]
+    assert found["H11i"]["rank"][0] == pytest.approx(good["spearman"])
+    assert found["H11i"]["error"][0] == pytest.approx(math.expm1(good["median_abs_log_error"]))
+    assert found["H11j"]["rank"][0] == pytest.approx(good["spearman"] - bad["spearman"])
+    for test in found.values():
+        assert all(low <= at <= high for at, low, high in (test["rank"], test["error"]))
+
+
+def test_a_twin_has_to_be_good_at_both(table):
+    live, holds, forgets = hs.by_schedule(table)
+    assert not hs.twin_tests(live, 1.3 * holds, forgets, draws=200)["H11i"]["supported"]         # ranks, but is wrong
+    same = hs.twin_tests(live, holds, holds, draws=200)["H11j"]
+    assert same["rank"] == (0.0, 0.0, 0.0) and not same["supported"]
+
+
+def test_the_price_of_a_twins_advice():
+    live = np.array([[1.0, 2.0], [3.0, 2.0]])
+    assert hs.advice(live, live) == 0.0 and hs.advice(live, live[:, ::-1]) == pytest.approx((1.0 + 0.5) / 2)
 
 
 def test_the_report_names_every_arm_and_every_claim(table):
     text = hs.report(PLAN, table, {"incomplete": {}, "missing": []}, "A title", draws=100)
     assert text.startswith("# A title\n") and all(label in text for label in sa.LABELS.values())
-    assert all(c.name in text for c in hs.CLAIMS) and "nan" not in text
+    assert all(c.name in text for c in (*hs.CLAIMS, *hs.EQUAL)) and all(name in text for name in hs.TWIN_CLAIMS)
+    assert "nan" not in text
+
+
+def test_the_claims_for_parts_of_the_demands(table):
+    rows = hs.group_rows(table)
+    assert len(rows) == 2 + 3 + 6 and all(row.count("|") == rows[0].count("|") for row in rows)
+    calm = table[table["sigma"] == 0.05]
+    row = next(r for r in rows if r.startswith("| volatility 0.05 | 12 |"))
+    assert hs.percent(float(hs.log_ratio(calm, "apart", "joint").mean())) in row

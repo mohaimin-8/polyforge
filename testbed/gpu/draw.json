@@ -1,0 +1,19 @@
+{
+  "protocol": "PROTOCOL_GPU.md",
+  "protocol_sha256": "9c4983f441c897f847b8b519bb96827d64109e6ad81ae208e83b1cf6d675fe13",
+  "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+  "round": 35208538,
+  "round_due_utc": "2026-12-28T03:36:18Z",
+  "randomness": "f9fc1f1e43439bb10722a8a1f532822b2af2e7c94efc411ce240fc53a8b3bfb4",
+  "signature": "b8dbe50f14309629a06dbe4419ff77fa63b81489260c50ee0d7e7fcf9dcc86ae9311edbe1b57cd8aacfe4ef833c5b9aa",
+  "relays": [
+    "https://api.drand.sh",
+    "https://api3.drand.sh"
+  ],
+  "master_seed": "771224f17d37e492f31f1d1547800b4dec200773a11c5bd342e74e7d136d6f84",
+  "fetched_utc": "2026-12-28T03:36:35.509563Z",
+  "genesis_time": 1692803367,
+  "period": 3,
+  "t0": "2026-12-28T03:06:17Z",
+  "commit": "4945a5a614a90d3bbc1c99aad09282719932ad08"
+}

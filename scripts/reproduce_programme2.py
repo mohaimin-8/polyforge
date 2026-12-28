@@ -173,6 +173,12 @@ STEPS = [
      ["gpu_rehearsal.py", "--out", "rehearsal/REHEARSAL.md"], ["rehearsal/REHEARSAL.md"], []),
     ("first hosted pilot beside both twins (a simulation)", T / "h11", ["first_pilot.py", "--out", "FIRST_PILOT.md"],
      ["FIRST_PILOT.md"], []),
+    ("H11's pilot", T / "h11",
+     ["h11_score.py", "score", "--plan", "pilot_plan.json", "--runs", "pilot/runs", "--expected", "pilot/expected.csv",
+      "--title", "The pilot of H11", "--out", "pilot/PILOT.md"], ["pilot/PILOT.md"], []),
+    ("H11's sample size (a simulation)", T / "h11",
+     ["h11_power.py", "--made", "power", "--pilot", "pilot", "--plan", "pilot_plan.json", "--out", "power/POWER.md"],
+     ["power/POWER.md"], []),
 ]
 
 
