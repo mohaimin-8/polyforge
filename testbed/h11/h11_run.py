@@ -2,7 +2,9 @@
 
   clear     the last arm's objects, its planner and every pod of the service are gone before anything new comes. In the
             pilot of 27 December the old planner lived on for up to 30 s and moved the next arm's service. The VPA's
-            recommender starts anew, so it knows nothing of the last run;
+            recommender starts anew, so it knows nothing of the last run, and nothing else comes before the last
+            load has left the window of the rate. In H11's pilot it had not: from the second arm on a planner
+            decided 15 s after the load's start, and saw half of its rate;
   begin     the arm's first allocation, every pod of it ready, and SETTLE_S for the cluster's network;
   load      k6 in the cluster sends the demand's rate step by step (load.js);
   control   a planner's pod is there before the load and decides for the first time 30 s after it has seen it. KEDA and
@@ -90,6 +92,7 @@ def clear() -> None:
     until(gone, GONE_S, "the last arm's pods are gone")
     kubectl("-n", "kube-system", "rollout", "restart", f"deployment/{RECOMMENDER}")
     kubectl("-n", "kube-system", "rollout", "status", f"deployment/{RECOMMENDER}", "--timeout=300s")
+    until(lambda: seen_rate() == 0.0, GONE_S, "the last load has left the window of the rate")
 
 
 def condition(pod: Mapping, name: str) -> bool:
@@ -232,6 +235,12 @@ def stolen(before: Sequence[int] | None, after: Sequence[int] | None) -> float |
     return spent[7] / max(1, sum(spent))
 
 
+def too_early(first_s: float | None) -> list[str]:
+    """A controller that speaks sooner than a window after the load's start has seen something else than this load."""
+    return [f"the first decision came {first_s} s after the load's start, before a whole window of its rate"] \
+        if first_s is not None and first_s < RATE_WINDOW_S else []
+
+
 def problems(rec: Mapping) -> list[str]:
     """Why this run is not a measurement (empty: it is one)."""
     out = [] if rec["k6_job"] == "Succeeded" else [f"k6 ended with {rec['k6_job']}"]
@@ -249,6 +258,7 @@ def problems(rec: Mapping) -> list[str]:
             out.append(f"{len(rec['planner']['decisions'])} decisions, at least {due} were due")
         if rec["planner"]["errors"] > MAX_ERRORS:
             out.append(f"{rec['planner']['errors']} errors of the planner")
+        out += too_early(min((d["t"] for d in rec["planner"]["decisions"]), default=None))
     return [*out, *(autoscaler_problems(rec) if rec["autoscalers"] else [])]
 
 
@@ -256,6 +266,7 @@ def autoscaler_problems(rec: Mapping) -> list[str]:
     status, out = rec["autoscalers"], []
     if rec["controllers_s"] is None or rec["controllers_s"] > LATE_START_S:
         out.append(f"the autoscalers started {rec['controllers_s']} s after the load")
+    out += too_early(rec["controllers_s"])
     read = [m.get("external", {}).get("current", {}).get("averageValue", "0")
             for one in status["hpa"] for m in one.get("currentMetrics") or []]
     if not any(cpu_cores(value) > 0 for value in read):

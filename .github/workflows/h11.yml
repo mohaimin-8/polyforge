@@ -2,7 +2,7 @@
 #
 #   h11/tune*      every setting of every arm in the twin -> artifact "settings": the chosen settings, the pilot's plan
 #                  and what the twins expect of it
-#   h11/smoke*     one 7-minute run per arm: does the machinery work?
+#   h11/smoke*     two 7-minute runs per arm, one right after the other: does the machinery work?
 #   h11/pilot*     the pilot: every demand shape at every volatility once -> artifacts "runs-<number>-<attempt>"
 #   h11/predict*   what the twins expect of the campaign's plan, before it runs -> artifact "expected"
 #   h11/main*      the registered campaign, one job per schedule of the committed plan

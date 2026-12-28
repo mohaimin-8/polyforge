@@ -6,7 +6,8 @@
   main-plan    the registered campaign's schedules, from the draw that follows its protocol (small_draw.py);
   predict      what both twins expect of every run of a plan;
   numbers      the numbers of a plan's schedules, for the workflow's matrix;
-  smoke        one arm for seven minutes on this machine: does the machinery work? No number of it is used;
+  smoke        one arm for seven minutes on this machine, and once more right after it: does the machinery work, and
+               does a run leave anything behind for the next? No number of it is used;
   schedule     one schedule of a plan on this machine: its seven arms back to back. It refuses a machine that is not
                like the calibration's (`refusal`), and ends with exit code 1 at the first run that is not a
                measurement: the whole schedule then starts again on another machine.
@@ -144,13 +145,14 @@ def smoke(args: argparse.Namespace) -> int:
     if why := machine_or_reason(args, args.out):
         print(f"no run on this machine: {why}")
         return 1
-    rec = one(args.arm, read(args.settings)[SMOKE_SIGMA][args.arm], h11_plan.smoke_demand(), args.out)
-    if rec["problems"]:
-        return 1
-    moved = len({tuple(r[1:4:2]) for r in rec["readings"]}) > 1          # pods and cores
-    if moved == (args.arm == "fixed"):
-        print("the service moved" if moved else "the service never moved")
-        return 1
+    for turn in ("first", "second"):
+        rec = one(args.arm, read(args.settings)[SMOKE_SIGMA][args.arm], h11_plan.smoke_demand(), args.out / turn)
+        if rec["problems"]:
+            return 1
+        moved = len({tuple(r[1:4:2]) for r in rec["readings"]}) > 1      # pods and cores
+        if moved == (args.arm == "fixed"):
+            print("the service moved" if moved else "the service never moved")
+            return 1
     return 0
 
 

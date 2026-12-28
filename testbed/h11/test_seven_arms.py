@@ -10,11 +10,12 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
+for p in (HERE.parent / "hvpa" / "planner", HERE / "planner", HERE):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
 import seven_arms as sa  # noqa: E402
-from planner import planner_h11  # noqa: E402,F401
+import planner_h11  # noqa: E402
 
 PLANT = sa.queue_twin.service_plant.from_calibration(HERE.parent / "hvpa_hosted" / "calibration" / "calibration.json")
 EXAMPLE = {**dict.fromkeys(sa.PLANNERS, (1.25,)), **dict.fromkeys(("keda", "keda_vpa"), (0.5, 0.8, 60.0)),

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -68,7 +69,7 @@ def entries(steps=rp.STEPS) -> list[dict]:
             if path in seen:
                 raise SystemExit(f"{path} is rebuilt by two steps")
             seen.add(path)
-            items.append({"file": path, "comment": f"{name}: python {' '.join(cmd)} (in {rel(cwd)}){note}"})
+            items.append({"file": path, "comment": f"{name}: python {shlex.join(cmd)} (in {rel(cwd)}){note}"})
     return items
 
 

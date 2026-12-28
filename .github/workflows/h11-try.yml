@@ -4,6 +4,8 @@
 # try within seconds, and the next one tries. So it does after a command that failed: a schedule goes from machine to
 # machine until one has its seven measurements, or 6 machines are used up. Nobody decides anything on the way.
 # Records: artifact "<artifact>-<attempt of the workflow><try>".
+# A schedule that no machine did starts once more with `gh run rerun RUN --job <the id of its try1>`: every try ends
+# well, so "re-run failed jobs" would repeat only the last step, and no machine.
 name: h11-try
 
 on:

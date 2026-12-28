@@ -143,3 +143,7 @@ manifest:
     comment: "GPU rehearsal and the test's loads (a simulation): python gpu_rehearsal.py --out rehearsal/REHEARSAL.md (in testbed/gpu)"
   - file: "testbed/h11/FIRST_PILOT.md"
     comment: "first hosted pilot beside both twins (a simulation): python first_pilot.py --out FIRST_PILOT.md (in testbed/h11)"
+  - file: "testbed/h11/pilot/PILOT.md"
+    comment: "H11's pilot: python h11_score.py score --plan pilot_plan.json --runs pilot/runs --expected pilot/expected.csv --title 'The pilot of H11' --out pilot/PILOT.md (in testbed/h11)"
+  - file: "testbed/h11/power/POWER.md"
+    comment: "H11's sample size (a simulation): python h11_power.py --made power --pilot pilot --plan pilot_plan.json --out power/POWER.md (in testbed/h11)"
