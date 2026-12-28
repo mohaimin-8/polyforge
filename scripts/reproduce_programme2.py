@@ -176,6 +176,9 @@ STEPS = [
     ("WP11c predictions of WP11b's model", T / "validation",
      ["predict_old.py", "--parameters", "calibration_v3/parameters.json", "--cells", "cells_v3.json", "--inputs",
       "inputs_v3", "--out", "predictions_v3_wp11b.json"], ["predictions_v3_wp11b.json"], [VECTORS]),
+    ("WP11c's model on WP12's runs, whose planners moved the pods", T / "validation",
+     ["moving_runs.py", "report", "--predictions", "moving_runs.json", "--out", "MOVING_RUNS.md"], ["MOVING_RUNS.md"],
+     []),
     ("GPU probe of the server's settings", T / "gpu", ["probe_table.py"], ["probe/PROBE.md"], []),
     ("GPU rehearsal and the test's loads (a simulation)", T / "gpu",
      ["gpu_rehearsal.py", "--out", "rehearsal/REHEARSAL.md"], ["rehearsal/REHEARSAL.md"], []),
@@ -194,6 +197,9 @@ STEPS = [
     ("H11's planner with a forecast (a simulation)", T / "h11_foresight",
      ["foresight.py", "compare", "--plan", "../h11/main_plan.json", "--expected", "../h11/main_expected.csv", "--out",
       "FORESIGHT.md"], ["FORESIGHT.md"], []),
+    ("H11's planner with foresight beside plans that a search found (a simulation)", T / "h11_foresight",
+     ["foresight_search.py", "report", "--rows", "search.csv", "--expected", "../h11/main_expected.csv", "--out",
+      "SEARCH.md"], ["SEARCH.md"], []),
 ]
 
 

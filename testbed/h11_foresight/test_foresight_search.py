@@ -48,8 +48,12 @@ def test_the_search_betters_a_plan_that_never_scales_and_keeps_it_legal():
     assert all(search.legal(found.plan, i, i + 1) for i in range(DECISIONS)) and start == [(2, 0.5)] * DECISIONS
 
 
-def test_the_report_gives_the_mean_gain_and_its_spread():
-    rows = pd.DataFrame({"number": [0, 1], "shape": ["ramp", "step_up"], "sigma": [0.05, 0.4], "J": [1.0, 2.0],
-                         "J_searched": [0.9, 2.0], "moves": [4, 0], "passes": [2, 1]})
-    text = search.report(rows, "two schedules")
-    assert "two schedules" in text and "5.1%" in text and "0.0% to 10.0%" in text and "simulation" in text
+def test_the_report_gives_the_gain_and_what_the_arms_cost_beside_the_better_plans():
+    rows = pd.DataFrame({"number": [0, 1, 2], "shape": ["ramp", "step_up", "ramp"], "sigma": [0.05, 0.4, 0.2],
+                         "J": [1.0, 2.0, 1.0], "J_searched": [0.9, 2.0, 1.0], "moves": [4, 0, 0], "passes": [2, 1, 1]})
+    arms = pd.DataFrame([{"number": n, "arm": arm, "J": J} for n, J in ((0, 1.4 * 0.9), (1, 1.5 * 2.0), (2, 1.6 * 1.0))
+                         for arm in fs.seven_arms.LABELS])
+    text = search.report(rows, arms, "three schedules")
+    assert "three schedules" in text and "3.5%" in text and "0.0% to 10.0%" in text and "simulation" in text
+    joint = next(line for line in text.splitlines() if line.startswith("| joint |"))
+    assert "| +49.8% |" in joint                                            # the geometric mean of 1.4, 1.5 and 1.6
