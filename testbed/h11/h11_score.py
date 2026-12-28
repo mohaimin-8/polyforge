@@ -9,7 +9,8 @@
              error (the median of |log(live / expected)|), with intervals from schedules drawn with replacement. Two
              tests, each of two parts that must both hold: the twin that holds every request reaches fixed targets,
              and it is better at both than the twin that forgets. Beside them what each twin's choice of an arm
-             costs, and the claims' contrasts in each twin.
+             costs, the claims' contrasts in each twin, and what needs no simulator: the averages of the other live
+             schedules.
 
     python h11_score.py collect --plan pilot_plan.json --from DOWNLOADS --out pilot/runs
     python h11_score.py score --plan pilot_plan.json --runs pilot/runs --expected pilot/expected.csv \
@@ -44,6 +45,7 @@ RANK, ERROR = 0.8, 0.10              # what a twin has to reach: WP11's rank cor
 DRAWS, DRAW_SEED = 5000, 20261228
 KEPT = "kept.json"                   # collect's word on what it left out
 TWINS = {"J_twin": "holds every request", "J_forgets": "forgets"}
+AVERAGES = {"J_averages": "none: the averages of the other live schedules"}
 
 
 class Claim(NamedTuple):
@@ -172,8 +174,17 @@ def rank(a: Sequence[float], b: Sequence[float]) -> float:
 def agreement(of: pd.DataFrame, twin: str) -> dict:
     error = np.log(of["J"] / of[twin])
     return {"spearman": rank(of[twin], of["J"]), "median_abs_log_error": float(error.abs().median()),
+            "within": float(np.mean([rank(g[twin], g["J"]) for _, g in of.groupby("number")])),
             "mean_log_error": float(error.mean()),
             "by_arm": {arm: rank(g[twin], g["J"]) for arm, g in of.groupby("arm", sort=False)}}
+
+
+def averages(of: pd.DataFrame) -> pd.Series:
+    """What can be said of a run's J without a simulator: what its arm cost per request on the other live schedules of
+    the same volatility, times the run's requests."""
+    runs = of[["J", "requests"]]
+    others = runs.groupby([of["arm"], of["sigma"]]).transform("sum") - runs
+    return others["J"] / others["requests"] * runs["requests"]
 
 
 def centred_ranks(of: np.ndarray) -> np.ndarray:
@@ -206,10 +217,14 @@ def twin_tests(live: np.ndarray, holds: np.ndarray, forgets: np.ndarray, draws: 
             "H11j": {"rank": d_rank, "error": d_error, "supported": d_rank[1] > 0 and d_error[2] < 0}}
 
 
+def wide(of: pd.DataFrame, column: str) -> np.ndarray:
+    """One row per schedule and one column per arm."""
+    return of.pivot(index="number", columns="arm", values=column)[list(seven_arms.ARMS)].to_numpy()
+
+
 def by_schedule(of: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """J live, J of the twin that holds every request and of the one that forgets, as twin_tests takes them."""
-    live, holds, forgets = (of.pivot(index="number", columns="arm", values=c)[list(seven_arms.ARMS)].to_numpy()
-                            for c in ("J", *TWINS))
+    live, holds, forgets = (wide(of, c) for c in ("J", *TWINS))
     return live, holds, forgets
 
 
@@ -280,15 +295,16 @@ def twin_test_rows(of: pd.DataFrame, draws: int) -> list[str]:
 def twin_rows(of: pd.DataFrame, draws: int) -> list[str]:
     out = [*twin_test_rows(of, draws), "", "Intervals: 95%, schedules drawn with replacement. A claim is supported "
            "when both of its intervals lie on the right side.", "",
-           "| twin | Spearman of J, all runs | typical error of J | mean error of J | its choice of an arm costs | "
-           "Spearman per arm |", "|---|---:|---:|---:|---:|---|"]
-    live, *twins = by_schedule(of)
-    for (twin, name), said in zip(TWINS.items(), twins):
+           "| twin | Spearman of J, all runs | of the arms within a schedule, mean | typical error of J | mean error "
+           "of J | its choice of an arm costs | Spearman per arm |", "|---|---:|---:|---:|---:|---:|---|"]
+    of = of.assign(J_averages=averages(of))
+    for twin, name in {**TWINS, **AVERAGES}.items():
         a = agreement(of, twin)
         each = ", ".join(f"{seven_arms.LABELS[arm]} {r:+.2f}" for arm, r in a["by_arm"].items())
-        out.append(f"| {name} | {a['spearman']:+.3f} | {percent(a['median_abs_log_error'])} | "
-                   f"{percent(a['mean_log_error'])} | {100 * advice(live, said):+.1f}% | {each} |")
-    return out
+        out.append(f"| {name} | {a['spearman']:+.3f} | {a['within']:+.3f} | {percent(a['median_abs_log_error'])} | "
+                   f"{percent(a['mean_log_error'])} | {100 * advice(wide(of, 'J'), wide(of, twin)):+.1f}% | {each} |")
+    return [*out, "", "The last row needs no simulator: what the arm cost per request on the other live schedules of "
+            "the same volatility, times the run's requests."]
 
 
 def report(plan: Mapping, of: pd.DataFrame, kept: Mapping, title: str, draws: int = DRAWS) -> str:

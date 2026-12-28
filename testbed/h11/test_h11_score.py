@@ -134,6 +134,25 @@ def test_the_price_of_a_twins_advice():
     assert hs.advice(live, live) == 0.0 and hs.advice(live, live[:, ::-1]) == pytest.approx((1.0 + 0.5) / 2)
 
 
+def test_the_averages_are_those_of_the_other_schedules_of_the_same_volatility(table):
+    said, row = hs.averages(table), table[(table["arm"] == "keda") & (table["sigma"] == 0.2)].iloc[3]
+    others = table[(table["arm"] == "keda") & (table["sigma"] == 0.2) & (table["number"] != row["number"])]
+    assert said[row.name] == pytest.approx(others["J"].sum() / others["requests"].sum() * row["requests"])
+    assert said.index.equals(table.index) and said.notna().all()
+
+
+def test_the_order_of_the_arms_within_a_schedule_is_judged_by_itself(table):
+    other_scale = table.assign(J_twin=table["J"] * (1.0 + table["number"]))
+    found = hs.agreement(other_scale, "J_twin")
+    assert found["within"] == pytest.approx(1.0) and found["spearman"] < 0.9
+
+
+def test_the_twins_stand_beside_the_averages(table):
+    rows = [r for r in hs.twin_rows(table, draws=50) if r.startswith("| none: the averages")]
+    a = hs.agreement(table.assign(J_averages=hs.averages(table)), "J_averages")
+    assert len(rows) == 1 and f"| {a['spearman']:+.3f} | {a['within']:+.3f} |" in rows[0]
+
+
 def test_the_report_names_every_arm_and_every_claim(table):
     text = hs.report(PLAN, table, {"incomplete": {}, "missing": []}, "A title", draws=100)
     assert text.startswith("# A title\n") and all(label in text for label in sa.LABELS.values())
