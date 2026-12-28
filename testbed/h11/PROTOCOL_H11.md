@@ -3,8 +3,8 @@
 Date: 28 December 2026. This file is fixed by two public time stamps on its SHA-256 (`stamps/`, checked by
 `research/registration/timestamps.py`); T0 is the later of the two. It is never changed after them, not even by a note
 at its end: later remarks go into `DEVIATIONS_H11.md`. The demands come from a public random number that is due half
-an hour after T0 (section 5). Frozen with it at commit `@@CODE@@`: everything in `testbed/h11/`, the workflow
-`.github/workflows/h11.yml` with its action, and what these import.
+an hour after T0 (section 5). Frozen with it at commit `a35269bffe4bc43ed8596d24de3c3da4ecff20bb`: everything in
+`testbed/h11/`, the workflow `.github/workflows/h11.yml` with its action, and what these import.
 
 ## 1. Why
 
@@ -19,8 +19,8 @@ and for real: one web service on Kubernetes, whose two knobs are the number of i
 H8 (`research/registration/PROTOCOL_H8.md`) was the first plan for it: 486 one-hour runs on one laptop. That laptop's
 battery and power socket failed in December 2026. A pilot of H8's arms on hosted machines (`FIRST_PILOT.md`) then
 showed two more reasons for a new design. Its machinery had defects, all named there. And at H8's demand and prices a
-fixed plan that holds the whole node beats every autoscaler in the twin, by a fifth: nothing is left to scale. H8
-stays registered as it is, and is not decided by this campaign.
+fixed plan that holds the whole node beats every autoscaler in the twin, by a fifth: nothing is left to scale. This
+campaign is run in its place (`testbed/hvpa/DEVIATIONS.md`, 28 December). H8 stays registered as it is, and undecided.
 
 ## 2. The system
 
@@ -30,11 +30,11 @@ Autoscaler, Prometheus and k6 in the versions that H8 fixed. Every request comes
 distances, whether the service keeps up or not.
 
 GitHub gives two kinds of processor under that one name, a Neoverse-N2 and a Neoverse-V3, and nobody can ask for one.
-The campaign runs on the N2 only, which came in about three of four cases. Its calibration (`calibration/`, 27
-December 2026, one machine, two hours): a request costs 40.4 ms of CPU. It is late when its answer takes more than
-0.413 s, ten times that of a lone request on one core. The node leaves 3.29 cores for the service: up to eight pods of
-0.25, 0.5, 1 or 2 cores each. A machine with the other processor, one that hashes more than 5% faster or slower than
-the calibrated one, and one that leaves the service another share of its cores run nothing.
+The campaign runs on the N2 only, which came in 49 of the first 60 cases. Its calibration (`calibration/`, 27 December
+2026, one machine, two hours): a request costs 40.4 ms of CPU. It is late when its answer takes more than 0.413 s, ten
+times that of a lone request on one core. The node leaves 3.29 cores for the service: up to eight pods of 0.25, 0.5, 1
+or 2 cores each. A machine with the other processor, one that hashes more than 5% faster or slower than the calibrated
+one, and one that leaves the service another share of its cores run nothing.
 
 **The price of a run** is J = the cores that the service held, at 0.1315 USD per core and hour, + 2e-5 USD per late
 request. Late is an answer after the 0.413 s, an error, and a request that k6 could not send. At this price a late
@@ -58,7 +58,7 @@ functions) at three volatilities (0.05, 0.2, 0.4), 40 minutes, a new rate every 
 | fixed plan | the same pods all the time |
 
 The planners share one program (`planner/`), decide every 30 s, may ask for any number of pods and move the CPU by one
-level. All controllers have their first say 30 s after the load was first seen, which is 30 to 41 s after its start.
+level. All controllers have their first say 30 s after the load was first seen, which is 35 to 40 s after its start.
 Each arm starts from an empty service at its own first allocation, one core in all but the fixed plan's. An arm
 without a planner keeps an idle pod of the planner's size.
 
@@ -71,21 +71,22 @@ others.
 ## 4. The runs
 
 72 schedules: every shape at every volatility four times, each with a demand of its own. A schedule is one machine and
-one demand, under the seven arms back to back. Their orders are the rows of a design in which every arm takes every
-place, and follows every other arm, equally often.
+one demand, under the seven arms back to back. Their orders are the 14 rows of a design in which every arm takes every
+place, and follows every other arm, equally often. Over 72 schedules each row comes five or six times.
 
 A run counts unless `h11_run.problems` finds a reason against it: k6 failed or sent another number of requests than
-planned (1%), 30 s passed between two looks at the pods, a planner's pod restarted, missed decisions or could not read
-its data more than twice, an autoscaler started late or read nothing, or a controller decided less than 30 s after the
-load's start, when it can only have seen the requests of the arm before. None of these looks at how the arm did.
+planned (1%), more than 30 s passed between two looks at the pods, a planner's pod restarted, missed decisions or
+could not read its data more than twice, an autoscaler started late or read nothing, or a controller decided less than
+30 s after the load's start, when it can only have seen the requests of the arm before. None of these looks at how the
+arm did.
 
 Whether another customer of the same host took processor time from a run cannot be seen: these machines report none,
 in any run so far. The arms of a schedule share their machine, and their orders are balanced.
 
 `h11-try.yml` gives a schedule to one machine after another, without anybody's decision, until one of them has seven
 runs that count, or six machines are used up. Machines that were refused are among the six. A schedule that has none
-after them starts once more with six others. The first attempt with seven runs that count is the one that is scored.
-The others are kept and named.
+after them starts once more with six others. If it has none then either, it is left out and named. The first attempt
+with seven runs that count is the one that is scored. The others are kept and named.
 
 ## 5. Seeds
 
@@ -93,7 +94,7 @@ D is the SHA-256 of this file. The randomness is drand quicknet's first round du
 fetched and checked by `research/registration/small_draw.py`. The master seed is SHA-256(D || randomness); the plan's
 seed is that tool's seed of the name `H11 schedules`. It gives every schedule its demand and its order of arms. There
 is one draw. `draw.json`, `main_plan.json` and the twins' predictions for every run (`main_expected.csv`) are public
-before the first run.
+before the first run, and the last two have time stamps of their own.
 
 ## 6. The twins
 
@@ -167,7 +168,9 @@ before it ended (commit `1647198`) and are the same now. Four things are new:
 - A defect of the machinery is repaired. From the second arm of a schedule on, a planner still saw the last requests
   of the arm before it. So it decided for the first time 15 s after its own load's start instead of 35 s, on half of
   the rate. KEDA started up to 5 s early for the same reason. Now nothing of an arm starts before the last load has
-  left the window of the rate, and a run whose controller decides too early does not count. @@SMOKE@@
+  left the window of the rate, and a run whose controller decides too early does not count. A check of every arm,
+  twice back to back on one machine (GitHub run 52249014805), had all first decisions 35 to 40 s after the load's
+  start, in the second run as in the first.
 - H11h is new, because the pilot saw nothing of H11d's effect. H11d stays as it was.
 - H11i and H11j have their targets. The 10% were set after the pilot's 6.9%.
 - The number of schedules follows from the pilot's spread (section 7).

@@ -264,7 +264,7 @@ def group_rows(of: pd.DataFrame) -> list[str]:
     return out
 
 
-def test_rows(of: pd.DataFrame, draws: int) -> list[str]:
+def twin_test_rows(of: pd.DataFrame, draws: int) -> list[str]:
     found = twin_tests(*by_schedule(of), draws)
     what = {"H11i": f"holds every request; targets: at least {RANK:g}, at most {100 * ERROR:.0f}%",
             "H11j": "holds every request, less the one that forgets"}
@@ -278,8 +278,8 @@ def test_rows(of: pd.DataFrame, draws: int) -> list[str]:
 
 
 def twin_rows(of: pd.DataFrame, draws: int) -> list[str]:
-    out = [*test_rows(of, draws), "", "Intervals: 95%, schedules drawn with replacement. A claim is supported when "
-           "both of its intervals lie on the right side.", "",
+    out = [*twin_test_rows(of, draws), "", "Intervals: 95%, schedules drawn with replacement. A claim is supported "
+           "when both of its intervals lie on the right side.", "",
            "| twin | Spearman of J, all runs | typical error of J | mean error of J | its choice of an arm costs | "
            "Spearman per arm |", "|---|---:|---:|---:|---:|---|"]
     live, *twins = by_schedule(of)

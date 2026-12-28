@@ -34,8 +34,9 @@ detail — every record, the hypotheses it names, and whether the gate rebuilds 
 Programme 1's engineering is finished (its Phase 4, the AWS rerun, was not funded). The
 thesis, its slides and two manuscripts are written to the current record. One of programme 2's
 three confirmatory campaigns, the load test H9, has run and is scored
-(`../research/registration/load/SCORE.md`). The other two, WP14 and H8, are frozen and have not
-run; where their results belong, the text says they are pending.
+(`../research/registration/load/SCORE.md`). WP14 is registered and has not run. H8, the live one,
+is not run: H11 (`../testbed/h11/PROTOCOL_H11.md`) takes its place, for the reasons in
+`../testbed/hvpa/DEVIATIONS.md`. Where these results belong, the text says they are pending.
 
 | Document | What it is |
 |---|---|
