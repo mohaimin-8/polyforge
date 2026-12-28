@@ -18,7 +18,7 @@ def straight(loads: tuple[float, float], n: int = 200) -> list[rr.Made]:
     share = np.linspace(0, 1, n, endpoint=False)
     return [rr.Made(loads[0] + s * (loads[1] - loads[0]),
                     tuple(float(np.clip((1 - 0.8 * s) * (1.5 - f / 2), 0, 1)) for f in rr.FACTORS),
-                    {"steps": 1 - 0.8 * s, "static": 0.2 + 0.8 * s}) for s in share]
+                    {"steps": 1 - 0.8 * s, "forgets": 1.0, "static": 0.2 + 0.8 * s}) for s in share]
 
 
 def test_target_is_three_lone_requests_at_the_mid_tier():
@@ -34,7 +34,7 @@ def test_a_made_cell_is_the_same_every_time_and_worse_when_the_cards_are_slower(
     assert first == again
     assert rr.WIDE[0] <= first.load < rr.WIDE[1]
     assert list(first.attained) == sorted(first.attained, reverse=True)
-    assert set(first.others) == {"steps", "static"} and all(0 <= x <= 1 for x in first.others.values())
+    assert set(first.others) == {"steps", "forgets", "static"} and all(0 <= x <= 1 for x in first.others.values())
 
 
 def test_spread_counts_only_the_cells_of_the_range():
@@ -48,7 +48,7 @@ def test_spread_counts_only_the_cells_of_the_range():
 def test_a_right_form_passes_when_the_cards_do_as_predicted_and_a_wrong_one_never():
     made = straight((0.4, 0.8))
     alike = rr.passes(made, (0.4, 0.8), np.zeros(10), TARGETS, tests=50)
-    assert alike == {"batches": 1.0, "steps": 1.0, "static": 0.0}
+    assert alike == {"batches": 1.0, "steps": 1.0, "forgets": 0.0, "static": 0.0}
     assert rr.passes(made, (0.4, 0.8), np.full(10, 0.6), TARGETS, tests=50)["batches"] < 0.6
 
 

@@ -28,7 +28,9 @@ def days() -> dict:
 
 @pytest.fixture(scope="module")
 def design(days) -> dict:
-    return gpu_cells.draw(gpu_cells.REHEARSAL_MASTER, days, dict.fromkeys(gpu_cells.STREAMS, [3, 40, 200]), n=6)
+    """Six cells, on time within 10 s, whatever the test's own target is."""
+    drawn = gpu_cells.draw(gpu_cells.REHEARSAL_MASTER, days, dict.fromkeys(gpu_cells.STREAMS, [3, 40, 200]), n=6)
+    return {**drawn, "slo_s": 10.0}
 
 
 def serve(design: dict, folder: Path, cell: dict, lengths: dict, seed: int, lag: float = 0.0) -> list[dict]:
@@ -98,6 +100,7 @@ def test_the_model_scored_on_its_own_runs_meets_both_targets(design, runs, days,
     assert left_out == ["cell04 in session 1"] and len(cells[4]["each"]) == 1 and len(cells[5]["each"]) == 2
     result = gpu_score.score_all(cells, design["targets"])
     assert result["verdicts"]["batches"]["both"] and result["agreement"]["batches"]["attainment"]["mape_median"] < 0.05
+    assert "static" not in result["verdicts"]
     gpu_load.write_json(tmp_path / "cells.json", design)
     checked = []
     monkeypatch.setattr(gpu_score, "check_session", lambda design, folder, number, days: checked.append(folder.name))

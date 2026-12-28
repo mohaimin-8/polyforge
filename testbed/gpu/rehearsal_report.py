@@ -83,6 +83,7 @@ def made_cell(n: int, days: Mapping, windows: Mapping, lengths: gpu_fit.Lengths,
     latency, _ = bs.simulate(asks, {tier: replicas}, gpu_fit.host(pool, tier, law["slots"]), rng)
     scored = np.array([x for a, x in zip(asks, latency) if a.t >= cs.WARMUP_S])
     others = {"steps": gpu_predict.by_steps(cell, asks, pool, law["slots"], slo_s),
+              "forgets": gpu_predict.by_fresh_steps(cell, asks, pool, law["slots"], slo_s),
               "static": gpu_predict.static(cell, [a.t for a in asks], pool, gpu_predict.registered_law(), slo_s)}
     return Made(load, tuple(float(np.mean(scored * f <= slo_s)) for f in FACTORS),
                 {name: float(x["attainment"]) for name, x in others.items()})
@@ -132,8 +133,8 @@ def passes(made: Sequence[Made], loads: tuple[float, float], ratios: np.ndarray,
 
 
 def range_rows(made: Sequence[Made], ratios: np.ndarray, targets: Mapping) -> list[str]:
-    out = ["| loads | cells | attainment below 0.1 | quartiles | `batches` meets both targets | `steps` | `static` |",
-           "|---|---:|---:|---|---:|---:|---:|"]
+    out = ["| loads | cells | attainment below 0.1 | quartiles | `batches` meets both targets | `steps` | `forgets` | "
+           "`static` |", "|---|---:|---:|---|---:|---:|---:|---:|"]
     for loads in RANGES:
         s = spread(made, loads)
         name = f"{loads[0]:.2f} to {loads[1]:.2f}"
@@ -153,7 +154,7 @@ def choices(made: Sequence[Made], cells: Mapping[int, Mapping], targets: Mapping
         f"**The loads.** {len(made)} made-up cells at that target, predicted by every form with the rehearsal's law. A "
         "test needs cells over a wide range of attainment, not too many near zero, where a percentage error means "
         "nothing, and it must be one that a wrong form fails.", "", *range_rows(made, ratios, targets), "",
-        f"The last three columns: the share of {TESTS} made-up tests of {gpu_cells.N} cells in which the form meets "
+        f"The last four columns: the share of {TESTS} made-up tests of {gpu_cells.N} cells in which the form meets "
         "both targets, if the primary form is right but for latencies as far off as the rehearsal's (measured over "
         f"predicted mean latency: {', '.join(f'{x:.2f}' for x in np.exp(ratios))}).", ""])
 
