@@ -42,6 +42,7 @@ class FakeCluster:
         self.replicas, self.cores, self.asked, self.applied = 2, 0.5, [], []
         self.job, self.job_at, self.ending = None, None, 0
         self.decisions, self.refuse = True, None
+        self.last_load_seen_until = 0.0      # Prometheus' rate looks 30 s back, into the last arm's run
 
     def time(self) -> float:
         return self.now
@@ -101,7 +102,8 @@ class FakeCluster:
         elif words[:2] == ["get", "pods"]:
             return json.dumps({"items": self.pods()})
         elif words[:2] == ["get", "--raw"]:
-            rate = 6.0 if self.began is not None and self.now >= self.began + 3 else 0.0
+            now_seen = self.began is not None and self.now >= self.began + 3
+            rate = 6.0 if now_seen or self.now < self.last_load_seen_until else 0.0
             at = self.began or 0.0
             return json.dumps({"data": {"result": [{"value": [self.now, str(rate)],
                                                     "values": [[at, "1"], [at + 10, "2"]]}]}})
@@ -146,6 +148,16 @@ def test_nothing_of_the_last_run_is_left_when_the_first_pods_come(cluster, arm):
                    "scale deployment cpuburn --replicas=0", "delete pods",
                    f"rollout restart deployment/{hr.RECOMMENDER}"):
         assert any(w.startswith(before) for w in words[:patched]), before
+
+
+@pytest.mark.parametrize("arm", [a for a in sa.ARMS if a != "fixed"])
+def test_no_controller_sees_the_last_arms_requests(cluster, arm):
+    """In the pilot they were still in the rate's window: from the second arm on a planner decided 15 s after the
+    load's start, on half of its rate."""
+    cluster.last_load_seen_until = cluster.now + 50.0
+    rec = one_run(arm)
+    at = {o["kind"]: t for t, o in cluster.applied}
+    assert at["Deployment"] >= cluster.last_load_seen_until and rec["problems"] == []
 
 
 @pytest.mark.parametrize("arm", ["keda", "keda_vpa"])
@@ -205,6 +217,8 @@ def test_what_speaks_against_a_run(cluster):
     assert "errors" in spoiled(rec, planner={**planner, "errors": 9})[0]
     assert "restarted" in spoiled(rec, helper_restarts=1)[0]
     assert "summary" in spoiled(rec, load=None, k6_error="ValueError")[0]
+    early = [{**planner["decisions"][0], "t": 15.5}, *planner["decisions"]]
+    assert "window" in spoiled(rec, planner={**planner, "decisions": early})[0]
 
 
 def test_what_speaks_against_an_autoscalers_run(cluster):
@@ -212,6 +226,7 @@ def test_what_speaks_against_an_autoscalers_run(cluster):
     assert "KEDA" in spoiled(rec, autoscalers={**rec["autoscalers"], "hpa": [{}]})[0]
     assert "VPA" in spoiled(rec, autoscalers={**rec["autoscalers"], "vpa": [{}]})[0]
     assert "started" in spoiled(rec, controllers_s=None)[0] and "started" in spoiled(rec, controllers_s=200.0)[0]
+    assert "window" in spoiled(rec, controllers_s=12.0)[0]
 
 
 def test_a_run_that_fails_on_the_way_says_so_and_ends_its_load(cluster):
