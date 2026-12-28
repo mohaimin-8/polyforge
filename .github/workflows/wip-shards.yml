@@ -1,0 +1,29 @@
+# Only on the throwaway branch wip/checks: an exploration script, split over machines.
+name: wip-shards
+on:
+  push:
+    branches: ["wip/checks"]
+permissions:
+  contents: read
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: research/requirements-campaigns.txt
+      - run: pip install -q -r research/requirements-campaigns.txt
+      - run: time python explore_rivals.py ${{ matrix.shard }} 20 rows-${{ matrix.shard }}.csv.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rows-${{ matrix.shard }}
+          path: rows-*.csv.gz
+          retention-days: 14
