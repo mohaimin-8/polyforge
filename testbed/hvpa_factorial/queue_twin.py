@@ -120,6 +120,12 @@ class Fixed:
         return
 
 
+def first_history(pods: int) -> k8s_hpa.PoolHistory:
+    """The HPA's controller writes the present number of pods down as its first recommendation
+    (horizontal.go, recordInitialRecommendation), so a new HPA takes no pod away before its window has passed."""
+    return k8s_hpa.PoolHistory(recommendations=((0.0, pods),))
+
+
 class Autoscalers:
     """twin.HpaVpa, reading this twin's view."""
 
@@ -128,6 +134,7 @@ class Autoscalers:
 
     def start(self, cl: twin.Cluster) -> None:
         self.pair.start(cl)
+        self.pair.history = first_history(len(cl.pods))
 
     def act(self, cl: twin.Cluster, view: View, plant: service_plant.Plant) -> None:
         self.pair.act(cl, view.now, view.rate, view.usage, plant)
@@ -144,10 +151,11 @@ class Keda:
 
     def __init__(self, plant: service_plant.Plant, cpu: float, share: float) -> None:
         self.cpu, self.target_rps = cpu, share * plant.capacity_rps(cpu)
-        self.history, self.rate = k8s_hpa.PoolHistory(), 0.0
+        self.pods, self.rate = max(1, round(math.prod(INITIAL) / cpu)), 0.0
+        self.history = first_history(self.pods)
 
     def start(self, cl: twin.Cluster) -> None:
-        cl.start(max(1, round(math.prod(INITIAL) / self.cpu)), self.cpu)
+        cl.start(self.pods, self.cpu)
 
     def act(self, cl: twin.Cluster, view: View, plant: service_plant.Plant) -> None:
         if twin.ticks(view.now, twin.KEDA_POLL_S):

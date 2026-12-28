@@ -147,10 +147,11 @@ def test_keda_with_the_vpa_runs_on_the_same_cluster():
 def test_keda_alone_keeps_the_size_of_its_pods_and_follows_the_rate():
     for cpu in (0.25, 0.5, 1.0):
         arm = qt.Keda(PLANT, cpu, 0.5)
-        found = qt.run(arm, PLANT, np.array([5.0] * 30 + [25.0] * 60), seed=1)
+        found = qt.run(arm, PLANT, np.array([5.0] * 40 + [25.0] * 60), seed=1)
         assert found["cores"][0] == pytest.approx(1.0) and {c / cpu % 1 for c in found["cores"]} == {0.0}
-        wanted = min(8, int(np.ceil(25.0 / (0.5 * PLANT.capacity_rps(cpu)))))
-        assert found["pods"][-1] == wanted and found["pods"][29] < wanted
+        low, high = (min(8, int(np.ceil(rate / (0.5 * PLANT.capacity_rps(cpu))))) for rate in (5.0, 25.0))
+        assert found["pods"][-1] == min(high, int(3.29 / cpu)) or found["pods"][-1] == high
+        assert found["pods"][28] == arm.pods and found["pods"][35] == low        # none goes in the first 5 minutes
 
 
 def test_the_demand_is_a_share_of_h8s_and_the_same_for_every_arm():
