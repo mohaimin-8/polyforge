@@ -1,0 +1,42 @@
+{
+ "arm": "A1",
+ "target": 0.1,
+ "regime": {
+  "step_s": 10.0,
+  "slo_s": 0.4302803826664482,
+  "shape": "burst_train",
+  "sigma": 0.05,
+  "seed": 9
+ },
+ "start_unix": 1798392710.8849146,
+ "end_unix": 1798396323.6146023,
+ "k6_job": "succeeded",
+ "k6": {
+  "requests": 70585,
+  "dropped": 3435,
+  "on_time": 63062,
+  "attainment": 0.8934192817170787,
+  "latency_ms": {
+   "avg": 1458.8514025793363,
+   "med": 42.3911505,
+   "p(95)": 12633.64242129996,
+   "p(99)": 32917.23944483,
+   "max": 57091.469116
+  }
+ },
+ "k6_error": "",
+ "power": {
+  "start": null,
+  "end": null
+ },
+ "watch": {
+  "cost": 0.4220464286146574,
+  "resizes": 1,
+  "reversals": 1,
+  "max_replicas": 8,
+  "polls": 359,
+  "max_gap_s": 10.118967771530151
+ },
+ "attempt": 1,
+ "problems": []
+}
