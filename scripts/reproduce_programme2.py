@@ -197,6 +197,9 @@ STEPS = [
     ("H11's planner with a forecast (a simulation)", T / "h11_foresight",
      ["foresight.py", "compare", "--plan", "../h11/main_plan.json", "--expected", "../h11/main_expected.csv", "--out",
       "FORESIGHT.md"], ["FORESIGHT.md"], []),
+    ("H11's planner with foresight beside plans that a search found (a simulation)", T / "h11_foresight",
+     ["foresight_search.py", "report", "--rows", "search.csv", "--expected", "../h11/main_expected.csv", "--out",
+      "SEARCH.md"], ["SEARCH.md"], []),
 ]
 
 
