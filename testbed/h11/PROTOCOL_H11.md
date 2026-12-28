@@ -3,7 +3,7 @@
 Date: 28 December 2026. This file is fixed by two public time stamps on its SHA-256 (`stamps/`, checked by
 `research/registration/timestamps.py`); T0 is the later of the two. It is never changed after them, not even by a note
 at its end: later remarks go into `DEVIATIONS_H11.md`. The demands come from a public random number that is due half
-an hour after T0 (section 5). Frozen with it at commit `a35269bffe4bc43ed8596d24de3c3da4ecff20bb`: everything in
+an hour after T0 (section 5). Frozen with it at commit `79e71c37c599576af489b5dba936f1b18d1423b7`: everything in
 `testbed/h11/`, the workflow `.github/workflows/h11.yml` with its action, and what these import.
 
 ## 1. Why
@@ -141,8 +141,10 @@ such effect). If it is as the twin says, every claim is supported in at least 99
 schedules would add five hours and five points for H11c.
 
 **Described without a test:** cost, late requests and attainment of every arm; every claim by shape and by volatility;
-Wilcoxon's signed-rank test beside every t test; the twins' contrasts beside the live ones; what it costs to run, on
-every schedule, the arm that a twin holds for the best.
+Wilcoxon's signed-rank test beside every t test; the twins' contrasts beside the live ones; how well each twin orders
+the arms within a schedule; what it costs to run, on every schedule, the arm that a twin holds for the best. Beside
+both twins stands what needs no simulator: what an arm cost per request on the other live schedules of the same
+volatility, times the run's requests. A simulator that does no better than this table of averages has added nothing.
 
 ## 8. What was known
 
@@ -160,10 +162,10 @@ volatility, on the same machinery with the same settings.
 | H11g | -2.5% | -7.6% to +2.9% | +0.1% |
 
 The twin that holds every request had a rank correlation of 0.94 and a typical error of 6.9%, the one that forgets
-0.65 and 14.4%.
+0.65 and 14.4%, and the table of averages 0.68 and 13.4%.
 
 **What the pilot changed.** The arms, their settings, the demand, the price and the claims H11a to H11g were public
-before it ended (commit `1647198`) and are the same now. Four things are new:
+before it ended (commit `1647198`) and are the same now. Five things are new:
 
 - A defect of the machinery is repaired. From the second arm of a schedule on, a planner still saw the last requests
   of the arm before it. So it decided for the first time 15 s after its own load's start instead of 35 s, on half of
@@ -173,6 +175,7 @@ before it ended (commit `1647198`) and are the same now. Four things are new:
   start, in the second run as in the first.
 - H11h is new, because the pilot saw nothing of H11d's effect. H11d stays as it was.
 - H11i and H11j have their targets. The 10% were set after the pilot's 6.9%.
+- The table of averages stands beside the twins, without a test.
 - The number of schedules follows from the pilot's spread (section 7).
 
 Two earlier things were known as well: a first pilot of H8's arms (`FIRST_PILOT.md`), and what the twins say about the

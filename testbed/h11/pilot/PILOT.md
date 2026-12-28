@@ -62,10 +62,13 @@ The same live ratios for parts of the demands, without a test:
 
 Intervals: 95%, schedules drawn with replacement. A claim is supported when both of its intervals lie on the right side.
 
-| twin | Spearman of J, all runs | typical error of J | mean error of J | its choice of an arm costs | Spearman per arm |
-|---|---:|---:|---:|---:|---|
-| holds every request | +0.936 | +6.9% | -6.8% | +3.0% | joint +0.96, joint, no memory +0.91, pods first, then CPU +0.91, pods and CPU apart +0.78, KEDA +0.96, KEDA + VPA +0.92, fixed plan +0.83 |
-| forgets | +0.654 | +14.4% | -11.7% | +6.9% | joint +0.82, joint, no memory +0.71, pods first, then CPU +0.25, pods and CPU apart +0.50, KEDA +0.70, KEDA + VPA +0.19, fixed plan +0.78 |
+| twin | Spearman of J, all runs | of the arms within a schedule, mean | typical error of J | mean error of J | its choice of an arm costs | Spearman per arm |
+|---|---:|---:|---:|---:|---:|---|
+| holds every request | +0.936 | +0.722 | +6.9% | -6.8% | +3.0% | joint +0.96, joint, no memory +0.91, pods first, then CPU +0.91, pods and CPU apart +0.78, KEDA +0.96, KEDA + VPA +0.92, fixed plan +0.83 |
+| forgets | +0.654 | +0.545 | +14.4% | -11.7% | +6.9% | joint +0.82, joint, no memory +0.71, pods first, then CPU +0.25, pods and CPU apart +0.50, KEDA +0.70, KEDA + VPA +0.19, fixed plan +0.78 |
+| none: the averages of the other live schedules | +0.683 | +0.702 | +13.4% | +0.3% | +4.8% | joint +0.55, joint, no memory +0.45, pods first, then CPU +0.62, pods and CPU apart +0.71, KEDA +0.40, KEDA + VPA +0.53, fixed plan +0.49 |
+
+The last row needs no simulator: what the arm cost per request on the other live schedules of the same volatility, times the run's requests.
 
 ## The settings
 
