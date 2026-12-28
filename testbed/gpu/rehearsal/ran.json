@@ -1,0 +1,141 @@
+{
+ "master_seed": "c7db64fc8ded9bd16d38bcf169d31e6bd04fe3d408436b12c0a1fc8392ecd4ee",
+ "rehearsal": true,
+ "schedule_seed": 2147380361,
+ "duration_s": 600,
+ "warmup_s": 120,
+ "slo_s": 10.0,
+ "targets": {
+  "rank_correlation_min": 0.8,
+  "median_abs_pct_error_max": 0.25,
+  "metrics_with_targets": [
+   "attainment"
+  ]
+ },
+ "sessions": [
+  [
+   [
+    "mid",
+    [
+     12,
+     13,
+     3,
+     16,
+     8,
+     15,
+     17
+    ]
+   ],
+   [
+    "large",
+    [
+     2,
+     4,
+     10
+    ]
+   ]
+  ]
+ ],
+ "cells": [
+  {
+   "cell": 2,
+   "load": 1.017,
+   "tier": "large",
+   "replicas": 1,
+   "stream": "azure2024/code",
+   "window": 915,
+   "day": 6,
+   "start_bin": 3060
+  },
+  {
+   "cell": 3,
+   "load": 0.668,
+   "tier": "mid",
+   "replicas": 2,
+   "stream": "azure2024/code",
+   "window": 50,
+   "day": 0,
+   "start_bin": 3000
+  },
+  {
+   "cell": 4,
+   "load": 1.2146,
+   "tier": "large",
+   "replicas": 1,
+   "stream": "azure2024/conv",
+   "window": 225,
+   "day": 1,
+   "start_bin": 4860
+  },
+  {
+   "cell": 8,
+   "load": 1.1307,
+   "tier": "mid",
+   "replicas": 1,
+   "stream": "azure2024/code",
+   "window": 1006,
+   "day": 6,
+   "start_bin": 8520
+  },
+  {
+   "cell": 10,
+   "load": 0.7879,
+   "tier": "large",
+   "replicas": 1,
+   "stream": "burstgpt/ChatGPT/api",
+   "window": 34263,
+   "day": 237,
+   "start_bin": 8100
+  },
+  {
+   "cell": 12,
+   "load": 1.0728,
+   "tier": "mid",
+   "replicas": 2,
+   "stream": "azure2024/code",
+   "window": 238,
+   "day": 1,
+   "start_bin": 5640
+  },
+  {
+   "cell": 13,
+   "load": 1.0401,
+   "tier": "mid",
+   "replicas": 1,
+   "stream": "azure2024/conv",
+   "window": 91,
+   "day": 0,
+   "start_bin": 5460
+  },
+  {
+   "cell": 15,
+   "load": 0.9061,
+   "tier": "mid",
+   "replicas": 1,
+   "stream": "azure2024/code",
+   "window": 497,
+   "day": 3,
+   "start_bin": 3900
+  },
+  {
+   "cell": 16,
+   "load": 0.8716,
+   "tier": "mid",
+   "replicas": 2,
+   "stream": "burstgpt/ChatGPT/api",
+   "window": 45234,
+   "day": 314,
+   "start_bin": 1080
+  },
+  {
+   "cell": 17,
+   "load": 0.9789,
+   "tier": "mid",
+   "replicas": 2,
+   "stream": "azure2024/conv",
+   "window": 1004,
+   "day": 6,
+   "start_bin": 8400
+  }
+ ]
+}

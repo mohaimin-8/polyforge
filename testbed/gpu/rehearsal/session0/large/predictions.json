@@ -1,0 +1,80 @@
+{
+ "cell02": {
+  "requests": 5098,
+  "passes": 1,
+  "dispersion_10s": 4.47,
+  "cell": 2,
+  "scored": 4102,
+  "batches": {
+   "attainment": 0.04680643588493418,
+   "mean_latency_s": 22.158152562349972,
+   "p95_latency_s": 34.37091654974248,
+   "throughput_rps": 8.545833333333333,
+   "attainment_sd_between_runs": 0.0
+  },
+  "steps": {
+   "attainment": 0.0834690245461675,
+   "mean_latency_s": 21.147618703024246,
+   "p95_latency_s": 36.97000089756643,
+   "throughput_rps": 8.545833333333333
+  },
+  "static": {
+   "attainment": 0.17193344925886597,
+   "mean_latency_s": 30.574356414032934,
+   "p95_latency_s": 73.29855792699288,
+   "throughput_rps": 8.545833333333333
+  }
+ },
+ "cell04": {
+  "requests": 6088,
+  "passes": 1,
+  "dispersion_10s": 1.431,
+  "cell": 4,
+  "scored": 4883,
+  "batches": {
+   "attainment": 0.0,
+   "mean_latency_s": 79.77015602472738,
+   "p95_latency_s": 116.94954700419397,
+   "throughput_rps": 8.975,
+   "attainment_sd_between_runs": 0.0
+  },
+  "steps": {
+   "attainment": 0.0,
+   "mean_latency_s": 74.93256604742058,
+   "p95_latency_s": 115.01038348025608,
+   "throughput_rps": 8.145416666666668
+  },
+  "static": {
+   "attainment": 0.012898038675573903,
+   "mean_latency_s": 42.42371647310996,
+   "p95_latency_s": 82.98493762664874,
+   "throughput_rps": 10.172916666666667
+  }
+ },
+ "cell10": {
+  "requests": 3949,
+  "passes": 1,
+  "dispersion_10s": 14.537,
+  "cell": 10,
+  "scored": 3248,
+  "batches": {
+   "attainment": 0.6228448275862069,
+   "mean_latency_s": 8.858342788820037,
+   "p95_latency_s": 21.126092833142035,
+   "throughput_rps": 6.766666666666667,
+   "attainment_sd_between_runs": 0.0
+  },
+  "steps": {
+   "attainment": 0.72550087090415,
+   "mean_latency_s": 8.07131720669939,
+   "p95_latency_s": 22.384275450184813,
+   "throughput_rps": 6.766666666666667
+  },
+  "static": {
+   "attainment": 0.40721382926664773,
+   "mean_latency_s": 29.343052594828563,
+   "p95_latency_s": 97.30191206257965,
+   "throughput_rps": 6.766666666666667
+  }
+ }
+}
