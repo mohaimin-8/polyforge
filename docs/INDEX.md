@@ -134,6 +134,7 @@ precision — the ceiling is response stochasticity).
 | [DEFENSE_QA.md](DEFENSE_QA.md) | Anticipated examiner questions and answers |
 | [RELATED_WORK.md](RELATED_WORK.md) | Literature positioning, July 2026 |
 | [../research/LITERATURE.md](../research/LITERATURE.md) | **Current literature table**: which systems decide several knobs together, and what each measured its gain against |
+| [../research/LITERATURE_QUEUE.md](../research/LITERATURE_QUEUE.md) | **Second literature table**: which planners and simulators count the requests that wait, and what was known about it before |
 | [SECURITY.md](SECURITY.md) | Threat model, security posture |
 | [../CHANGELOG.md](../CHANGELOG.md) | What changed in each software release |
 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Everything the paper attaches or points at — figures, records, Zenodo, site, images, live evidence, text — with its state and who does what |
