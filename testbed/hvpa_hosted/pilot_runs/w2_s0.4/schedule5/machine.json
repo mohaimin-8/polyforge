@@ -1,0 +1,71 @@
+{
+ "processor": {
+  "Architecture": "aarch64",
+  "Model name": "Neoverse-N2",
+  "CPU(s)": "4",
+  "Thread(s) per core": "1"
+ },
+ "platform": "Linux-7.0.0-1020-azure-aarch64-with-glibc2.39",
+ "python": "3.13.18",
+ "docker": "28.0.4",
+ "kind": "kind v0.32.0 go1.26.3 linux/arm64",
+ "kubectl": "Client Version: v1.37.4\nKustomize Version: v5.8.1",
+ "helm": "v3.22.2+g408a021",
+ "sha256_mb_s": {
+  "alone": 2044.3,
+  "each_of_3": 2034.5
+ },
+ "measured": "2026-12-27T16:24:01Z",
+ "node": {
+  "allocatable": 4.0,
+  "requested_by_others": 0.36,
+  "reserved_for_load_and_planner": 0.35,
+  "node_cpu": 3.29,
+  "others": [
+   {
+    "pod": "keda/keda-admission-5b968dcd78-j5vcb",
+    "cpu": 0.02
+   },
+   {
+    "pod": "keda/keda-metrics-apiserver-7fb9594558-v5l7v",
+    "cpu": 0.02
+   },
+   {
+    "pod": "keda/keda-operator-9dff6ccb-d584t",
+    "cpu": 0.02
+   },
+   {
+    "pod": "kube-system/coredns-7bfb97bc74-sfbzv",
+    "cpu": 0.02
+   },
+   {
+    "pod": "kube-system/etcd-polyforge-testbed-control-plane",
+    "cpu": 0.05
+   },
+   {
+    "pod": "kube-system/kindnet-kfs6f",
+    "cpu": 0.02
+   },
+   {
+    "pod": "kube-system/kube-apiserver-polyforge-testbed-control-plane",
+    "cpu": 0.1
+   },
+   {
+    "pod": "kube-system/kube-controller-manager-polyforge-testbed-control-plane",
+    "cpu": 0.05
+   },
+   {
+    "pod": "kube-system/kube-scheduler-polyforge-testbed-control-plane",
+    "cpu": 0.02
+   },
+   {
+    "pod": "kube-system/metrics-server-7c8c589888-n4cgw",
+    "cpu": 0.02
+   },
+   {
+    "pod": "pf-hvpa/prometheus-6d74748974-vh8bn",
+    "cpu": 0.02
+   }
+  ]
+ }
+}

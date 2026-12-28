@@ -1,0 +1,42 @@
+{
+ "arm": "A1",
+ "target": 0.15,
+ "regime": {
+  "step_s": 10.0,
+  "slo_s": 0.4302803826664482,
+  "shape": "azure_app2",
+  "sigma": 0.4,
+  "seed": 17
+ },
+ "start_unix": 1798388791.6769774,
+ "end_unix": 1798392398.0024183,
+ "k6_job": "succeeded",
+ "k6": {
+  "requests": 94684,
+  "dropped": 54,
+  "on_time": 93513,
+  "attainment": 0.9876325461535211,
+  "latency_ms": {
+   "avg": 85.50933684764024,
+   "med": 42.476635,
+   "p(95)": 185.3445782499998,
+   "p(99)": 482.1568066099999,
+   "max": 6983.39381
+  }
+ },
+ "k6_error": "",
+ "power": {
+  "start": null,
+  "end": null
+ },
+ "watch": {
+  "cost": 0.4558642409373158,
+  "resizes": 0,
+  "reversals": 0,
+  "max_replicas": 8,
+  "polls": 358,
+  "max_gap_s": 10.144278526306152
+ },
+ "attempt": 1,
+ "problems": []
+}
