@@ -8,9 +8,8 @@
   numbers      the numbers of a plan's schedules, for the workflow's matrix;
   smoke        one arm for seven minutes on this machine: does the machinery work? No number of it is used;
   schedule     one schedule of a plan on this machine: its seven arms back to back. It refuses a machine that is not
-               as fast as the calibration's or leaves the service another share of its cores (hosted.refusal), and
-               ends with exit code 1 at the first run that is not a measurement: the whole schedule then starts again
-               on another machine.
+               like the calibration's (`refusal`), and ends with exit code 1 at the first run that is not a
+               measurement: the whole schedule then starts again on another machine.
 """
 
 from __future__ import annotations
@@ -32,12 +31,14 @@ for p in (HERE, HERE.parent / "hvpa_hosted", HERE.parents[1] / "research" / "reg
 import h11_plan  # noqa: E402
 import h11_run  # noqa: E402
 import hosted  # noqa: E402
+import machine  # noqa: E402
 import seven_arms  # noqa: E402
 import small_draw  # noqa: E402
 
 PROTOCOL = HERE / "PROTOCOL_H11.md"
 PILOT_SEED = 20261228
 SMOKE_SIGMA = "0.2"                  # whose settings the check of the machinery takes
+SPEED_TOLERANCE = 0.05               # of the calibration machine's hashing
 
 
 def read(path: Path) -> dict:
@@ -95,12 +96,26 @@ def numbers(args: argparse.Namespace) -> int:
     return 0
 
 
+def refusal(now: Mapping, free: Mapping) -> str | None:
+    """Why this machine is not like the one that was calibrated, if so. GitHub gives two kinds of Arm machine whose
+    hashing differs by 5%: the first pilot ran on both, with the calibration of one."""
+    then = read(h11_plan.CALIBRATION / hosted.MACHINE)
+    here, there = (m["processor"]["Model name"] for m in (now, then))
+    if here != there:
+        return f"the processor is a {here}, the calibration's a {there}"
+    if not machine.as_fast(now, then, SPEED_TOLERANCE):
+        return f"the machine hashes {now['sha256_mb_s']} MB/s, the calibration's {then['sha256_mb_s']}"
+    if abs(free["node_cpu"] - h11_plan.PLANT.node_cpu) > hosted.NODE_TOLERANCE:
+        return f"the node leaves {free['node_cpu']:.2f} cores for the service, not {h11_plan.PLANT.node_cpu:.2f}"
+    return None
+
+
 def machine_or_reason(args: argparse.Namespace, place: Path) -> str | None:
     """Keep what this machine is; why it cannot be used, if so."""
     with hosted.fitted():
         now, free = read(args.machine), hosted.node_free()
     write(place / hosted.MACHINE, {**now, "node": free})
-    return hosted.refusal(now, free, h11_plan.CALIBRATION)
+    return refusal(now, free)
 
 
 def one(arm: str, setting: Sequence[float], demand: Mapping, place: Path) -> dict:

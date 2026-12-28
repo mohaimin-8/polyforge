@@ -7,6 +7,10 @@ machinery and the twin can be trusted. Neither could, and H11 is built on what i
 beside the twin that forgets (research/hvpa/twin.py, H8's own) and beside the one that holds every request
 (queue_twin.py), which was written afterwards. So the second comparison is a look back, not a prediction.
 
+GitHub had given two kinds of processor, and the calibration was of one. Both twins serve each run on the calibration
+of its own machine's kind, while the live arms went by the one that they had been given. `J_one` is the twin that holds
+every request with that one calibration for every machine.
+
     python first_pilot.py --out FIRST_PILOT.md
 """
 
@@ -36,6 +40,8 @@ import pilot_report  # noqa: E402
 import queue_twin as qt  # noqa: E402
 
 RUNS = HOSTED / "pilot_runs"
+GIVEN = pilot_report.CALIBRATION     # what the live arms went by: a Neoverse-V3
+KINDS = {"Neoverse-V3": GIVEN, "Neoverse-N2": HERE / "calibration" / "calibration.json"}
 NAMES = {"A4": "joint", "A3": "per-knob", "A1": "HPA on CPU + VPA", "A2": "KEDA + VPA"}
 PLANNER_CPU = 0.25                   # of the node, free while no planner ran (defect 2)
 DRAWS = 5
@@ -49,7 +55,10 @@ DEFECTS = """\
    the cores that the kubelet has given it.
 4. The pods' history was not kept, only its sums. H11 keeps every reading, and Prometheus' series.
 5. A controller read a rate over 30 s that began before the load did. In H11 every controller has its first say 30 s
-   after the load was first seen."""
+   after the load was first seen.
+6. GitHub gives two kinds of Arm processor under one name. Their hashing differs by 5%, so the check of the machine's
+   speed let both pass, and the calibration was of the rarer kind. H11 runs on the other kind only, on its own
+   calibration, and hands a machine of the wrong kind back."""
 
 
 class H8Planner(qt.Planner):
@@ -80,13 +89,35 @@ class H8Pair(qt.Fixed):
         self.pair.act(cl, view.now, view.rate, view.usage, plant)
 
 
+class Believes:
+    """An arm that goes by the calibration it was given, whatever the machine is. Every twin's arm takes the plant as
+    the last thing it is told."""
+
+    def __init__(self, arm: object, plant: qt.service_plant.Plant) -> None:
+        self.arm, self.plant, self.name = arm, plant, getattr(arm, "name", None)      # H8's twin reads it
+
+    def start(self, cl: qt.twin.Cluster) -> None:
+        self.arm.start(cl)
+
+    def act(self, *told: object) -> None:
+        self.arm.act(*told[:-1], self.plant)
+
+
 def jobs() -> list[pilot_report.Job]:
     return pilot_report.jobs_of(campaign.read(pilot_report.PLAN))
 
 
-def record(job: pilot_report.Job) -> dict:
+def kept(job: pilot_report.Job, name: str) -> dict:
     folder = campaign.regime_name(job._asdict()).replace(" ", "_")
-    return json.loads((RUNS / folder / f"schedule{job.k}" / f"{job.arm}.json").read_text(encoding="utf-8"))
+    return json.loads((RUNS / folder / f"schedule{job.k}" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def record(job: pilot_report.Job) -> dict:
+    return kept(job, job.arm)
+
+
+def kind(job: pilot_report.Job) -> str:
+    return kept(job, "machine")["processor"]["Model name"]
 
 
 def key(job: pilot_report.Job) -> dict:
@@ -99,27 +130,37 @@ def live_runs() -> pd.DataFrame:
         rec = record(job)
         late = rec["k6"]["requests"] * (1.0 - rec["k6"]["attainment"])
         rows.append({**key(job), "J": rec["watch"]["cost"] + qt.lattice.KAPPA * late, "cost": rec["watch"]["cost"],
-                     "attainment": rec["k6"]["attainment"]})
+                     "attainment": rec["k6"]["attainment"], "kind": kind(job)})
     return pd.DataFrame(rows)
+
+
+def arms(job: pilot_report.Job, given: qt.service_plant.Plant, tuned: dict) -> tuple[object, object, float]:
+    """(the arm in the twin that holds every request, the arm in H8's, cores of the node free beside it)."""
+    h8, again = (pilot_report.controller(job, given, tuned) for _ in range(2))
+    if job.arm not in ("A3", "A4"):
+        return Believes(H8Pair(again), given), Believes(h8, given), given.node_cpu + PLANNER_CPU
+    rec = record(job)
+    first = rec["decisions"][0]
+    at = 10.0 * round((first["t"] - rec["start_unix"] - 4.0) / 10.0)             # k6 began about 4 s after its Job
+    here = H8Planner("joint" if job.arm == "A4" else "apart", job.width, (first["replicas"], first["cpu"]), at)
+    return Believes(here, given), Believes(h8, given), given.node_cpu
 
 
 def expected(job: pilot_report.Job, draws: int = DRAWS) -> dict:
     tuned = campaign.read(campaign.PREDICTIONS)["tuned_targets"]
-    plant = qt.service_plant.from_calibration(pilot_report.CALIBRATION)
-    rates = np.array(pilot_report.live.schedule(job.shape, job.sigma, job.seed, plant.slo_s, plant)["rates"])
-    if job.arm in ("A3", "A4"):
-        rec, node = record(job), plant
-        first = rec["decisions"][0]
-        def arm() -> qt.Arm:
-            at = 10.0 * round((first["t"] - rec["start_unix"] - 4.0) / 10.0)     # k6 began about 4 s after its Job
-            return H8Planner("joint" if job.arm == "A4" else "apart", job.width, (first["replicas"], first["cpu"]), at)
-    else:
-        node = dataclasses.replace(plant, node_cpu=plant.node_cpu + PLANNER_CPU)
-        def arm() -> qt.Arm:
-            return H8Pair(pilot_report.controller(job, plant, tuned))
-    held = [qt.run(arm(), node, rates, seed) for seed in range(draws)]
-    forgot = pilot_report.twin_run(job, tuned)
-    return {**key(job), **{f"{m}_holds": statistics.fmean(h[m] for h in held) for m in ("J", "attainment")},
+    given = qt.service_plant.from_calibration(GIVEN)
+    own = dataclasses.replace(qt.service_plant.from_calibration(KINDS[kind(job)]), slo_s=given.slo_s)
+    rates = np.array(pilot_report.live.schedule(job.shape, job.sigma, job.seed, given.slo_s, given)["rates"])
+
+    def holds(plant: qt.service_plant.Plant) -> dict:
+        found = []
+        for seed in range(draws):
+            arm, _, node = arms(job, given, tuned)
+            found.append(qt.run(arm, dataclasses.replace(plant, node_cpu=node), rates, seed))
+        return {m: statistics.fmean(f[m] for f in found) for m in ("J", "attainment")}
+    _, h8, node = arms(job, given, tuned)
+    forgot = qt.twin.run(h8, dataclasses.replace(own, node_cpu=node), rates)
+    return {**key(job), **{f"{m}_holds": x for m, x in holds(own).items()}, "J_one": holds(given)["J"],
             **{f"{m}_forgets": forgot[m] for m in ("J", "attainment")}}
 
 
@@ -147,6 +188,15 @@ def ratio_rows(both: pd.DataFrame) -> list[str]:
     return out
 
 
+def one_for_all(both: pd.DataFrame) -> str:
+    """What the wrong calibration cost the twin."""
+    machines = both.drop_duplicates(["setting", "schedule"])["kind"].value_counts()
+    size = {c: 100 * np.expm1(np.log(both[c] / both["J"]).abs().median()) for c in ("J_holds", "J_one")}
+    return (f"{machines['Neoverse-N2']} of the {machines.sum()} machines were of the kind that had not been "
+            f"calibrated. With the calibration of the other kind for all, the typical error of the twin that holds "
+            f"every request is {size['J_one']:.0f}%, not {size['J_holds']:.0f}%.")
+
+
 def report(both: pd.DataFrame) -> str:
     return "\n".join([
         "# The first hosted pilot, read again", "",
@@ -154,8 +204,9 @@ def report(both: pd.DataFrame) -> str:
         "December 2026): 18 schedules of an hour, two in each of H8's nine regimes, each under four arms on one "
         "machine. J = the cost of the cores + 1e-4 USD per late request, H8's prices. The twin that forgets is H8's. "
         "The twin that holds every request was written after the pilot, so its column is a look back, not a "
-        "prediction. It takes a planner's first allocation and first moment from the live run.", "",
-        "## Every run beside both twins", "", *agreement(both), "",
+        "prediction. It takes a planner's first allocation and first moment from the live run. Both twins serve a run "
+        "on the calibration of its machine's kind (defect 6).", "",
+        "## Every run beside both twins", "", *agreement(both), "", one_for_all(both), "",
         "## The arms against each other", "", "Geometric means over the schedules.", "", *ratio_rows(both), "",
         "## What was wrong with the machinery", "", DEFECTS, ""])
 

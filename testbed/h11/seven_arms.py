@@ -10,11 +10,12 @@
 
 What can be chosen beforehand about an arm is its setting, a few numbers: a planner's headroom; for KEDA the size of
 the first pods, the target as a share of what such a pod can serve, and the window before a pod is taken away; the
-fixed plan's pods and cores. tuning.py chooses it in the twin, on the same demands for every arm.
+fixed plan's pods and cores. h11_plan.py chooses it in the twin, on the same demands for every arm.
 
 H8 priced a late request at 1e-4 USD, 35 times what serving one costs here. At that price a fixed plan that holds the
-whole node beats every autoscaler, on H8's demand by a fifth. KAPPA is the price of the main study instead: there a
-request that is late costs as much as serving 6.7 (`B load` of H10, joint control that remembers), and so it does here.
+whole node beats every autoscaler, on H8's demand by a fifth. KAPPA is near the price of the main study instead: there
+a late request costs as much as serving 6.6 (`B load` of H10, the joint controller that remembers), here as much as
+serving 7.2 (the joint planner in the twin, on the tuning's demands).
 """
 
 from __future__ import annotations

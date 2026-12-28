@@ -1,0 +1,142 @@
+# One command of testbed/h11/h11.py on a fresh Arm machine of the kind that was calibrated.
+#
+# GitHub gives two kinds of processor under one name, and nobody can ask for one. A machine of the other kind ends its
+# try within seconds, and the next one tries. So it does after a command that failed: a schedule goes from machine to
+# machine until one has its seven measurements, or 6 machines are used up. Nobody decides anything on the way.
+# Records: artifact "<artifact>-<attempt of the workflow><try>".
+name: h11-try
+
+on:
+  workflow_call:
+    inputs:
+      command:
+        description: h11.py's arguments, without --machine and --out
+        type: string
+        required: true
+      artifact:
+        description: the name under which the records are kept
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  try1:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 355
+    outputs:
+      done: ${{ steps.try.outputs.done }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: try
+        uses: ./.github/actions/h11-try
+        with:
+          command: ${{ inputs.command }}
+          artifact: ${{ inputs.artifact }}-${{ github.run_attempt }}1
+
+  try2:
+    needs: [try1]
+    if: >-
+      !cancelled() && needs.try1.outputs.done != 'yes'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 355
+    outputs:
+      done: ${{ steps.try.outputs.done }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: try
+        uses: ./.github/actions/h11-try
+        with:
+          command: ${{ inputs.command }}
+          artifact: ${{ inputs.artifact }}-${{ github.run_attempt }}2
+
+  try3:
+    needs: [try1, try2]
+    if: >-
+      !cancelled() && needs.try1.outputs.done != 'yes'
+      && needs.try2.outputs.done != 'yes'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 355
+    outputs:
+      done: ${{ steps.try.outputs.done }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: try
+        uses: ./.github/actions/h11-try
+        with:
+          command: ${{ inputs.command }}
+          artifact: ${{ inputs.artifact }}-${{ github.run_attempt }}3
+
+  try4:
+    needs: [try1, try2, try3]
+    if: >-
+      !cancelled() && needs.try1.outputs.done != 'yes'
+      && needs.try2.outputs.done != 'yes'
+      && needs.try3.outputs.done != 'yes'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 355
+    outputs:
+      done: ${{ steps.try.outputs.done }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: try
+        uses: ./.github/actions/h11-try
+        with:
+          command: ${{ inputs.command }}
+          artifact: ${{ inputs.artifact }}-${{ github.run_attempt }}4
+
+  try5:
+    needs: [try1, try2, try3, try4]
+    if: >-
+      !cancelled() && needs.try1.outputs.done != 'yes'
+      && needs.try2.outputs.done != 'yes'
+      && needs.try3.outputs.done != 'yes'
+      && needs.try4.outputs.done != 'yes'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 355
+    outputs:
+      done: ${{ steps.try.outputs.done }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: try
+        uses: ./.github/actions/h11-try
+        with:
+          command: ${{ inputs.command }}
+          artifact: ${{ inputs.artifact }}-${{ github.run_attempt }}5
+
+  try6:
+    needs: [try1, try2, try3, try4, try5]
+    if: >-
+      !cancelled() && needs.try1.outputs.done != 'yes'
+      && needs.try2.outputs.done != 'yes'
+      && needs.try3.outputs.done != 'yes'
+      && needs.try4.outputs.done != 'yes'
+      && needs.try5.outputs.done != 'yes'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 355
+    outputs:
+      done: ${{ steps.try.outputs.done }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: try
+        uses: ./.github/actions/h11-try
+        with:
+          command: ${{ inputs.command }}
+          artifact: ${{ inputs.artifact }}-${{ github.run_attempt }}6
+
+  done:
+    needs: [try1, try2, try3, try4, try5, try6]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Did a machine do it?
+        run: |
+          case "${{ needs.try1.outputs.done || needs.try2.outputs.done || needs.try3.outputs.done || needs.try4.outputs.done || needs.try5.outputs.done || needs.try6.outputs.done }}" in
+            yes) echo "yes" ;;
+            *) echo "no machine out of 6 did it"; exit 1 ;;
+          esac
