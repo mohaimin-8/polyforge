@@ -170,7 +170,7 @@ STEPS = [
       "inputs_v3", "--out", "predictions_v3_wp11b.json"], ["predictions_v3_wp11b.json"], [VECTORS]),
     ("GPU probe of the server's settings", T / "gpu", ["probe_table.py"], ["probe/PROBE.md"], []),
     ("GPU rehearsal and the test's loads (a simulation)", T / "gpu",
-     ["rehearsal_report.py", "--out", "rehearsal/REHEARSAL.md"], ["rehearsal/REHEARSAL.md"], []),
+     ["gpu_rehearsal.py", "--out", "rehearsal/REHEARSAL.md"], ["rehearsal/REHEARSAL.md"], []),
     ("first hosted pilot beside both twins (a simulation)", T / "h11", ["first_pilot.py", "--out", "FIRST_PILOT.md"],
      ["FIRST_PILOT.md"], []),
 ]

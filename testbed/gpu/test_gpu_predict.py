@@ -7,8 +7,8 @@ import pytest
 
 import batch_sim as bs
 import gpu_predict
+import gpu_rehearsal as rr
 import gpu_score
-import rehearsal_report as rr
 
 SLO_S = 5.34
 

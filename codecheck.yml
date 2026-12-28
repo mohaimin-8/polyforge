@@ -140,6 +140,6 @@ manifest:
   - file: "testbed/gpu/probe/PROBE.md"
     comment: "GPU probe of the server's settings: python probe_table.py (in testbed/gpu)"
   - file: "testbed/gpu/rehearsal/REHEARSAL.md"
-    comment: "GPU rehearsal and the test's loads (a simulation): python rehearsal_report.py --out rehearsal/REHEARSAL.md (in testbed/gpu)"
+    comment: "GPU rehearsal and the test's loads (a simulation): python gpu_rehearsal.py --out rehearsal/REHEARSAL.md (in testbed/gpu)"
   - file: "testbed/h11/FIRST_PILOT.md"
     comment: "first hosted pilot beside both twins (a simulation): python first_pilot.py --out FIRST_PILOT.md (in testbed/h11)"

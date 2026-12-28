@@ -22,7 +22,7 @@ picks among the replicas and gives a request up after 120 s. Everything is in `g
 
 ## 3. The model
 
-The code is at commit `87261a9`: WP11c's `testbed/validation/batch_sim.py` and `queue_sim.py`, unchanged, with the
+The code is at commit `6910a93`: WP11c's `testbed/validation/batch_sim.py` and `queue_sim.py`, unchanged, with the
 costs that `gpu_fit.py` gives them.
 
 A replica works batch after batch. A batch holds one token of every answer under way and the whole prompt of every

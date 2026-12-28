@@ -7,8 +7,8 @@ import pytest
 
 import gpu_cells
 import gpu_fit
+import gpu_rehearsal as rr
 import gpu_score
-import rehearsal_report as rr
 
 TARGETS = {"rank_correlation_min": 0.8, "median_abs_pct_error_max": 0.25}
 
