@@ -27,7 +27,9 @@ absorb into the codebase.
    does discovery, JWKS caching with rotation-tolerant refetch, code
    exchange carrying the verifier, and strict ID-token validation: alg
    pinned to RS256 (kills alg=none and RS/HS confusion), iss and aud
-   exact, exp/iat with 2-minute skew. Keycloak is configuration, not a
+   exact, no other authorized party, and sub, exp and iat required, the
+   times with 2-minute skew. The discovery document must name the issuer
+   it was asked of. Keycloak is configuration, not a
    dependency: any spec-compliant IdP works, which is exactly what the
    test suite's fake IdP proves.
 4. **gitleaks gates CI over full history.** "Zero hardcoded secrets" is
