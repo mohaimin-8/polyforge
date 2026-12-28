@@ -1,0 +1,67 @@
+{
+ "k6": {
+  "attainment": 0.5680473372781065,
+  "by_tenant": {
+   "t00": 163,
+   "t01": 6
+  },
+  "failed": 4,
+  "failed_rate": 0.023668639053254437,
+  "hit_rate": 0.0,
+  "latency_ms": {
+   "mid/miss": {
+    "mean": 23072.737874500002,
+    "n": 6,
+    "p50": 22521.034546000003,
+    "p95": 37910.9662475,
+    "p99": 38773.251647900004
+   },
+   "small/miss": {
+    "mean": 31827.432222547166,
+    "n": 159,
+    "p50": 23342.943115,
+    "p95": 80377.63120089998,
+    "p99": 108427.43718221992
+   }
+  },
+  "requests": 169,
+  "slo_ms": 26215.523
+ },
+ "prometheus": {
+  "cpu_cores_used": {
+   "llama-mid-bd8f8fbf-knzxq": 0.4055513376323926,
+   "llama-small-6787f6c8cf-7n62j": 0.8461112970181782,
+   "llama-small-6787f6c8cf-fnbvs": 0.8633827530191449,
+   "llama-small-6787f6c8cf-qvgn2": 0.8109851831790066
+  },
+  "distribution_findings": [],
+  "distribution_skipped": {
+   "mid": "300 tokens over 1 pods: too few to judge the spread"
+  },
+  "pods_not_live": [],
+  "throttled_period_share": {
+   "llama-mid-bd8f8fbf-knzxq": 0.03838138242445294,
+   "llama-small-6787f6c8cf-7n62j": 0.2667168674698795,
+   "llama-small-6787f6c8cf-fnbvs": 0.40137333080523535,
+   "llama-small-6787f6c8cf-qvgn2": 0.4762490044898192
+  },
+  "token_shares": {
+   "small": {
+    "llama-small-6787f6c8cf-7n62j": 0.34652895601255185,
+    "llama-small-6787f6c8cf-fnbvs": 0.3197980173496672,
+    "llama-small-6787f6c8cf-qvgn2": 0.333673026637781
+   }
+  },
+  "token_shares_all_series": {
+   "mid": {
+    "llama-mid-bd8f8fbf-knzxq": 1.0
+   },
+   "small": {
+    "llama-small-6787f6c8cf-7n62j": 0.34652895601255185,
+    "llama-small-6787f6c8cf-fnbvs": 0.3197980173496672,
+    "llama-small-6787f6c8cf-qvgn2": 0.333673026637781
+   }
+  },
+  "window": "695s"
+ }
+}

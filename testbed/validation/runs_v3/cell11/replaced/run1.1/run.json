@@ -1,0 +1,57 @@
+{
+ "cell": 11,
+ "run": 1,
+ "order": 37,
+ "pools": [
+  3,
+  1
+ ],
+ "predictions_commit": "8a6d83a0ad21489caadc5fc44829c9e194136ce2",
+ "ac_power": true,
+ "complete": true,
+ "pools_applied": {
+  "small": 3,
+  "mid": 1
+ },
+ "ready_wait_s": 29.11734127998352,
+ "gateway_restart_s": 26.176443815231323,
+ "posture": {
+  "knobs": {
+   "t00": {
+    "ok": true,
+    "model_tier": "small",
+    "cache_size_mb": 0
+   },
+   "t01": {
+    "ok": true,
+    "model_tier": "mid",
+    "cache_size_mb": 0
+   }
+  },
+  "errors": [],
+  "attempts": 1
+ },
+ "quiet_wait_s": 5.049209117889404,
+ "start_unix": 1798418943.2563329,
+ "k6_exit": 0,
+ "end_unix": 1798419638.6245584,
+ "ac_power_end": true,
+ "lag_p99_ms": 16.993315429687524,
+ "check_exit": 0,
+ "clock": {
+  "held_mhz": 1200,
+  "samples": 138,
+  "mean_mhz": 1207.4,
+  "min_mhz": 1193,
+  "max_mhz": 1210,
+  "steady_share": 1.0,
+  "mean_watt": 7.15,
+  "max_celsius": 54.9,
+  "host_cores": 2.647,
+  "user_cores": 1.402
+ },
+ "problems": [
+  "the laptop was not quiet: Windows' programs kept 1.40 threads busy"
+ ],
+ "valid": false
+}
