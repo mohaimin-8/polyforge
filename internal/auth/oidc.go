@@ -14,6 +14,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -30,7 +31,11 @@ var (
 	ErrOIDCTokenInvalid = errors.New("oidc token invalid")
 )
 
-const oidcClockSkew = 2 * time.Minute
+const (
+	oidcClockSkew = 2 * time.Minute
+	// maxOIDCAnswer bounds every document read from the IdP.
+	maxOIDCAnswer = 1 << 20
+)
 
 // OIDCProvider is one configured IdP relationship.
 type OIDCProvider struct {
@@ -70,6 +75,10 @@ func (p *OIDCProvider) discover(ctx context.Context) (oidcDiscovery, error) {
 	if err := p.getJSON(ctx, p.issuer+"/.well-known/openid-configuration", &disco); err != nil {
 		return oidcDiscovery{}, fmt.Errorf("oidc discovery: %w", err)
 	}
+	// OpenID Connect Discovery 1.0, section 4.3.
+	if strings.TrimRight(disco.Issuer, "/") != p.issuer {
+		return oidcDiscovery{}, fmt.Errorf("oidc discovery: issuer %q is not %q", disco.Issuer, p.issuer)
+	}
 	p.mu.Lock()
 	p.discovery = &disco
 	p.mu.Unlock()
@@ -89,7 +98,20 @@ func (p *OIDCProvider) getJSON(ctx context.Context, endpoint string, dst any) er
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s returned %d", endpoint, resp.StatusCode)
 	}
-	return json.NewDecoder(resp.Body).Decode(dst)
+	return decodeAnswer(resp.Body, dst)
+}
+
+// decodeAnswer reads one JSON document of bounded length: an answer without
+// end must not exhaust the memory.
+func decodeAnswer(body io.Reader, dst any) error {
+	raw, err := io.ReadAll(io.LimitReader(body, maxOIDCAnswer+1))
+	if err != nil {
+		return err
+	}
+	if len(raw) > maxOIDCAnswer {
+		return fmt.Errorf("the answer is longer than %d bytes", maxOIDCAnswer)
+	}
+	return json.Unmarshal(raw, dst)
 }
 
 // keyFor returns the IdP's public key for kid, refetching the JWKS once on
@@ -223,7 +245,7 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, redirectURI string, p
 		return TokenResponse{}, fmt.Errorf("token endpoint returned %d: %s", resp.StatusCode, detail)
 	}
 	var tokens TokenResponse
-	if err := json.NewDecoder(resp.Body).Decode(&tokens); err != nil {
+	if err := decodeAnswer(resp.Body, &tokens); err != nil {
 		return TokenResponse{}, err
 	}
 	if tokens.IDToken == "" {
@@ -257,6 +279,7 @@ type IDClaims struct {
 	Issuer            string   `json:"iss"`
 	Subject           string   `json:"sub"`
 	Audience          audience `json:"aud"`
+	AuthorizedParty   string   `json:"azp"`
 	Expiry            int64    `json:"exp"`
 	IssuedAt          int64    `json:"iat"`
 	Nonce             string   `json:"nonce"`
@@ -264,9 +287,34 @@ type IDClaims struct {
 	PreferredUsername string   `json:"preferred_username"`
 }
 
+// checkClaims applies the rules of OpenID Connect Core 1.0, sections 2 and
+// 3.1.3.7: the token is this issuer's and for this client, names its subject,
+// and carries exp and iat, both judged with a bounded clock skew.
+func (p *OIDCProvider) checkClaims(claims IDClaims, now time.Time) error {
+	switch {
+	case claims.Issuer != p.issuer:
+		return fmt.Errorf("%w: issuer %q is not %q", ErrOIDCTokenInvalid, claims.Issuer, p.issuer)
+	case !slices.Contains(claims.Audience, p.clientID):
+		return fmt.Errorf("%w: audience does not include %q", ErrOIDCTokenInvalid, p.clientID)
+	case claims.AuthorizedParty != "" && claims.AuthorizedParty != p.clientID:
+		return fmt.Errorf("%w: authorized party %q is not %q", ErrOIDCTokenInvalid, claims.AuthorizedParty, p.clientID)
+	case claims.Subject == "":
+		return fmt.Errorf("%w: no subject", ErrOIDCTokenInvalid)
+	case claims.Expiry <= 0:
+		return fmt.Errorf("%w: no expiry", ErrOIDCTokenInvalid)
+	case now.After(time.Unix(claims.Expiry, 0).Add(oidcClockSkew)):
+		return fmt.Errorf("%w: expired", ErrOIDCTokenInvalid)
+	case claims.IssuedAt <= 0:
+		return fmt.Errorf("%w: no time of issue", ErrOIDCTokenInvalid)
+	case now.Add(oidcClockSkew).Before(time.Unix(claims.IssuedAt, 0)):
+		return fmt.Errorf("%w: issued in the future", ErrOIDCTokenInvalid)
+	}
+	return nil
+}
+
 // VerifyIDToken checks the RS256 signature against the IdP's JWKS and
-// validates iss, aud, exp, and iat (with bounded clock skew). The caller
-// compares Nonce against the login session's nonce.
+// validates the claims. The caller compares Nonce against the login
+// session's nonce.
 func (p *OIDCProvider) VerifyIDToken(ctx context.Context, raw string) (IDClaims, error) {
 	parts := strings.Split(raw, ".")
 	if len(parts) != 3 {
@@ -308,24 +356,8 @@ func (p *OIDCProvider) VerifyIDToken(ctx context.Context, raw string) (IDClaims,
 	if err := json.Unmarshal(payloadJSON, &claims); err != nil {
 		return IDClaims{}, fmt.Errorf("%w: bad claims", ErrOIDCTokenInvalid)
 	}
-	if claims.Issuer != p.issuer {
-		return IDClaims{}, fmt.Errorf("%w: issuer %q is not %q", ErrOIDCTokenInvalid, claims.Issuer, p.issuer)
-	}
-	audOK := false
-	for _, aud := range claims.Audience {
-		if aud == p.clientID {
-			audOK = true
-		}
-	}
-	if !audOK {
-		return IDClaims{}, fmt.Errorf("%w: audience does not include %q", ErrOIDCTokenInvalid, p.clientID)
-	}
-	now := time.Now()
-	if claims.Expiry > 0 && now.After(time.Unix(claims.Expiry, 0).Add(oidcClockSkew)) {
-		return IDClaims{}, fmt.Errorf("%w: expired", ErrOIDCTokenInvalid)
-	}
-	if claims.IssuedAt > 0 && now.Add(oidcClockSkew).Before(time.Unix(claims.IssuedAt, 0)) {
-		return IDClaims{}, fmt.Errorf("%w: issued in the future", ErrOIDCTokenInvalid)
+	if err := p.checkClaims(claims, time.Now()); err != nil {
+		return IDClaims{}, err
 	}
 	return claims, nil
 }
