@@ -119,7 +119,7 @@ Status at the deadline (2026-11-20 14:00), one line per work package of the plan
 
 | WP | state | where it stands |
 |---|---|---|
-| WP0 | partly | tag `programme-1-final`; `research/plant2/`, `control2/`, `theory/` (programme 2's campaigns live under `research/`, not `eval/campaign2/`); the chart installs the corrected planner and counts demand by default (31f93f0); gate G0's literature table is `LITERATURE.md` (2026-12-24: no paper with an interaction index and a bound for such controllers was found); publishing programme 1's bundle and the choice of the index that defines Q1 are the author's |
+| WP0 | partly | tag `programme-1-final`; `research/plant2/`, `control2/`, `theory/` (programme 2's campaigns live under `research/`, not `eval/campaign2/`); the chart installs the corrected planner and counts demand by default (31f93f0); gate G0's literature table is `LITERATURE.md` (2026-12-24: no paper with an interaction index and a bound for such controllers was found); a second one, `LITERATURE_QUEUE.md` (2026-12-28), says which planners and simulators count the requests that wait; publishing programme 1's bundle and the choice of the index that defines Q1 are the author's |
 | WP1 | done | `HEADROOM_PILOT.md` |
 | WP2 | done | `FITS.md`, `CONSTANTS.md` |
 | WP3, WP18 | done | Theorems 1 and 2 hold on every check, T4 false as planned; the proofs are drafts until a second person reads them |
