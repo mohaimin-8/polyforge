@@ -6,7 +6,9 @@ A cell's measured value is the mean over its runs that count, its predicted valu
 predictions, each of which was made on that session's machine before its first cell.
 
 Targets, WP11's, unchanged: on attainment, a median absolute error of at most 25% and a rank correlation of at least
-0.8, for the primary and for the declared secondary. Intervals: percentile bootstrap over the cells.
+0.8, for the primary and for the declared secondary. Memory matters on these cards if the secondary meets both and
+the same form without its memory (gpu_predict.by_fresh_steps, computed here from the same loops) does not. Intervals:
+percentile bootstrap over the cells.
 
 Before it scores, it does every session's preparation again from the record (gpu_session.prepare) and refuses a
 session whose predictions do not come out as they were written.
@@ -44,9 +46,11 @@ import score_queue  # noqa: E402
 
 LATE_S = 0.1
 SAME = 1e-6                  # relative: the last digits of a least-squares fit differ between machines
-FORMS = {"batches": "Primary: every request, batch after batch", "steps": "Declared secondary: the same laws on "
-         "counts per 10 s step", "static": "Descriptive: the simulator's registered step form"}
-WITH_TARGETS = ("batches", "steps")
+FORMS = {"batches": "Primary: every request, batch after batch",
+         "steps": "Declared secondary: the same laws on counts per 10 s step",
+         "forgets": "Compared: the secondary, every step starting empty",
+         "static": "Descriptive: the simulator's registered step form"}
+WITH_TARGETS = ("batches", "steps", "forgets")
 METRICS = ("mean_latency_s", "p95_latency_s", "attainment", "throughput_rps")
 
 
@@ -102,16 +106,24 @@ def check_session(design: Mapping, folder: Path, number: int, days: Mapping,
                     raise SystemExit(f"{own}: cell {n} had another schedule than its loops give")
 
 
+def forgetting(cell: Mapping, own: Path, lengths: gpu_fit.Lengths, slo_s: float) -> dict:
+    p = read_json(own / "parameters.json")
+    return gpu_predict.by_fresh_steps(cell, gpu_predict.asks_of(cell, own, lengths), p["pools"][str(cell["replicas"])],
+                                      p["slots"], slo_s)
+
+
 def by_cell(design: Mapping, runs: Path) -> tuple[dict[int, dict], list[str]]:
     """Every cell's measured and predicted values, means over its runs that count, and the runs that do not."""
     out, left_out = {}, []
+    lengths = [gpu_fit.read_lengths(runs / f"session{i}" / "lengths.csv.gz") for i in range(len(design["sessions"]))]
     for c in design["cells"]:
         name, each = gpu_load.cell_name(c["cell"]), []
         for number in range(len(design["sessions"])):
             own = runs / f"session{number}" / c["tier"]
             run = measure(read_run(own / f"{name}.csv.gz"), design["slo_s"], design["warmup_s"], design["duration_s"])
             if run["sent_on_time"] >= 0.99:
-                each.append((run, read_json(own / "predictions.json")[name]))
+                each.append((run, {**read_json(own / "predictions.json")[name],
+                                   "forgets": forgetting(c, own, lengths[number], design["slo_s"])}))
             else:
                 left_out.append(f"{name} in session {number}")
         if each:
@@ -128,6 +140,10 @@ def score_all(cells: Mapping[int, Mapping], targets: Mapping) -> dict:
              for f in FORMS}
     return {"agreement": agree,
             "verdicts": {f: score_queue.verdict(agree[f]["attainment"], targets) for f in WITH_TARGETS}}
+
+
+def memory_matters(verdicts: Mapping[str, Mapping[str, bool]]) -> bool:
+    return bool(verdicts["steps"]["both"] and not verdicts["forgets"]["both"])
 
 
 def drift(runs: Path, design: Mapping) -> list[str]:
@@ -174,13 +190,15 @@ def report(design: Mapping, cells: Mapping[int, Mapping], left_out: Sequence[str
            "cards and wrote its predictions before its first cell; they were computed again from its loops and came "
            f"out the same. {len(cells)} cells, {number} runs that count, {len(left_out)} left out"
            f"{': ' + ', '.join(left_out) if left_out else ''}. On time: within {design['slo_s']:g} s.", "",
-           "## Verdicts", "", *(x for f in WITH_TARGETS for x in (score_queue.verdict_line(f, result, t), ""))]
+           "## Verdicts", "", *(x for f in WITH_TARGETS for x in (score_queue.verdict_line(f, result, t), "")),
+           "**Memory matters on these cards** (`steps` meets both targets, `forgets` does not): "
+           f"{'supported' if memory_matters(result['verdicts']) else 'not supported'}.", ""]
     for f, title in FORMS.items():
         used = t if f in WITH_TARGETS else {**t, "metrics_with_targets": []}
         out += [f"## {title}", "", *score.table_rows(result["agreement"][f], used), ""]
     out += ["## Per cell", "", "Attainment, one number per session, and the mean latency in seconds.", "",
-            "| cell | pool | load | stream | measured | batches | steps | static | mean s | batches | steps | failed |",
-            "|---:|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+            f"| cell | pool | load | stream | measured | {' | '.join(FORMS)} | mean s | batches | steps | failed |",
+            "|---:|---|---:|---|" + "---:|" * 9]
     for k, x in cells.items():
         c, shown = planned[k], [", ".join(f"{a:.3f}" for a in column) for column in zip(*x["each"])]
         means = " | ".join(f"{x[f]['mean_latency_s']:.2f}" for f in ("measured", "batches", "steps"))

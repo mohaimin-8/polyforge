@@ -149,6 +149,7 @@ STEPS = [
     ("H9 load test score", R / "registration", ["load_score.py"], ["load/SCORE.md"], ["load/runs.csv.gz"]),
     ("H10 exploration", R / "registration", ["memory_score.py", "--explored", "memory/explored"],
      ["memory/explored/EXPLORED.md"], ["memory/explored/runs.csv.gz"]),
+    ("H10 memory score", R / "registration", ["memory_score.py"], ["memory/SCORE.md"], ["memory/runs.csv.gz"]),
     ("cost of a refused request", T / "measure", ["refusal_cost.py", "--out", "refusal_cost", "--report-only"],
      ["refusal_cost/REFUSAL_COST.md"], ["refusal_cost/blocks.json"]),
     ("WP11c parameters", T / "validation", ["queue_fit.py", "--calibration", "calibration_v3"],
@@ -167,6 +168,11 @@ STEPS = [
     ("WP11c predictions of WP11b's model", T / "validation",
      ["predict_old.py", "--parameters", "calibration_v3/parameters.json", "--cells", "cells_v3.json", "--inputs",
       "inputs_v3", "--out", "predictions_v3_wp11b.json"], ["predictions_v3_wp11b.json"], [VECTORS]),
+    ("GPU probe of the server's settings", T / "gpu", ["probe_table.py"], ["probe/PROBE.md"], []),
+    ("GPU rehearsal and the test's loads (a simulation)", T / "gpu",
+     ["gpu_rehearsal.py", "--out", "rehearsal/REHEARSAL.md"], ["rehearsal/REHEARSAL.md"], []),
+    ("first hosted pilot beside both twins (a simulation)", T / "h11", ["first_pilot.py", "--out", "FIRST_PILOT.md"],
+     ["FIRST_PILOT.md"], []),
 ]
 
 

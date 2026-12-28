@@ -148,7 +148,7 @@ pip install -r research/requirements-campaigns.txt
 python scripts/reproduce_programme2.py
 ```
 
-It runs 48 steps. Each step rebuilds its reports in place and asks `git diff`
+It runs 52 steps. Each step rebuilds its reports in place and asks `git diff`
 whether a report changed, so start from a clean checkout. In the Zenodo
 deposit's `repository/`, commit the shipped files once first: `git init -q &&
 git add -A && git -c user.name=deposit -c user.email=deposit@invalid commit -qm
