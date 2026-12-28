@@ -233,5 +233,5 @@ def run(arm: Arm, plant: service_plant.Plant, rates: np.ndarray, seed: int, kapp
             for name, value in (("waiting", in_flight(pods)), ("pods", len(cl.pods)), ("cores", cl.scheduled_cpu())):
                 kept[name].append(value)
     late += sum(s > plant.slo_s for h in pods.values() for s in h.answered) + in_flight(pods) + dropped + lost
-    return {"J": cost + kappa * late, "cost": cost, "late": late, "requests": requests, "dropped": dropped, "lost": lost,
-            "attainment": 1.0 - late / requests if requests else math.nan, **kept}
+    return {"J": cost + kappa * late, "cost": cost, "late": late, "requests": requests, "dropped": dropped,
+            "lost": lost, "attainment": 1.0 - late / requests if requests else math.nan, **kept}
