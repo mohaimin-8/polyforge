@@ -1,0 +1,55 @@
+{
+ "cell": 14,
+ "run": 2,
+ "order": 53,
+ "pools": [
+  2,
+  1
+ ],
+ "predictions_commit": "8a6d83a0ad21489caadc5fc44829c9e194136ce2",
+ "ac_power": true,
+ "complete": true,
+ "pools_applied": {
+  "small": 2,
+  "mid": 1
+ },
+ "ready_wait_s": 0.6334085464477539,
+ "gateway_restart_s": 26.653926134109497,
+ "posture": {
+  "knobs": {
+   "t00": {
+    "ok": true,
+    "model_tier": "small",
+    "cache_size_mb": 1
+   },
+   "t01": {
+    "ok": true,
+    "model_tier": "mid",
+    "cache_size_mb": 1
+   }
+  },
+  "errors": [],
+  "attempts": 1
+ },
+ "quiet_wait_s": 5.058893442153931,
+ "start_unix": 1798430120.27145,
+ "k6_exit": 0,
+ "end_unix": 1798430662.4071512,
+ "ac_power_end": true,
+ "lag_p99_ms": 1.507080078125,
+ "check_exit": 0,
+ "clock": {
+  "held_mhz": 1200,
+  "samples": 108,
+  "mean_mhz": 1204.8,
+  "min_mhz": 1189,
+  "max_mhz": 1209,
+  "steady_share": 1.0,
+  "mean_watt": 6.55,
+  "max_celsius": 53.9,
+  "host_cores": 1.433,
+  "user_cores": 0.397
+ },
+ "problems": [],
+ "valid": true
+}

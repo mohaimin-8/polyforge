@@ -1,0 +1,311 @@
+{
+ "design": "The live pilot on hosted machines: every regime of the twin's grid, four arms",
+ "regimes": [
+  {
+   "width": 1,
+   "sigma": 0.05,
+   "targets": {
+    "A4": 1,
+    "A3": 1,
+    "A1": 0.1,
+    "A2": 1.1776643826133413
+   },
+   "schedules": [
+    {
+     "k": 0,
+     "shape": "step_up",
+     "order": [
+      "A4",
+      "A3",
+      "A2",
+      "A1"
+     ],
+     "seed": 0
+    },
+    {
+     "k": 9,
+     "shape": "burst_train",
+     "order": [
+      "A3",
+      "A1",
+      "A4",
+      "A2"
+     ],
+     "seed": 9
+    }
+   ]
+  },
+  {
+   "width": 1,
+   "sigma": 0.2,
+   "targets": {
+    "A4": 1,
+    "A3": 1,
+    "A1": 0.2,
+    "A2": 1.1776643826133413
+   },
+   "schedules": [
+    {
+     "k": 1,
+     "shape": "step_down",
+     "order": [
+      "A3",
+      "A1",
+      "A4",
+      "A2"
+     ],
+     "seed": 1
+    },
+    {
+     "k": 10,
+     "shape": "azure_app1",
+     "order": [
+      "A1",
+      "A2",
+      "A3",
+      "A4"
+     ],
+     "seed": 10
+    }
+   ]
+  },
+  {
+   "width": 1,
+   "sigma": 0.4,
+   "targets": {
+    "A4": 1,
+    "A3": 1,
+    "A1": 0.15,
+    "A2": 1.1776643826133413
+   },
+   "schedules": [
+    {
+     "k": 2,
+     "shape": "ramp",
+     "order": [
+      "A1",
+      "A2",
+      "A3",
+      "A4"
+     ],
+     "seed": 2
+    },
+    {
+     "k": 11,
+     "shape": "azure_app2",
+     "order": [
+      "A2",
+      "A4",
+      "A1",
+      "A3"
+     ],
+     "seed": 11
+    }
+   ]
+  },
+  {
+   "width": 2,
+   "sigma": 0.05,
+   "targets": {
+    "A4": 2,
+    "A3": 2,
+    "A1": 0.1,
+    "A2": 1.1776643826133413
+   },
+   "schedules": [
+    {
+     "k": 3,
+     "shape": "burst_train",
+     "order": [
+      "A2",
+      "A4",
+      "A1",
+      "A3"
+     ],
+     "seed": 3
+    },
+    {
+     "k": 12,
+     "shape": "step_up",
+     "order": [
+      "A3",
+      "A1",
+      "A4",
+      "A2"
+     ],
+     "seed": 12
+    }
+   ]
+  },
+  {
+   "width": 2,
+   "sigma": 0.2,
+   "targets": {
+    "A4": 2,
+    "A3": 2,
+    "A1": 0.2,
+    "A2": 1.1776643826133413
+   },
+   "schedules": [
+    {
+     "k": 4,
+     "shape": "azure_app1",
+     "order": [
+      "A4",
+      "A3",
+      "A2",
+      "A1"
+     ],
+     "seed": 4
+    },
+    {
+     "k": 13,
+     "shape": "step_down",
+     "order": [
+      "A1",
+      "A2",
+      "A3",
+      "A4"
+     ],
+     "seed": 13
+    }
+   ]
+  },
+  {
+   "width": 2,
+   "sigma": 0.4,
+   "targets": {
+    "A4": 2,
+    "A3": 2,
+    "A1": 0.15,
+    "A2": 1.1776643826133413
+   },
+   "schedules": [
+    {
+     "k": 5,
+     "shape": "azure_app2",
+     "order": [
+      "A3",
+      "A1",
+      "A4",
+      "A2"
+     ],
+     "seed": 5
+    },
+    {
+     "k": 14,
+     "shape": "ramp",
+     "order": [
+      "A2",
+      "A4",
+      "A1",
+      "A3"
+     ],
+     "seed": 14
+    }
+   ]
+  },
+  {
+   "width": 4,
+   "sigma": 0.05,
+   "targets": {
+    "A4": 4,
+    "A3": 4,
+    "A1": 0.1,
+    "A2": 1.1776643826133413
+   },
+   "schedules": [
+    {
+     "k": 6,
+     "shape": "step_up",
+     "order": [
+      "A1",
+      "A2",
+      "A3",
+      "A4"
+     ],
+     "seed": 6
+    },
+    {
+     "k": 15,
+     "shape": "burst_train",
+     "order": [
+      "A4",
+      "A3",
+      "A2",
+      "A1"
+     ],
+     "seed": 15
+    }
+   ]
+  },
+  {
+   "width": 4,
+   "sigma": 0.2,
+   "targets": {
+    "A4": 4,
+    "A3": 4,
+    "A1": 0.2,
+    "A2": 1.1776643826133413
+   },
+   "schedules": [
+    {
+     "k": 7,
+     "shape": "step_down",
+     "order": [
+      "A2",
+      "A4",
+      "A1",
+      "A3"
+     ],
+     "seed": 7
+    },
+    {
+     "k": 16,
+     "shape": "azure_app1",
+     "order": [
+      "A3",
+      "A1",
+      "A4",
+      "A2"
+     ],
+     "seed": 16
+    }
+   ]
+  },
+  {
+   "width": 4,
+   "sigma": 0.4,
+   "targets": {
+    "A4": 4,
+    "A3": 4,
+    "A1": 0.15,
+    "A2": 1.1776643826133413
+   },
+   "schedules": [
+    {
+     "k": 8,
+     "shape": "ramp",
+     "order": [
+      "A4",
+      "A3",
+      "A2",
+      "A1"
+     ],
+     "seed": 8
+    },
+    {
+     "k": 17,
+     "shape": "azure_app2",
+     "order": [
+      "A1",
+      "A2",
+      "A3",
+      "A4"
+     ],
+     "seed": 17
+    }
+   ]
+  }
+ ]
+}

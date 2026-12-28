@@ -1,0 +1,67 @@
+{
+ "k6": {
+  "attainment": 0.45454545454545453,
+  "by_tenant": {
+   "t00": 60,
+   "t01": 50
+  },
+  "failed": 10,
+  "failed_rate": 0.09090909090909091,
+  "hit_rate": 0.05,
+  "latency_ms": {
+   "mid/miss": {
+    "mean": 41683.5333485,
+    "n": 42,
+    "p50": 30669.619995,
+    "p95": 112716.6939575,
+    "p99": 116385.20794450998
+   },
+   "none/hit": {
+    "mean": 33.2038086,
+    "n": 5,
+    "p50": 32.188965,
+    "p95": 35.8826172,
+    "p99": 36.19332024
+   },
+   "small/miss": {
+    "mean": 35540.63561781132,
+    "n": 53,
+    "p50": 22269.784912,
+    "p95": 109207.92065439999,
+    "p99": 116688.73495147999
+   }
+  },
+  "requests": 110,
+  "slo_ms": 26215.523
+ },
+ "prometheus": {
+  "cpu_cores_used": {
+   "llama-mid-bd8f8fbf-knzxq": 1.4301520923683486,
+   "llama-small-6787f6c8cf-7n62j": 0.7019920529283286
+  },
+  "distribution_findings": [],
+  "distribution_skipped": {},
+  "pods_not_live": [],
+  "throttled_period_share": {
+   "llama-mid-bd8f8fbf-knzxq": 0.19327854417375992,
+   "llama-small-6787f6c8cf-7n62j": 0.22061168285258734
+  },
+  "token_shares": {
+   "mid": {
+    "llama-mid-bd8f8fbf-knzxq": 1.0
+   },
+   "small": {
+    "llama-small-6787f6c8cf-7n62j": 1.0
+   }
+  },
+  "token_shares_all_series": {
+   "mid": {
+    "llama-mid-bd8f8fbf-knzxq": 1.0
+   },
+   "small": {
+    "llama-small-6787f6c8cf-7n62j": 1.0
+   }
+  },
+  "window": "729s"
+ }
+}

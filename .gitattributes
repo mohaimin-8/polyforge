@@ -12,3 +12,5 @@
 # A PDF can hold no NUL byte early on; git then takes it for text and may rewrite line ends.
 *.pdf binary
 *.gz binary
+# RFC 3161 time stamps (research/registration/timestamps.py)
+*.tsr binary

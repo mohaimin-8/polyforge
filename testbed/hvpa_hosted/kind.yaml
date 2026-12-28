@@ -1,0 +1,18 @@
+# H8 on a hosted machine: one kind node, the registered testbed's image (testbed/kind/kind-config.yaml,
+# the default of kind v0.32.0). No port is published: everything that talks to the service runs in the cluster.
+# patches/ lowers what the control plane's pods ask for to what they use (machine.py says why).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: polyforge-testbed
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.36.1@sha256:3489c7674813ba5d8b1a9977baea8a6e553784dab7b84759d1014dbd78f7ebd5
+    extraMounts:
+      - hostPath: testbed/hvpa_hosted/patches   # from the repository's root, where machine.py calls kind
+        containerPath: /patches
+        readOnly: true
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        patches:
+          directory: /patches

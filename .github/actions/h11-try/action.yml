@@ -1,0 +1,44 @@
+# One command of testbed/h11/h11.py on this machine, if it is of the kind that was calibrated. The try ends well either
+# way: `done` says whether the command succeeded, and h11-try.yml whether another machine tries next.
+name: h11-try
+description: One command of H11 on this machine, if it is of the calibrated kind
+inputs:
+  command:
+    description: h11.py's arguments, without --machine and --out
+    required: true
+  artifact:
+    description: the name under which the records are kept
+    required: true
+outputs:
+  done:
+    description: '"yes" when the command succeeded'
+    value: ${{ steps.run.outputs.done }}
+runs:
+  using: composite
+  steps:
+    - id: kind
+      name: Is it the kind of machine that was calibrated?
+      shell: bash
+      run: |
+        want=$(sed -n 's/^ *"Model name": "\(.*\)",*$/\1/p' testbed/h11/calibration/machine.json)
+        have=$(LC_ALL=C lscpu | sed -n 's/^ *Model name: *//p' | head -1)
+        echo "this machine: $have. Calibrated: $want."
+        if [ "$have" = "$want" ]; then echo "right=yes" >> "$GITHUB_OUTPUT"; fi
+    - if: steps.kind.outputs.right == 'yes'
+      uses: ./.github/actions/hvpa-machine
+    - id: run
+      if: steps.kind.outputs.right == 'yes'
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+      run: |
+        if python testbed/h11/h11.py $COMMAND --machine machine.json --out runs; then
+          echo "done=yes" >> "$GITHUB_OUTPUT"
+        fi
+    - if: steps.kind.outputs.right == 'yes'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact }}
+        path: runs
+        if-no-files-found: error
+        retention-days: 90

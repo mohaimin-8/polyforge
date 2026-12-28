@@ -1,0 +1,6 @@
+{
+ "tier": "small",
+ "replicas": 2,
+ "mu_trace_rps": 0.2561994442921374,
+ "source": "queue_fit.py, loop small_r2"
+}

@@ -1,0 +1,144 @@
+# H11 (testbed/h11): seven ways to scale one service, live, on a fresh Arm machine with four cores per job.
+#
+#   h11/tune*      every setting of every arm in the twin -> artifact "settings": the chosen settings, the pilot's plan
+#                  and what the twins expect of it
+#   h11/smoke*     two 7-minute runs per arm, one right after the other: does the machinery work?
+#   h11/pilot*     the pilot: every demand shape at every volatility once -> artifacts "runs-<number>-<attempt>"
+#   h11/predict*   what the twins expect of the campaign's plan, before it runs -> artifact "expected"
+#   h11/main*      the registered campaign, one job per schedule of the committed plan
+#
+# h11-try.yml finds a machine of the calibrated kind for each, and gives a schedule that failed to another machine.
+# Nothing is committed here: the artifacts are checked and committed by hand.
+name: h11
+
+on:
+  push:
+    branches: ["h11/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+  H11: testbed/h11
+
+jobs:
+  tune:
+    if: startsWith(github.ref_name, 'h11/tune')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: research/requirements-campaigns.txt
+      - run: pip install -q -r research/requirements-campaigns.txt
+      - run: python "$H11/h11.py" tune --shard ${{ matrix.shard }} --of 20 --out rows-${{ matrix.shard }}.csv.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rows-${{ matrix.shard }}
+          path: rows-*.csv.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  settings:
+    needs: tune
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: research/requirements-campaigns.txt
+      - run: pip install -q -r research/requirements-campaigns.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rows-*
+          path: rows
+      - name: The settings, the pilot's plan, and what the twins expect of it
+        run: |
+          python "$H11/h11.py" choose --rows rows --out settings/settings.json --kept settings/tuning.csv.gz
+          python "$H11/h11.py" pilot-plan --settings settings/settings.json --out settings/pilot_plan.json
+          python "$H11/h11.py" predict --plan settings/pilot_plan.json --out settings/expected.csv
+          cat settings/settings.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: settings
+          path: settings
+          if-no-files-found: error
+          retention-days: 90
+
+  predict:
+    if: startsWith(github.ref_name, 'h11/predict')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: research/requirements-campaigns.txt
+      - run: pip install -q -r research/requirements-campaigns.txt
+      - run: python "$H11/h11.py" predict --plan "$H11/main_plan.json" --out expected.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expected
+          path: expected.csv
+          if-no-files-found: error
+          retention-days: 90
+
+  smoke:
+    if: startsWith(github.ref_name, 'h11/smoke')
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [joint, forgets, order, apart, keda, keda_vpa, fixed]
+    uses: ./.github/workflows/h11-try.yml
+    with:
+      command: smoke --arm ${{ matrix.arm }} --settings testbed/h11/settings.json
+      artifact: smoke-${{ matrix.arm }}
+
+  plan:
+    if: startsWith(github.ref_name, 'h11/pilot') || startsWith(github.ref_name, 'h11/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      plan: ${{ steps.which.outputs.plan }}
+      numbers: ${{ steps.which.outputs.numbers }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r research/requirements-campaigns.txt
+      - id: which
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          case "$BRANCH" in h11/pilot*) plan=pilot_plan.json;; *) plan=main_plan.json;; esac
+          echo "plan=$H11/$plan" >> "$GITHUB_OUTPUT"
+          echo "numbers=$(python "$H11/h11.py" numbers --plan "$H11/$plan")" >> "$GITHUB_OUTPUT"
+
+  schedule:
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        number: ${{ fromJSON(needs.plan.outputs.numbers) }}
+    uses: ./.github/workflows/h11-try.yml
+    with:
+      command: schedule --plan ${{ needs.plan.outputs.plan }} --number ${{ matrix.number }}
+      artifact: runs-${{ matrix.number }}

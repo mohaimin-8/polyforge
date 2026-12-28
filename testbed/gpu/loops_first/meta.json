@@ -1,0 +1,241 @@
+{
+ "kind": "loops",
+ "round": 0,
+ "environment": {
+  "commit": "69696fe7d1c339e2a5ad9e5cb425338638700e78",
+  "python": "3.13.16",
+  "cpus": 4,
+  "gpus": [
+   "Tesla T4, 15360 MiB, 580.178.04",
+   "Tesla T4, 15360 MiB, 580.178.04"
+  ],
+  "vllm": "0.11.0",
+  "torch": "2.8.0",
+  "transformers": "4.56.2"
+ },
+ "slots": 64,
+ "max_tokens": 48,
+ "prompts": 14854,
+ "runs": {
+  "mid_warm": {
+   "tier": "mid",
+   "workers": [
+    16,
+    16
+   ],
+   "started_unix": 1798321876.7459815,
+   "skip_s": 10.0,
+   "seconds": 30.0
+  },
+  "mid_alone_first_0": {
+   "tier": "mid",
+   "workers": [
+    1,
+    0
+   ],
+   "started_unix": 1798321914.0581264,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_alone_first_1": {
+   "tier": "mid",
+   "workers": [
+    0,
+    1
+   ],
+   "started_unix": 1798321983.3977094,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_level_2": {
+   "tier": "mid",
+   "workers": [
+    2,
+    0
+   ],
+   "started_unix": 1798322039.1063771,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_level_4": {
+   "tier": "mid",
+   "workers": [
+    4,
+    0
+   ],
+   "started_unix": 1798322101.133395,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_level_8": {
+   "tier": "mid",
+   "workers": [
+    8,
+    0
+   ],
+   "started_unix": 1798322163.01324,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_level_16": {
+   "tier": "mid",
+   "workers": [
+    16,
+    0
+   ],
+   "started_unix": 1798322225.1092002,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_level_32": {
+   "tier": "mid",
+   "workers": [
+    32,
+    0
+   ],
+   "started_unix": 1798322288.3953884,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_level_64": {
+   "tier": "mid",
+   "workers": [
+    64,
+    0
+   ],
+   "started_unix": 1798322354.0429819,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_level_96": {
+   "tier": "mid",
+   "workers": [
+    96,
+    0
+   ],
+   "started_unix": 1798322420.4180088,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_both_8": {
+   "tier": "mid",
+   "workers": [
+    8,
+    8
+   ],
+   "started_unix": 1798322495.6824,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_both_64": {
+   "tier": "mid",
+   "workers": [
+    64,
+    64
+   ],
+   "started_unix": 1798322558.5152762,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "mid_alone_last_0": {
+   "tier": "mid",
+   "workers": [
+    1,
+    0
+   ],
+   "started_unix": 1798322631.138937,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "large_warm": {
+   "tier": "large",
+   "workers": [
+    16
+   ],
+   "started_unix": 1798322928.3073664,
+   "skip_s": 10.0,
+   "seconds": 30.0
+  },
+  "large_alone_first_0": {
+   "tier": "large",
+   "workers": [
+    1
+   ],
+   "started_unix": 1798322985.1772482,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "large_level_2": {
+   "tier": "large",
+   "workers": [
+    2
+   ],
+   "started_unix": 1798323081.2925735,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "large_level_4": {
+   "tier": "large",
+   "workers": [
+    4
+   ],
+   "started_unix": 1798323142.8394606,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "large_level_8": {
+   "tier": "large",
+   "workers": [
+    8
+   ],
+   "started_unix": 1798323204.9989288,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "large_level_16": {
+   "tier": "large",
+   "workers": [
+    16
+   ],
+   "started_unix": 1798323267.8690584,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "large_level_32": {
+   "tier": "large",
+   "workers": [
+    32
+   ],
+   "started_unix": 1798323332.748557,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "large_level_64": {
+   "tier": "large",
+   "workers": [
+    64
+   ],
+   "started_unix": 1798323404.5195427,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "large_level_96": {
+   "tier": "large",
+   "workers": [
+    96
+   ],
+   "started_unix": 1798323483.9049823,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  },
+  "large_alone_last_0": {
+   "tier": "large",
+   "workers": [
+    1
+   ],
+   "started_unix": 1798323566.3359542,
+   "skip_s": 10.0,
+   "seconds": 60.0
+  }
+ }
+}

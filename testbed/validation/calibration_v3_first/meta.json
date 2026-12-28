@@ -1,0 +1,680 @@
+{
+ "host": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "python": "3.13.5",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)"
+ },
+ "prompts": 2000,
+ "cluster": {
+  "small": {
+   "deployment": "llama-small",
+   "spec_replicas": 1,
+   "ready_replicas": 1,
+   "image": "ghcr.io/ggml-org/llama.cpp:server-b9967",
+   "args": [
+    "--model",
+    "/models/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "--alias",
+    "tier-small",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8080",
+    "--threads",
+    "1",
+    "--threads-batch",
+    "1",
+    "--parallel",
+    "4",
+    "--no-kv-unified",
+    "--ctx-size",
+    "4096",
+    "--n-predict",
+    "48",
+    "--no-cache-prompt",
+    "--cache-ram",
+    "0",
+    "--metrics",
+    "--no-slots",
+    "--no-webui"
+   ],
+   "resources": {
+    "limits": {
+     "cpu": "1",
+     "memory": "1Gi"
+    },
+    "requests": {
+     "cpu": "1",
+     "memory": "1Gi"
+    }
+   }
+  },
+  "mid": {
+   "deployment": "llama-mid",
+   "spec_replicas": 1,
+   "ready_replicas": 1,
+   "image": "ghcr.io/ggml-org/llama.cpp:server-b9967",
+   "args": [
+    "--model",
+    "/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "--alias",
+    "tier-mid",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8080",
+    "--threads",
+    "2",
+    "--threads-batch",
+    "2",
+    "--parallel",
+    "4",
+    "--no-kv-unified",
+    "--ctx-size",
+    "4096",
+    "--n-predict",
+    "48",
+    "--no-cache-prompt",
+    "--cache-ram",
+    "0",
+    "--metrics",
+    "--no-slots",
+    "--no-webui"
+   ],
+   "resources": {
+    "limits": {
+     "cpu": "2",
+     "memory": "2Gi"
+    },
+    "requests": {
+     "cpu": "2",
+     "memory": "2Gi"
+    }
+   }
+  }
+ },
+ "started": "2026-12-27T12:17:43+0600",
+ "points": [
+  {
+   "name": "warm",
+   "kind": "warm",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 8,
+    "mid": 8
+   },
+   "seconds": 60.0,
+   "window_s": [
+    20.0,
+    60.0
+   ],
+   "started_unix": 1798352270.0215163,
+   "took_s": 102.5,
+   "requests": 21,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 20,
+    "mean_mhz": 1207.3,
+    "min_mhz": 1204,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 7.19,
+    "max_celsius": 57.9,
+    "host_cores": 1.593,
+    "user_cores": 0.55
+   }
+  },
+  {
+   "name": "small_alone_first",
+   "kind": "alone",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 1
+   },
+   "seconds": null,
+   "window_s": null,
+   "started_unix": 1798352378.7915568,
+   "took_s": 226.3,
+   "requests": 30,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 46,
+    "mean_mhz": 1201.0,
+    "min_mhz": 1189,
+    "max_mhz": 1207,
+    "steady_share": 1.0,
+    "mean_watt": 5.75,
+    "max_celsius": 55.9,
+    "host_cores": 1.579,
+    "user_cores": 0.51
+   }
+  },
+  {
+   "name": "mid_alone_first",
+   "kind": "alone",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "mid": 1
+   },
+   "seconds": null,
+   "window_s": null,
+   "started_unix": 1798352882.2135637,
+   "took_s": 287.5,
+   "requests": 30,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 57,
+    "mean_mhz": 1205.1,
+    "min_mhz": 1194,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 6.64,
+    "max_celsius": 58.9,
+    "host_cores": 1.55,
+    "user_cores": 0.474
+   }
+  },
+  {
+   "name": "small_slots_2",
+   "kind": "slots",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 2
+   },
+   "seconds": 240.0,
+   "window_s": [
+    20.0,
+    240.0
+   ],
+   "started_unix": 1798353181.1711214,
+   "took_s": 245.1,
+   "requests": 36,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 49,
+    "mean_mhz": 1200.7,
+    "min_mhz": 1194,
+    "max_mhz": 1207,
+    "steady_share": 1.0,
+    "mean_watt": 5.66,
+    "max_celsius": 56.9,
+    "host_cores": 1.507,
+    "user_cores": 0.467
+   }
+  },
+  {
+   "name": "small_slots_3",
+   "kind": "slots",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 3
+   },
+   "seconds": 240.0,
+   "window_s": [
+    20.0,
+    240.0
+   ],
+   "started_unix": 1798353437.5810509,
+   "took_s": 249.7,
+   "requests": 46,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 49,
+    "mean_mhz": 1200.2,
+    "min_mhz": 1191,
+    "max_mhz": 1203,
+    "steady_share": 1.0,
+    "mean_watt": 5.54,
+    "max_celsius": 55.9,
+    "host_cores": 1.355,
+    "user_cores": 0.38
+   }
+  },
+  {
+   "name": "small_slots_4",
+   "kind": "slots",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 4
+   },
+   "seconds": 240.0,
+   "window_s": [
+    20.0,
+    240.0
+   ],
+   "started_unix": 1798353693.6173468,
+   "took_s": 248.9,
+   "requests": 50,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 49,
+    "mean_mhz": 1200.8,
+    "min_mhz": 1198,
+    "max_mhz": 1205,
+    "steady_share": 1.0,
+    "mean_watt": 5.57,
+    "max_celsius": 55.9,
+    "host_cores": 1.421,
+    "user_cores": 0.384
+   }
+  },
+  {
+   "name": "mid_slots_2",
+   "kind": "slots",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "mid": 2
+   },
+   "seconds": 240.0,
+   "window_s": [
+    20.0,
+    240.0
+   ],
+   "started_unix": 1798353948.920313,
+   "took_s": 242.5,
+   "requests": 32,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 48,
+    "mean_mhz": 1205.0,
+    "min_mhz": 1197,
+    "max_mhz": 1207,
+    "steady_share": 1.0,
+    "mean_watt": 6.49,
+    "max_celsius": 56.9,
+    "host_cores": 1.461,
+    "user_cores": 0.435
+   }
+  },
+  {
+   "name": "mid_slots_3",
+   "kind": "slots",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "mid": 3
+   },
+   "seconds": 240.0,
+   "window_s": [
+    20.0,
+    240.0
+   ],
+   "started_unix": 1798354197.8107631,
+   "took_s": 255.0,
+   "requests": 33,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 51,
+    "mean_mhz": 1204.6,
+    "min_mhz": 1194,
+    "max_mhz": 1206,
+    "steady_share": 1.0,
+    "mean_watt": 6.45,
+    "max_celsius": 56.9,
+    "host_cores": 1.373,
+    "user_cores": 0.384
+   }
+  },
+  {
+   "name": "mid_slots_4",
+   "kind": "slots",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "mid": 4
+   },
+   "seconds": 240.0,
+   "window_s": [
+    20.0,
+    240.0
+   ],
+   "started_unix": 1798354464.2911892,
+   "took_s": 261.6,
+   "requests": 41,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 52,
+    "mean_mhz": 1204.6,
+    "min_mhz": 1193,
+    "max_mhz": 1206,
+    "steady_share": 1.0,
+    "mean_watt": 6.5,
+    "max_celsius": 56.9,
+    "host_cores": 1.357,
+    "user_cores": 0.375
+   }
+  },
+  {
+   "name": "small_r1",
+   "kind": "full",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 8
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798354732.2300115,
+   "took_s": 334.6,
+   "requests": 64,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 67,
+    "mean_mhz": 1200.8,
+    "min_mhz": 1198,
+    "max_mhz": 1208,
+    "steady_share": 1.0,
+    "mean_watt": 5.62,
+    "max_celsius": 56.9,
+    "host_cores": 1.445,
+    "user_cores": 0.395
+   }
+  },
+  {
+   "name": "mid_r1",
+   "kind": "full",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "mid": 8
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798355078.151723,
+   "took_s": 334.8,
+   "requests": 52,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 67,
+    "mean_mhz": 1204.7,
+    "min_mhz": 1198,
+    "max_mhz": 1208,
+    "steady_share": 1.0,
+    "mean_watt": 6.47,
+    "max_celsius": 56.9,
+    "host_cores": 1.359,
+    "user_cores": 0.372
+   }
+  },
+  {
+   "name": "together_1_1",
+   "kind": "together",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "small": 8,
+    "mid": 8
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798355424.250335,
+   "took_s": 347.1,
+   "requests": 96,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 69,
+    "mean_mhz": 1206.9,
+    "min_mhz": 1190,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 7.21,
+    "max_celsius": 58.9,
+    "host_cores": 1.35,
+    "user_cores": 0.372
+   }
+  },
+  {
+   "name": "small_r2",
+   "kind": "full",
+   "pools": [
+    2,
+    1
+   ],
+   "workers": {
+    "small": 16
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798355789.524918,
+   "took_s": 344.4,
+   "requests": 109,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 69,
+    "mean_mhz": 1204.6,
+    "min_mhz": 1195,
+    "max_mhz": 1206,
+    "steady_share": 1.0,
+    "mean_watt": 6.49,
+    "max_celsius": 57.9,
+    "host_cores": 1.357,
+    "user_cores": 0.382
+   }
+  },
+  {
+   "name": "together_2_1",
+   "kind": "together",
+   "pools": [
+    2,
+    1
+   ],
+   "workers": {
+    "small": 16,
+    "mid": 8
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798356506.7420065,
+   "took_s": 346.3,
+   "requests": 133,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 69,
+    "mean_mhz": 1208.1,
+    "min_mhz": 1195,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 7.78,
+    "max_celsius": 59.9,
+    "host_cores": 1.323,
+    "user_cores": 0.401
+   }
+  },
+  {
+   "name": "small_r3",
+   "kind": "full",
+   "pools": [
+    3,
+    1
+   ],
+   "workers": {
+    "small": 24
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798356865.7261717,
+   "took_s": 379.8,
+   "requests": 163,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 75,
+    "mean_mhz": 1206.5,
+    "min_mhz": 1194,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 7.17,
+    "max_celsius": 58.9,
+    "host_cores": 1.396,
+    "user_cores": 0.41
+   }
+  },
+  {
+   "name": "together_3_1",
+   "kind": "together",
+   "pools": [
+    3,
+    1
+   ],
+   "workers": {
+    "small": 24,
+    "mid": 8
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798357256.887376,
+   "took_s": 358.4,
+   "requests": 179,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 71,
+    "mean_mhz": 1208.7,
+    "min_mhz": 1193,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 8.19,
+    "max_celsius": 60.9,
+    "host_cores": 1.282,
+    "user_cores": 0.417
+   }
+  }
+ ],
+ "replaced": [
+  {
+   "name": "mid_alone_first",
+   "kind": "alone",
+   "pools": [
+    1,
+    1
+   ],
+   "workers": {
+    "mid": 1
+   },
+   "seconds": null,
+   "window_s": null,
+   "started_unix": 1798352616.4442983,
+   "took_s": 254.5,
+   "requests": 30,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 51,
+    "mean_mhz": 1205.9,
+    "min_mhz": 1202,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 6.75,
+    "max_celsius": 57.9,
+    "host_cores": 1.98,
+    "user_cores": 0.763
+   },
+   "problem": "the laptop was not quiet: Windows' programs kept 0.76 threads busy"
+  },
+  {
+   "name": "together_2_1",
+   "kind": "together",
+   "pools": [
+    2,
+    1
+   ],
+   "workers": {
+    "small": 16,
+    "mid": 8
+   },
+   "seconds": 300.0,
+   "window_s": [
+    20.0,
+    300.0
+   ],
+   "started_unix": 1798356145.3286524,
+   "took_s": 349.9,
+   "requests": 124,
+   "failed": 0,
+   "clock": {
+    "held_mhz": 1200,
+    "samples": 70,
+    "mean_mhz": 1208.4,
+    "min_mhz": 1192,
+    "max_mhz": 1209,
+    "steady_share": 1.0,
+    "mean_watt": 7.85,
+    "max_celsius": 59.9,
+    "host_cores": 1.906,
+    "user_cores": 0.655
+   },
+   "problem": "the laptop was not quiet: Windows' programs kept 0.66 threads busy"
+  }
+ ],
+ "slots": 4,
+ "full_per_pod": 8,
+ "alone_n": 30,
+ "finished": "2026-12-27T13:46:55+0600"
+}

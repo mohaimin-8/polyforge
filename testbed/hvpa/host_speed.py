@@ -2,10 +2,10 @@
 
 The planners plan with research/hvpa/calibration.json, measured on this host on
 2026-11-16. On 2026-12-25 it was not: the processor stayed at its base clock (the
-laptop's battery had worn out) and one core served 10.3 requests a second instead
-of 18.1. smoke_live.py's A4 run met 8 % of its deadlines, 65 % in November, and all
-its checks passed. A run on such a host measures another system, so main_guard.py
-asks for two things:
+laptop's own adapter had broken and it ran on a 33 W phone charger) and one core
+served 10.3 requests a second instead of 18.1. smoke_live.py's A4 run met 8 % of its
+deadlines, 65 % in November, and all its checks passed. A run on such a host measures
+another system, so main_guard.py asks for two things:
 
   before H8       this script: one pod of 1 core under the calibration's own closed
                   loop (cpu_curve.py --phases capacity, 90 s). Within TOLERANCE of

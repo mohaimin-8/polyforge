@@ -49,8 +49,9 @@ back without a joint planner. The thesis (`thesis/report/`) states this and name
   six campaigns, but one replica could serve nearly every tenant there. In a campaign
   registered afterwards, with 16 times the load on 300 new workloads (H9,
   `research/registration/load/SCORE.md`), it lost 14.2% [12.7, 15.7], because its loops kept
-  refusing tenants; knobs decided in turn lost 0.3%. Two more confirmatory campaigns (WP14 and H8) are
-  frozen and have not run. The manuscript (`research/paper-p2/`) is a draft that marks
+  refusing tenants; knobs decided in turn lost 0.3%. WP14 is registered and has not run. H8,
+  the live one, is not run: H11 (`testbed/h11/PROTOCOL_H11.md`) takes its place, for the reasons in
+  `testbed/hvpa/DEVIATIONS.md`. The manuscript (`research/paper-p2/`) is a draft that marks
   their results as pending.
 
 ### What the 2026-09-26 audit changed

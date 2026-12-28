@@ -6,16 +6,22 @@
 # keda-metrics-apiserver matches gitleaks' generic-api-key rule ("api" then a
 # long hex value); it is an identifier anyone can fetch, not a credential.
 # Found 2026-11-17, the first scan of research-v2 (testbed/hvpa/images.lock).
+#
+# WP11c's predictions name the SHA-256 of the file with the prompts' token
+# counts, prompt_tokens_sha256. The rule reads "token" and a long hex value.
+# Only that field with a digest is let through (2026-12-27).
 title = "polyforge"
 
 [extend]
 useDefault = true
 
 [allowlist]
-description = "public container image digests in the testbed's pin files"
+description = "public container image digests in the testbed's pin files, and one file digest"
 paths = [
   '''^testbed/images\.lock$''',
   '''^testbed/hvpa/images\.lock$''',
   '''^testbed/hvpa/components\.lock$''',
   '''^testbed/k8s/base/models\.lock$''',
 ]
+regexTarget = "match"
+regexes = ['''^"?prompt_tokens_sha256": "[0-9a-f]{64}"?''']

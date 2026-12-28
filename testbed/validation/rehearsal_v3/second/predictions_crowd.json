@@ -1,0 +1,38 @@
+[
+ {
+  "cell": 0,
+  "mean_latency_s": 20.708651851115874,
+  "p95_latency_s": 53.04788393100517,
+  "attainment": 0.7014084507042253,
+  "throughput_rps": 0.1479166666666667,
+  "hit_rate": 0.02816901408450704,
+  "attainment_sd_between_runs": 0.06058253040711088
+ },
+ {
+  "cell": 3,
+  "mean_latency_s": 23.105493870667974,
+  "p95_latency_s": 47.52111946210028,
+  "attainment": 0.6733333333333333,
+  "throughput_rps": 0.1666666666666666,
+  "hit_rate": 0.012499999999999995,
+  "attainment_sd_between_runs": 0.050288714462192075
+ },
+ {
+  "cell": 4,
+  "mean_latency_s": 15.550303344571534,
+  "p95_latency_s": 37.63874422934122,
+  "attainment": 0.8675362318840579,
+  "throughput_rps": 0.23958333333333337,
+  "hit_rate": 0.04347826086956523,
+  "attainment_sd_between_runs": 0.019632108150052188
+ },
+ {
+  "cell": 5,
+  "mean_latency_s": 27.264183230021573,
+  "p95_latency_s": 60.86375175848489,
+  "attainment": 0.5418518518518519,
+  "throughput_rps": 0.375,
+  "hit_rate": 0.07777777777777777,
+  "attainment_sd_between_runs": 0.04280725947017148
+ }
+]

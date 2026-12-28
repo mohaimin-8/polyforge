@@ -1,0 +1,1174 @@
+{
+ "design": "H11: every shape at every volatility 4 times",
+ "kappa": 2e-05,
+ "demand": 0.6,
+ "seconds": 2400.0,
+ "settings": {
+  "0.05": {
+   "joint": [
+    0.9
+   ],
+   "forgets": [
+    0.9
+   ],
+   "order": [
+    0.8
+   ],
+   "apart": [
+    1.5
+   ],
+   "keda": [
+    1.0,
+    0.8,
+    0.0
+   ],
+   "keda_vpa": [
+    0.5,
+    0.7,
+    0.0
+   ],
+   "fixed": [
+    1.0,
+    2.0
+   ]
+  },
+  "0.2": {
+   "joint": [
+    1.0
+   ],
+   "forgets": [
+    1.0
+   ],
+   "order": [
+    1.0
+   ],
+   "apart": [
+    1.5
+   ],
+   "keda": [
+    1.0,
+    0.7,
+    0.0
+   ],
+   "keda_vpa": [
+    1.0,
+    0.8,
+    0.0
+   ],
+   "fixed": [
+    1.0,
+    2.0
+   ]
+  },
+  "0.4": {
+   "joint": [
+    1.25
+   ],
+   "forgets": [
+    1.5
+   ],
+   "order": [
+    1.5
+   ],
+   "apart": [
+    2.5
+   ],
+   "keda": [
+    1.0,
+    0.5,
+    0.0
+   ],
+   "keda_vpa": [
+    1.0,
+    0.6,
+    0.0
+   ],
+   "fixed": [
+    1.0,
+    2.0
+   ]
+  }
+ },
+ "schedules": [
+  {
+   "number": 0,
+   "shape": "step_up",
+   "sigma": 0.05,
+   "seed": 384321575,
+   "order": [
+    "apart",
+    "keda",
+    "order",
+    "keda_vpa",
+    "forgets",
+    "fixed",
+    "joint"
+   ]
+  },
+  {
+   "number": 1,
+   "shape": "step_down",
+   "sigma": 0.05,
+   "seed": 660387884,
+   "order": [
+    "fixed",
+    "joint",
+    "keda_vpa",
+    "forgets",
+    "keda",
+    "order",
+    "apart"
+   ]
+  },
+  {
+   "number": 2,
+   "shape": "ramp",
+   "sigma": 0.05,
+   "seed": 548677025,
+   "order": [
+    "keda",
+    "keda_vpa",
+    "apart",
+    "fixed",
+    "order",
+    "joint",
+    "forgets"
+   ]
+  },
+  {
+   "number": 3,
+   "shape": "burst_train",
+   "sigma": 0.05,
+   "seed": 1117640000,
+   "order": [
+    "order",
+    "forgets",
+    "apart",
+    "joint",
+    "keda",
+    "fixed",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 4,
+   "shape": "azure_app1",
+   "sigma": 0.05,
+   "seed": 740951466,
+   "order": [
+    "joint",
+    "forgets",
+    "fixed",
+    "order",
+    "keda_vpa",
+    "apart",
+    "keda"
+   ]
+  },
+  {
+   "number": 5,
+   "shape": "azure_app2",
+   "sigma": 0.05,
+   "seed": 308570512,
+   "order": [
+    "fixed",
+    "keda_vpa",
+    "joint",
+    "keda",
+    "forgets",
+    "apart",
+    "order"
+   ]
+  },
+  {
+   "number": 6,
+   "shape": "step_up",
+   "sigma": 0.2,
+   "seed": 1359295851,
+   "order": [
+    "joint",
+    "fixed",
+    "forgets",
+    "keda_vpa",
+    "order",
+    "keda",
+    "apart"
+   ]
+  },
+  {
+   "number": 7,
+   "shape": "step_down",
+   "sigma": 0.2,
+   "seed": 1384155049,
+   "order": [
+    "forgets",
+    "joint",
+    "order",
+    "fixed",
+    "apart",
+    "keda_vpa",
+    "keda"
+   ]
+  },
+  {
+   "number": 8,
+   "shape": "ramp",
+   "sigma": 0.2,
+   "seed": 395490966,
+   "order": [
+    "keda",
+    "apart",
+    "keda_vpa",
+    "order",
+    "fixed",
+    "forgets",
+    "joint"
+   ]
+  },
+  {
+   "number": 9,
+   "shape": "burst_train",
+   "sigma": 0.2,
+   "seed": 1527608394,
+   "order": [
+    "forgets",
+    "order",
+    "joint",
+    "apart",
+    "fixed",
+    "keda",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 10,
+   "shape": "azure_app1",
+   "sigma": 0.2,
+   "seed": 547956194,
+   "order": [
+    "apart",
+    "order",
+    "keda",
+    "forgets",
+    "keda_vpa",
+    "joint",
+    "fixed"
+   ]
+  },
+  {
+   "number": 11,
+   "shape": "azure_app2",
+   "sigma": 0.2,
+   "seed": 1827346474,
+   "order": [
+    "keda_vpa",
+    "fixed",
+    "keda",
+    "joint",
+    "apart",
+    "forgets",
+    "order"
+   ]
+  },
+  {
+   "number": 12,
+   "shape": "step_up",
+   "sigma": 0.4,
+   "seed": 925243925,
+   "order": [
+    "order",
+    "apart",
+    "forgets",
+    "keda",
+    "joint",
+    "keda_vpa",
+    "fixed"
+   ]
+  },
+  {
+   "number": 13,
+   "shape": "step_down",
+   "sigma": 0.4,
+   "seed": 2060359332,
+   "order": [
+    "keda_vpa",
+    "keda",
+    "fixed",
+    "apart",
+    "joint",
+    "order",
+    "forgets"
+   ]
+  },
+  {
+   "number": 14,
+   "shape": "ramp",
+   "sigma": 0.4,
+   "seed": 1625570623,
+   "order": [
+    "fixed",
+    "joint",
+    "keda_vpa",
+    "forgets",
+    "keda",
+    "order",
+    "apart"
+   ]
+  },
+  {
+   "number": 15,
+   "shape": "burst_train",
+   "sigma": 0.4,
+   "seed": 142610889,
+   "order": [
+    "keda",
+    "keda_vpa",
+    "apart",
+    "fixed",
+    "order",
+    "joint",
+    "forgets"
+   ]
+  },
+  {
+   "number": 16,
+   "shape": "azure_app1",
+   "sigma": 0.4,
+   "seed": 1920235967,
+   "order": [
+    "keda_vpa",
+    "keda",
+    "fixed",
+    "apart",
+    "joint",
+    "order",
+    "forgets"
+   ]
+  },
+  {
+   "number": 17,
+   "shape": "azure_app2",
+   "sigma": 0.4,
+   "seed": 79370182,
+   "order": [
+    "apart",
+    "order",
+    "keda",
+    "forgets",
+    "keda_vpa",
+    "joint",
+    "fixed"
+   ]
+  },
+  {
+   "number": 18,
+   "shape": "step_up",
+   "sigma": 0.05,
+   "seed": 570643926,
+   "order": [
+    "forgets",
+    "order",
+    "joint",
+    "apart",
+    "fixed",
+    "keda",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 19,
+   "shape": "step_down",
+   "sigma": 0.05,
+   "seed": 916555070,
+   "order": [
+    "joint",
+    "forgets",
+    "fixed",
+    "order",
+    "keda_vpa",
+    "apart",
+    "keda"
+   ]
+  },
+  {
+   "number": 20,
+   "shape": "ramp",
+   "sigma": 0.05,
+   "seed": 20648876,
+   "order": [
+    "order",
+    "apart",
+    "forgets",
+    "keda",
+    "joint",
+    "keda_vpa",
+    "fixed"
+   ]
+  },
+  {
+   "number": 21,
+   "shape": "burst_train",
+   "sigma": 0.05,
+   "seed": 1155834073,
+   "order": [
+    "keda",
+    "apart",
+    "keda_vpa",
+    "order",
+    "fixed",
+    "forgets",
+    "joint"
+   ]
+  },
+  {
+   "number": 22,
+   "shape": "azure_app1",
+   "sigma": 0.05,
+   "seed": 2085274362,
+   "order": [
+    "forgets",
+    "joint",
+    "order",
+    "fixed",
+    "apart",
+    "keda_vpa",
+    "keda"
+   ]
+  },
+  {
+   "number": 23,
+   "shape": "azure_app2",
+   "sigma": 0.05,
+   "seed": 120202317,
+   "order": [
+    "order",
+    "forgets",
+    "apart",
+    "joint",
+    "keda",
+    "fixed",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 24,
+   "shape": "step_up",
+   "sigma": 0.2,
+   "seed": 212932290,
+   "order": [
+    "keda_vpa",
+    "fixed",
+    "keda",
+    "joint",
+    "apart",
+    "forgets",
+    "order"
+   ]
+  },
+  {
+   "number": 25,
+   "shape": "step_down",
+   "sigma": 0.2,
+   "seed": 631456938,
+   "order": [
+    "fixed",
+    "keda_vpa",
+    "joint",
+    "keda",
+    "forgets",
+    "apart",
+    "order"
+   ]
+  },
+  {
+   "number": 26,
+   "shape": "ramp",
+   "sigma": 0.2,
+   "seed": 1814540009,
+   "order": [
+    "apart",
+    "keda",
+    "order",
+    "keda_vpa",
+    "forgets",
+    "fixed",
+    "joint"
+   ]
+  },
+  {
+   "number": 27,
+   "shape": "burst_train",
+   "sigma": 0.2,
+   "seed": 2031771354,
+   "order": [
+    "joint",
+    "fixed",
+    "forgets",
+    "keda_vpa",
+    "order",
+    "keda",
+    "apart"
+   ]
+  },
+  {
+   "number": 28,
+   "shape": "azure_app1",
+   "sigma": 0.2,
+   "seed": 1087233494,
+   "order": [
+    "keda",
+    "apart",
+    "keda_vpa",
+    "order",
+    "fixed",
+    "forgets",
+    "joint"
+   ]
+  },
+  {
+   "number": 29,
+   "shape": "azure_app2",
+   "sigma": 0.2,
+   "seed": 1351762519,
+   "order": [
+    "joint",
+    "forgets",
+    "fixed",
+    "order",
+    "keda_vpa",
+    "apart",
+    "keda"
+   ]
+  },
+  {
+   "number": 30,
+   "shape": "step_up",
+   "sigma": 0.4,
+   "seed": 2097603264,
+   "order": [
+    "keda_vpa",
+    "keda",
+    "fixed",
+    "apart",
+    "joint",
+    "order",
+    "forgets"
+   ]
+  },
+  {
+   "number": 31,
+   "shape": "step_down",
+   "sigma": 0.4,
+   "seed": 472443414,
+   "order": [
+    "fixed",
+    "joint",
+    "keda_vpa",
+    "forgets",
+    "keda",
+    "order",
+    "apart"
+   ]
+  },
+  {
+   "number": 32,
+   "shape": "ramp",
+   "sigma": 0.4,
+   "seed": 1245733563,
+   "order": [
+    "apart",
+    "keda",
+    "order",
+    "keda_vpa",
+    "forgets",
+    "fixed",
+    "joint"
+   ]
+  },
+  {
+   "number": 33,
+   "shape": "burst_train",
+   "sigma": 0.4,
+   "seed": 1337683882,
+   "order": [
+    "forgets",
+    "joint",
+    "order",
+    "fixed",
+    "apart",
+    "keda_vpa",
+    "keda"
+   ]
+  },
+  {
+   "number": 34,
+   "shape": "azure_app1",
+   "sigma": 0.4,
+   "seed": 1632632374,
+   "order": [
+    "order",
+    "apart",
+    "forgets",
+    "keda",
+    "joint",
+    "keda_vpa",
+    "fixed"
+   ]
+  },
+  {
+   "number": 35,
+   "shape": "azure_app2",
+   "sigma": 0.4,
+   "seed": 1734707228,
+   "order": [
+    "keda",
+    "keda_vpa",
+    "apart",
+    "fixed",
+    "order",
+    "joint",
+    "forgets"
+   ]
+  },
+  {
+   "number": 36,
+   "shape": "step_up",
+   "sigma": 0.05,
+   "seed": 1930673560,
+   "order": [
+    "forgets",
+    "order",
+    "joint",
+    "apart",
+    "fixed",
+    "keda",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 37,
+   "shape": "step_down",
+   "sigma": 0.05,
+   "seed": 565278072,
+   "order": [
+    "fixed",
+    "keda_vpa",
+    "joint",
+    "keda",
+    "forgets",
+    "apart",
+    "order"
+   ]
+  },
+  {
+   "number": 38,
+   "shape": "ramp",
+   "sigma": 0.05,
+   "seed": 1289393190,
+   "order": [
+    "joint",
+    "fixed",
+    "forgets",
+    "keda_vpa",
+    "order",
+    "keda",
+    "apart"
+   ]
+  },
+  {
+   "number": 39,
+   "shape": "burst_train",
+   "sigma": 0.05,
+   "seed": 954061213,
+   "order": [
+    "keda_vpa",
+    "fixed",
+    "keda",
+    "joint",
+    "apart",
+    "forgets",
+    "order"
+   ]
+  },
+  {
+   "number": 40,
+   "shape": "azure_app1",
+   "sigma": 0.05,
+   "seed": 1363522134,
+   "order": [
+    "apart",
+    "order",
+    "keda",
+    "forgets",
+    "keda_vpa",
+    "joint",
+    "fixed"
+   ]
+  },
+  {
+   "number": 41,
+   "shape": "azure_app2",
+   "sigma": 0.05,
+   "seed": 1839864806,
+   "order": [
+    "order",
+    "forgets",
+    "apart",
+    "joint",
+    "keda",
+    "fixed",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 42,
+   "shape": "step_up",
+   "sigma": 0.2,
+   "seed": 628376208,
+   "order": [
+    "keda_vpa",
+    "fixed",
+    "keda",
+    "joint",
+    "apart",
+    "forgets",
+    "order"
+   ]
+  },
+  {
+   "number": 43,
+   "shape": "step_down",
+   "sigma": 0.2,
+   "seed": 1881101723,
+   "order": [
+    "order",
+    "apart",
+    "forgets",
+    "keda",
+    "joint",
+    "keda_vpa",
+    "fixed"
+   ]
+  },
+  {
+   "number": 44,
+   "shape": "ramp",
+   "sigma": 0.2,
+   "seed": 2098319110,
+   "order": [
+    "joint",
+    "forgets",
+    "fixed",
+    "order",
+    "keda_vpa",
+    "apart",
+    "keda"
+   ]
+  },
+  {
+   "number": 45,
+   "shape": "burst_train",
+   "sigma": 0.2,
+   "seed": 356268986,
+   "order": [
+    "keda",
+    "keda_vpa",
+    "apart",
+    "fixed",
+    "order",
+    "joint",
+    "forgets"
+   ]
+  },
+  {
+   "number": 46,
+   "shape": "azure_app1",
+   "sigma": 0.2,
+   "seed": 1081297356,
+   "order": [
+    "apart",
+    "order",
+    "keda",
+    "forgets",
+    "keda_vpa",
+    "joint",
+    "fixed"
+   ]
+  },
+  {
+   "number": 47,
+   "shape": "azure_app2",
+   "sigma": 0.2,
+   "seed": 821456225,
+   "order": [
+    "forgets",
+    "joint",
+    "order",
+    "fixed",
+    "apart",
+    "keda_vpa",
+    "keda"
+   ]
+  },
+  {
+   "number": 48,
+   "shape": "step_up",
+   "sigma": 0.4,
+   "seed": 152191062,
+   "order": [
+    "fixed",
+    "keda_vpa",
+    "joint",
+    "keda",
+    "forgets",
+    "apart",
+    "order"
+   ]
+  },
+  {
+   "number": 49,
+   "shape": "step_down",
+   "sigma": 0.4,
+   "seed": 628762047,
+   "order": [
+    "apart",
+    "keda",
+    "order",
+    "keda_vpa",
+    "forgets",
+    "fixed",
+    "joint"
+   ]
+  },
+  {
+   "number": 50,
+   "shape": "ramp",
+   "sigma": 0.4,
+   "seed": 1793499321,
+   "order": [
+    "keda_vpa",
+    "keda",
+    "fixed",
+    "apart",
+    "joint",
+    "order",
+    "forgets"
+   ]
+  },
+  {
+   "number": 51,
+   "shape": "burst_train",
+   "sigma": 0.4,
+   "seed": 202447838,
+   "order": [
+    "forgets",
+    "order",
+    "joint",
+    "apart",
+    "fixed",
+    "keda",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 52,
+   "shape": "azure_app1",
+   "sigma": 0.4,
+   "seed": 735184818,
+   "order": [
+    "keda",
+    "apart",
+    "keda_vpa",
+    "order",
+    "fixed",
+    "forgets",
+    "joint"
+   ]
+  },
+  {
+   "number": 53,
+   "shape": "azure_app2",
+   "sigma": 0.4,
+   "seed": 1989001051,
+   "order": [
+    "joint",
+    "fixed",
+    "forgets",
+    "keda_vpa",
+    "order",
+    "keda",
+    "apart"
+   ]
+  },
+  {
+   "number": 54,
+   "shape": "step_up",
+   "sigma": 0.05,
+   "seed": 680420605,
+   "order": [
+    "order",
+    "forgets",
+    "apart",
+    "joint",
+    "keda",
+    "fixed",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 55,
+   "shape": "step_down",
+   "sigma": 0.05,
+   "seed": 624972450,
+   "order": [
+    "fixed",
+    "joint",
+    "keda_vpa",
+    "forgets",
+    "keda",
+    "order",
+    "apart"
+   ]
+  },
+  {
+   "number": 56,
+   "shape": "ramp",
+   "sigma": 0.05,
+   "seed": 38141241,
+   "order": [
+    "apart",
+    "order",
+    "keda",
+    "forgets",
+    "keda_vpa",
+    "joint",
+    "fixed"
+   ]
+  },
+  {
+   "number": 57,
+   "shape": "burst_train",
+   "sigma": 0.05,
+   "seed": 1430371981,
+   "order": [
+    "order",
+    "forgets",
+    "apart",
+    "joint",
+    "keda",
+    "fixed",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 58,
+   "shape": "azure_app1",
+   "sigma": 0.05,
+   "seed": 238397664,
+   "order": [
+    "keda",
+    "keda_vpa",
+    "apart",
+    "fixed",
+    "order",
+    "joint",
+    "forgets"
+   ]
+  },
+  {
+   "number": 59,
+   "shape": "azure_app2",
+   "sigma": 0.05,
+   "seed": 1254128303,
+   "order": [
+    "fixed",
+    "keda_vpa",
+    "joint",
+    "keda",
+    "forgets",
+    "apart",
+    "order"
+   ]
+  },
+  {
+   "number": 60,
+   "shape": "step_up",
+   "sigma": 0.2,
+   "seed": 1217439700,
+   "order": [
+    "forgets",
+    "order",
+    "joint",
+    "apart",
+    "fixed",
+    "keda",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 61,
+   "shape": "step_down",
+   "sigma": 0.2,
+   "seed": 153597829,
+   "order": [
+    "joint",
+    "forgets",
+    "fixed",
+    "order",
+    "keda_vpa",
+    "apart",
+    "keda"
+   ]
+  },
+  {
+   "number": 62,
+   "shape": "ramp",
+   "sigma": 0.2,
+   "seed": 1468034653,
+   "order": [
+    "keda",
+    "apart",
+    "keda_vpa",
+    "order",
+    "fixed",
+    "forgets",
+    "joint"
+   ]
+  },
+  {
+   "number": 63,
+   "shape": "burst_train",
+   "sigma": 0.2,
+   "seed": 179346351,
+   "order": [
+    "forgets",
+    "joint",
+    "order",
+    "fixed",
+    "apart",
+    "keda_vpa",
+    "keda"
+   ]
+  },
+  {
+   "number": 64,
+   "shape": "azure_app1",
+   "sigma": 0.2,
+   "seed": 1056245737,
+   "order": [
+    "order",
+    "apart",
+    "forgets",
+    "keda",
+    "joint",
+    "keda_vpa",
+    "fixed"
+   ]
+  },
+  {
+   "number": 65,
+   "shape": "azure_app2",
+   "sigma": 0.2,
+   "seed": 1237180300,
+   "order": [
+    "apart",
+    "keda",
+    "order",
+    "keda_vpa",
+    "forgets",
+    "fixed",
+    "joint"
+   ]
+  },
+  {
+   "number": 66,
+   "shape": "step_up",
+   "sigma": 0.4,
+   "seed": 887448652,
+   "order": [
+    "keda_vpa",
+    "keda",
+    "fixed",
+    "apart",
+    "joint",
+    "order",
+    "forgets"
+   ]
+  },
+  {
+   "number": 67,
+   "shape": "step_down",
+   "sigma": 0.4,
+   "seed": 308508698,
+   "order": [
+    "joint",
+    "fixed",
+    "forgets",
+    "keda_vpa",
+    "order",
+    "keda",
+    "apart"
+   ]
+  },
+  {
+   "number": 68,
+   "shape": "ramp",
+   "sigma": 0.4,
+   "seed": 311953333,
+   "order": [
+    "keda_vpa",
+    "fixed",
+    "keda",
+    "joint",
+    "apart",
+    "forgets",
+    "order"
+   ]
+  },
+  {
+   "number": 69,
+   "shape": "burst_train",
+   "sigma": 0.4,
+   "seed": 748574528,
+   "order": [
+    "fixed",
+    "joint",
+    "keda_vpa",
+    "forgets",
+    "keda",
+    "order",
+    "apart"
+   ]
+  },
+  {
+   "number": 70,
+   "shape": "azure_app1",
+   "sigma": 0.4,
+   "seed": 1780277107,
+   "order": [
+    "order",
+    "forgets",
+    "apart",
+    "joint",
+    "keda",
+    "fixed",
+    "keda_vpa"
+   ]
+  },
+  {
+   "number": 71,
+   "shape": "azure_app2",
+   "sigma": 0.4,
+   "seed": 746156803,
+   "order": [
+    "keda",
+    "apart",
+    "keda_vpa",
+    "order",
+    "fixed",
+    "forgets",
+    "joint"
+   ]
+  }
+ ]
+}

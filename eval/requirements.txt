@@ -9,5 +9,7 @@ matplotlib>=3.8
 seaborn>=0.13
 # Programme 2, WP5 global sensitivity (research/sensitivity/sobol.py)
 SALib==1.6.0
+# Checking the time stamps on a protocol (research/registration/timestamps.py)
+certifi
 # Tests
 pytest>=8.0

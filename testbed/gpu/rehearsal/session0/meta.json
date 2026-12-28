@@ -1,0 +1,75 @@
+{
+ "kind": "session",
+ "environment": {
+  "commit": "744bd438375c759e6f74b025e3a3724d116545b8",
+  "python": "3.12.3",
+  "cpus": 4,
+  "gpus": [
+   "Tesla T4, 15360 MiB, 580.178.04",
+   "Tesla T4, 15360 MiB, 580.178.04"
+  ],
+  "vllm": "0.9.2",
+  "torch": "2.7.0",
+  "transformers": "4.53.2",
+  "xformers": "0.0.30"
+ },
+ "slots": 64,
+ "engine": "eager",
+ "answers": [
+  8,
+  128
+ ],
+ "clock": {
+  "--lock-gpu-clocks": {
+   "code": 4,
+   "said": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+  },
+  "--applications-clocks": {
+   "code": 4,
+   "said": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+  }
+ },
+ "prompts": 14882,
+ "runs": {
+  "mid": {
+   "predictions_sha256": "78b0cf83e3acfce74a026af6a733dc04ec9bc7fb7309ed1e268300e4a675e855",
+   "cells": {
+    "cell12": {
+     "started_unix": 1798409274.615727
+    },
+    "cell13": {
+     "started_unix": 1798409918.8327878
+    },
+    "cell03": {
+     "started_unix": 1798410555.27589
+    },
+    "cell16": {
+     "started_unix": 1798411159.4616802
+    },
+    "cell08": {
+     "started_unix": 1798411763.8375828
+    },
+    "cell15": {
+     "started_unix": 1798412445.4833956
+    },
+    "cell17": {
+     "started_unix": 1798413051.6946545
+    }
+   }
+  },
+  "large": {
+   "predictions_sha256": "52dfe36ddb73339ea48e753e9bf7660e30ddee5a7d660c47a87a20b893cd0d82",
+   "cells": {
+    "cell02": {
+     "started_unix": 1798415211.5477166
+    },
+    "cell04": {
+     "started_unix": 1798415832.6237938
+    },
+    "cell10": {
+     "started_unix": 1798416547.604353
+    }
+   }
+  }
+ }
+}

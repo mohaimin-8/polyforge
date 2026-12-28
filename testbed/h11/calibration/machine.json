@@ -1,0 +1,19 @@
+{
+ "processor": {
+  "Architecture": "aarch64",
+  "Model name": "Neoverse-N2",
+  "CPU(s)": "4",
+  "Thread(s) per core": "1"
+ },
+ "platform": "Linux-7.0.0-1020-azure-aarch64-with-glibc2.39",
+ "python": "3.13.18",
+ "docker": "28.0.4",
+ "kind": "kind v0.32.0 go1.26.3 linux/arm64",
+ "kubectl": "Client Version: v1.37.4\nKustomize Version: v5.8.1",
+ "helm": "v3.22.2+g408a021",
+ "sha256_mb_s": {
+  "alone": 2056.5,
+  "each_of_3": 2053.0
+ },
+ "measured": "2026-12-27T09:22:46Z"
+}

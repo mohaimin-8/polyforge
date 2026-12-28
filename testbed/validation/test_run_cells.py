@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import argparse
+import contextlib
 import json
+import subprocess
 import sys
 from pathlib import Path
+from typing import Iterator
 
 import pytest
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import host_clock  # noqa: E402
 import run_cells  # noqa: E402
 
 
@@ -136,3 +141,102 @@ def test_a_redone_run_keeps_its_earlier_record_outside_the_scored_globs(tmp_path
     assert first == tmp_path / "cell03" / "replaced" / "run0.1" and second.name == "run0.2"
     assert (first / "run.json").exists() and not run.exists()
     assert [p.name for p in (tmp_path / "cell03").glob("run*")] == []
+
+
+class FakeWatch:
+    """host_clock.Watch with samples of its own: 1,200 MHz up to t = 100 s, 1,400 MHz after it."""
+
+    def __init__(self, path: Path) -> None:
+        self.samples = [host_clock.Sample(float(t), 1200 if t <= 100 else 1400, 8.9, 68.0, 1.4, 0.2)
+                        for t in range(0, 200, 5)]
+
+    def __enter__(self) -> "FakeWatch":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        pass
+
+    def between(self, start: float, end: float) -> list[host_clock.Sample]:
+        return [s for s in self.samples if start <= s.unix <= end]
+
+
+def test_a_campaign_holds_the_clock_and_says_how_it_was_in_each_run(monkeypatch, tmp_path):
+    limits = []
+
+    @contextlib.contextmanager
+    def held(mhz: int) -> Iterator[None]:
+        limits.append(mhz)
+        yield
+        limits.append(host_clock.NO_LIMIT)
+
+    monkeypatch.setattr(host_clock, "held", held)
+    monkeypatch.setattr(host_clock, "Watch", FakeWatch)
+    with run_cells.steady_clock(tmp_path / "clock.csv") as clock:
+        assert limits == [host_clock.HELD_MHZ]
+        steady, left = clock(0.0, 100.0), clock(80.0, 180.0)
+    assert limits == [host_clock.HELD_MHZ, host_clock.NO_LIMIT]
+    assert host_clock.problem(steady) is None and "left 1200 MHz" in host_clock.problem(left)
+
+
+@pytest.fixture
+def quiet_testbed(monkeypatch, tmp_path) -> dict:
+    """run_one's arguments, with a testbed on which every step succeeds."""
+    def k6(command: list[str], **_: object) -> int:
+        Path(command[command.index("--out") + 1].removeprefix("csv=")).write_bytes(b"")
+        return 0
+
+    class Actuator:
+        def apply(self, decision: object) -> dict:
+            return {"applied": {"small": 2, "mid": 1}}
+
+    monkeypatch.setattr(run_cells, "wait_ready", lambda actuator: 1.0)
+    monkeypatch.setattr(run_cells, "fresh_gateway", lambda: 1.0)
+    monkeypatch.setattr(run_cells, "set_posture", lambda actuator, pins: {"knobs": {}, "errors": [], "attempts": 1})
+    monkeypatch.setattr(run_cells, "wait_quiet", lambda query: 1.0)
+    monkeypatch.setattr(run_cells, "on_ac_power", lambda: True)
+    monkeypatch.setattr(run_cells, "k6_lag_p99", lambda path: 3.0)
+    monkeypatch.setattr(subprocess, "call", k6)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    (tmp_path / "pins.json").write_text("{}", encoding="utf-8")
+    return {"cell": {"cell": 4, "pools": [2, 1]}, "run": 0, "schedule_dir": tmp_path, "tokens": tmp_path / "t.json",
+            "out": tmp_path / "run0", "actuator": Actuator(), "slo_ms": 31000.0, "commit": "c0", "order": 0}
+
+
+def test_a_run_whose_clock_left_the_limit_is_no_measurement(quiet_testbed):
+    def record(*clocks: float) -> dict:
+        samples = [host_clock.Sample(5.0 * i, mhz, 8.9, 68.0, 1.4, 0.2) for i, mhz in enumerate(clocks)]
+        return host_clock.summary(samples, host_clock.HELD_MHZ)
+
+    steady = run_cells.run_one(**quiet_testbed, clock=lambda start, end: record(1200, 1200))
+    assert steady["valid"] and steady["clock"]["mean_mhz"] == 1200
+    left = run_cells.run_one(**quiet_testbed, clock=lambda start, end: record(1200, 900))
+    assert not left["valid"] and "left 1200 MHz" in left["problems"][0]
+    assert json.loads((quiet_testbed["out"] / "run.json").read_text(encoding="utf-8")) == left
+
+
+def test_a_campaign_without_a_held_clock_judges_runs_as_before(quiet_testbed):
+    rec = run_cells.run_one(**quiet_testbed)
+    assert rec["valid"] and rec["clock"] is None and rec["problems"] == []
+
+
+def test_a_failed_run_does_not_end_the_campaign_and_a_finished_one_is_kept(monkeypatch, tmp_path):
+    ran = []
+
+    def run_one(cell: dict, run: int, schedules: Path, tokens: Path, out: Path, actuator: object, slo_ms: float,
+                commit: str, order: int, clock: run_cells.ClockOf) -> dict:
+        ran.append((cell["cell"], run, slo_ms, clock(0.0, 1.0)))
+        if cell["cell"] == 2:
+            raise RuntimeError("kubectl: timed out")
+        return {"k6_exit": 0, "lag_p99_ms": 1.0, "valid": True, "problems": []}
+
+    monkeypatch.setattr(run_cells, "run_one", run_one)
+    finished = tmp_path / "cell01" / "run0" / "run.json"
+    finished.parent.mkdir(parents=True)
+    finished.write_text(json.dumps({"complete": True, "valid": True}), encoding="utf-8")
+    cells = {c: {"cell": c} for c in (1, 2, 3)}
+    args = argparse.Namespace(out=tmp_path, redo_invalid=False, schedules=tmp_path, tokens=tmp_path / "t.json")
+    run_cells.run_all([(1, 0), (2, 0), (3, 0)], cells, {c: {"slo_ms": 31000.0} for c in cells}, args, None, "c0",
+                      lambda start, end: {"samples": 0})
+    assert ran == [(2, 0, 31000.0, {"samples": 0}), (3, 0, 31000.0, {"samples": 0})]
+    failed = json.loads((tmp_path / "cell02" / "run0" / "run.json").read_text(encoding="utf-8"))
+    assert failed["complete"] and not failed["valid"] and "kubectl: timed out" in failed["problems"][0]

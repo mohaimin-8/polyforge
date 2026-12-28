@@ -1,0 +1,52 @@
+{
+ "allocatable": 4.0,
+ "requested_by_others": 0.36,
+ "reserved_for_load_and_planner": 0.35,
+ "node_cpu": 3.29,
+ "others": [
+  {
+   "pod": "keda/keda-admission-5b968dcd78-8s4mn",
+   "cpu": 0.02
+  },
+  {
+   "pod": "keda/keda-metrics-apiserver-7fb9594558-5cqcv",
+   "cpu": 0.02
+  },
+  {
+   "pod": "keda/keda-operator-9dff6ccb-cb9gl",
+   "cpu": 0.02
+  },
+  {
+   "pod": "kube-system/coredns-7bfb97bc74-jx4p4",
+   "cpu": 0.02
+  },
+  {
+   "pod": "kube-system/etcd-polyforge-testbed-control-plane",
+   "cpu": 0.05
+  },
+  {
+   "pod": "kube-system/kindnet-9zvf9",
+   "cpu": 0.02
+  },
+  {
+   "pod": "kube-system/kube-apiserver-polyforge-testbed-control-plane",
+   "cpu": 0.1
+  },
+  {
+   "pod": "kube-system/kube-controller-manager-polyforge-testbed-control-plane",
+   "cpu": 0.05
+  },
+  {
+   "pod": "kube-system/kube-scheduler-polyforge-testbed-control-plane",
+   "cpu": 0.02
+  },
+  {
+   "pod": "kube-system/metrics-server-7c8c589888-45s85",
+   "cpu": 0.02
+  },
+  {
+   "pod": "pf-hvpa/prometheus-6d74748974-sbtjp",
+   "cpu": 0.02
+  }
+ ]
+}

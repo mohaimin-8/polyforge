@@ -1,0 +1,137 @@
+{
+ "rules": {
+  "primary": "batches",
+  "secondary_with_the_same_targets": "steps",
+  "descriptive": [
+   "apart",
+   "requests_drawn"
+  ],
+  "slo_ms": 26215.523,
+  "warmup_s": 120,
+  "replications": 60,
+  "seed": 20261227,
+  "slots": 4,
+  "timeout_s": 120.0,
+  "price_core_hr": 0.1315
+ },
+ "parameters": {
+  "sha256": "1066029186691c71a5c2df8b9af15eec8684b40dcc2d26e8c129a89429d54f0b",
+  "gamma": -0.111667541083,
+  "gamma_batches": -0.113455167736,
+  "tiers": {
+   "small": {
+    "l0_s": 7.43471765122,
+    "theta": 0.26417907255,
+    "batch": {
+     "steps_s": [
+      0.113238261286,
+      0.166289975737,
+      0.208223222034,
+      0.224634103997
+     ],
+     "per_prompt_s": 0.0351839337217,
+     "prompt_fixed_s": -0.272148044146,
+     "cores": 1
+    }
+   },
+   "mid": {
+    "l0_s": 8.50904281026,
+    "theta": 0.172483237945,
+    "batch": {
+     "steps_s": [
+      0.12473276047,
+      0.222776669262,
+      0.323966721652,
+      0.299752013837
+     ],
+     "per_prompt_s": 0.0414350110602,
+     "prompt_fixed_s": -0.0685177900115,
+     "cores": 2
+    }
+   }
+  }
+ },
+ "prompt_tokens_sha256": "38c00d18641efda1115934cf22528ad27e1a7c59e4b79d4b5c78b08dd6122d5c",
+ "predictions": [
+  {
+   "cell": 1,
+   "slo_ms": 26215.523,
+   "scored_s": 480,
+   "requests": 171,
+   "cost": 0.08766666666666666,
+   "mean_latency_s": 39.37444850936295,
+   "p95_latency_s": 106.97346991991091,
+   "attainment": 0.4606237816764132,
+   "throughput_rps": 0.3306597222222222,
+   "hit_rate": 0.0324533953792918,
+   "attainment_sd_between_runs": 0.025893723677275757,
+   "steps": {
+    "mean_latency_s": 34.11525740566729,
+    "attainment": 0.5900301957221987,
+    "p95_latency_s": 106.51706841233243,
+    "throughput_rps": 0.340625,
+    "hit_rate": 0.03058103975535168,
+    "cost": 0.08766666666666666
+   },
+   "apart": {
+    "mean_latency_s": 21.29721346365426,
+    "p95_latency_s": 59.586945829938436,
+    "attainment": 0.6888888888888888,
+    "throughput_rps": 0.35625,
+    "hit_rate": 0.030604288499025346,
+    "attainment_sd_between_runs": 0.025768811359505674,
+    "cost": 0.08766666666666666
+   },
+   "requests_drawn": {
+    "mean_latency_s": 29.54394473990243,
+    "p95_latency_s": 80.51311944571772,
+    "attainment": 0.6071150097465889,
+    "throughput_rps": 0.3532986111111111,
+    "hit_rate": 0.029783055196712958,
+    "attainment_sd_between_runs": 0.04833741095447208,
+    "cost": 0.08766666666666666
+   },
+   "input_sha256": "e036afc934054513a943bc9e455f958501d8dd20f856de2ace4be40608eb5df7"
+  },
+  {
+   "cell": 16,
+   "slo_ms": 26215.523,
+   "scored_s": 480,
+   "requests": 129,
+   "cost": 0.0526,
+   "mean_latency_s": 61.35719825776747,
+   "p95_latency_s": 111.69514811531978,
+   "attainment": 0.17351421188630492,
+   "throughput_rps": 0.22836805555555553,
+   "hit_rate": 0.027378929873011958,
+   "attainment_sd_between_runs": 0.017132420060474454,
+   "steps": {
+    "mean_latency_s": 47.15054119490586,
+    "attainment": 0.29600277855036145,
+    "p95_latency_s": 104.47247939993775,
+    "throughput_rps": 0.251875,
+    "hit_rate": 0.024813895781637715,
+    "cost": 0.0526
+   },
+   "apart": {
+    "mean_latency_s": 52.194122528183634,
+    "p95_latency_s": 107.21337168836182,
+    "attainment": 0.25943152454780366,
+    "throughput_rps": 0.2660763888888889,
+    "hit_rate": 0.02349255585714014,
+    "attainment_sd_between_runs": 0.02143090217142007,
+    "cost": 0.0526
+   },
+   "requests_drawn": {
+    "mean_latency_s": 41.437621079018406,
+    "p95_latency_s": 95.03697918389894,
+    "attainment": 0.3698966408268734,
+    "throughput_rps": 0.26267361111111115,
+    "hit_rate": 0.02340310801658958,
+    "attainment_sd_between_runs": 0.08400284009659278,
+    "cost": 0.0526
+   },
+   "input_sha256": "7e92a2211fc02d973b5c58daebedbd76bf80985fed6b5873efd9a401e29af8ec"
+  }
+ ]
+}

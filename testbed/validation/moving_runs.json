@@ -1,0 +1,1287 @@
+{
+ "slo_ms": 9724.032596486088,
+ "replications": 60,
+ "seed": 20261227,
+ "runs": [
+  {
+   "regime": "high",
+   "pair": 0,
+   "arm": "joint",
+   "schedule": 12100,
+   "said": {
+    "moving": {
+     "mean_latency_s": 34.594103,
+     "p95_latency_s": 75.755348,
+     "attainment": 0.160829,
+     "throughput_rps": 0.36191,
+     "hit_rate": 0.040308,
+     "broken": 3.283333
+    },
+    "at_once": {
+     "mean_latency_s": 34.994271,
+     "p95_latency_s": 77.947606,
+     "attainment": 0.169115,
+     "throughput_rps": 0.366944,
+     "hit_rate": 0.039744,
+     "broken": 0.866667
+    },
+    "held": {
+     "mean_latency_s": 39.57747,
+     "p95_latency_s": 86.537928,
+     "attainment": 0.169774,
+     "throughput_rps": 0.36875,
+     "hit_rate": 0.039548,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 13.697644,
+     "p95_latency_s": 31.06992,
+     "attainment": 0.404237,
+     "throughput_rps": 0.36875,
+     "hit_rate": 0.039548,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 0,
+   "arm": "per_knob",
+   "schedule": 12100,
+   "said": {
+    "moving": {
+     "mean_latency_s": 35.011494,
+     "p95_latency_s": 76.822088,
+     "attainment": 0.162241,
+     "throughput_rps": 0.361458,
+     "hit_rate": 0.04036,
+     "broken": 3.5
+    },
+    "at_once": {
+     "mean_latency_s": 34.860326,
+     "p95_latency_s": 77.337834,
+     "attainment": 0.170527,
+     "throughput_rps": 0.36691,
+     "hit_rate": 0.039748,
+     "broken": 0.883333
+    },
+    "held": {
+     "mean_latency_s": 39.57747,
+     "p95_latency_s": 86.537928,
+     "attainment": 0.169774,
+     "throughput_rps": 0.36875,
+     "hit_rate": 0.039548,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 13.940389,
+     "p95_latency_s": 31.807108,
+     "attainment": 0.39661,
+     "throughput_rps": 0.36875,
+     "hit_rate": 0.039548,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 1,
+   "arm": "joint",
+   "schedule": 12101,
+   "said": {
+    "moving": {
+     "mean_latency_s": 7.381777,
+     "p95_latency_s": 21.042892,
+     "attainment": 0.762179,
+     "throughput_rps": 0.378542,
+     "hit_rate": 0.038526,
+     "broken": 0.3
+    },
+    "at_once": {
+     "mean_latency_s": 7.480608,
+     "p95_latency_s": 22.285675,
+     "attainment": 0.765568,
+     "throughput_rps": 0.378542,
+     "hit_rate": 0.038525,
+     "broken": 0.3
+    },
+    "held": {
+     "mean_latency_s": 9.929724,
+     "p95_latency_s": 28.745575,
+     "attainment": 0.645696,
+     "throughput_rps": 0.379167,
+     "hit_rate": 0.038462,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 4.082165,
+     "p95_latency_s": 10.57752,
+     "attainment": 0.93489,
+     "throughput_rps": 0.379167,
+     "hit_rate": 0.038462,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 1,
+   "arm": "per_knob",
+   "schedule": 12101,
+   "said": {
+    "moving": {
+     "mean_latency_s": 7.368666,
+     "p95_latency_s": 21.089706,
+     "attainment": 0.762546,
+     "throughput_rps": 0.378437,
+     "hit_rate": 0.038536,
+     "broken": 0.35
+    },
+    "at_once": {
+     "mean_latency_s": 7.485571,
+     "p95_latency_s": 22.31104,
+     "attainment": 0.765293,
+     "throughput_rps": 0.378576,
+     "hit_rate": 0.038522,
+     "broken": 0.283333
+    },
+    "held": {
+     "mean_latency_s": 9.929724,
+     "p95_latency_s": 28.745575,
+     "attainment": 0.645696,
+     "throughput_rps": 0.379167,
+     "hit_rate": 0.038462,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 4.088815,
+     "p95_latency_s": 10.599848,
+     "attainment": 0.934799,
+     "throughput_rps": 0.379167,
+     "hit_rate": 0.038462,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 2,
+   "arm": "joint",
+   "schedule": 12102,
+   "said": {
+    "moving": {
+     "mean_latency_s": 7.543648,
+     "p95_latency_s": 21.616183,
+     "attainment": 0.744353,
+     "throughput_rps": 0.38125,
+     "hit_rate": 0.043716,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 7.460809,
+     "p95_latency_s": 20.919487,
+     "attainment": 0.746175,
+     "throughput_rps": 0.38125,
+     "hit_rate": 0.043716,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 8.727424,
+     "p95_latency_s": 23.990707,
+     "attainment": 0.658561,
+     "throughput_rps": 0.38125,
+     "hit_rate": 0.043716,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 5.090073,
+     "p95_latency_s": 14.571019,
+     "attainment": 0.864663,
+     "throughput_rps": 0.38125,
+     "hit_rate": 0.043716,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 2,
+   "arm": "per_knob",
+   "schedule": 12102,
+   "said": {
+    "moving": {
+     "mean_latency_s": 6.998576,
+     "p95_latency_s": 18.257106,
+     "attainment": 0.763479,
+     "throughput_rps": 0.38125,
+     "hit_rate": 0.043716,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 6.996718,
+     "p95_latency_s": 17.850913,
+     "attainment": 0.760929,
+     "throughput_rps": 0.38125,
+     "hit_rate": 0.043716,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 8.727424,
+     "p95_latency_s": 23.990707,
+     "attainment": 0.658561,
+     "throughput_rps": 0.38125,
+     "hit_rate": 0.043716,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 4.564122,
+     "p95_latency_s": 12.128628,
+     "attainment": 0.896448,
+     "throughput_rps": 0.38125,
+     "hit_rate": 0.043716,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 3,
+   "arm": "joint",
+   "schedule": 12103,
+   "said": {
+    "moving": {
+     "mean_latency_s": 23.091908,
+     "p95_latency_s": 65.903502,
+     "attainment": 0.267103,
+     "throughput_rps": 0.386771,
+     "hit_rate": 0.032415,
+     "broken": 5.35
+    },
+    "at_once": {
+     "mean_latency_s": 23.763977,
+     "p95_latency_s": 65.874242,
+     "attainment": 0.267365,
+     "throughput_rps": 0.386215,
+     "hit_rate": 0.03192,
+     "broken": 5.616667
+    },
+    "held": {
+     "mean_latency_s": 30.604824,
+     "p95_latency_s": 73.864167,
+     "attainment": 0.206894,
+     "throughput_rps": 0.397917,
+     "hit_rate": 0.028098,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 8.353391,
+     "p95_latency_s": 25.381641,
+     "attainment": 0.695986,
+     "throughput_rps": 0.397917,
+     "hit_rate": 0.032723,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 3,
+   "arm": "per_knob",
+   "schedule": 12103,
+   "said": {
+    "moving": {
+     "mean_latency_s": 23.117739,
+     "p95_latency_s": 65.786736,
+     "attainment": 0.266143,
+     "throughput_rps": 0.387118,
+     "hit_rate": 0.032386,
+     "broken": 5.183333
+    },
+    "at_once": {
+     "mean_latency_s": 23.699323,
+     "p95_latency_s": 67.108439,
+     "attainment": 0.269721,
+     "throughput_rps": 0.388229,
+     "hit_rate": 0.031762,
+     "broken": 4.65
+    },
+    "held": {
+     "mean_latency_s": 30.604824,
+     "p95_latency_s": 73.864167,
+     "attainment": 0.206894,
+     "throughput_rps": 0.397917,
+     "hit_rate": 0.028098,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 8.356125,
+     "p95_latency_s": 25.442328,
+     "attainment": 0.694764,
+     "throughput_rps": 0.397917,
+     "hit_rate": 0.032723,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 4,
+   "arm": "joint",
+   "schedule": 12104,
+   "said": {
+    "moving": {
+     "mean_latency_s": 7.665812,
+     "p95_latency_s": 21.231447,
+     "attainment": 0.734615,
+     "throughput_rps": 0.352083,
+     "hit_rate": 0.04142,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 7.569398,
+     "p95_latency_s": 20.793001,
+     "attainment": 0.737278,
+     "throughput_rps": 0.352083,
+     "hit_rate": 0.04142,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 9.754073,
+     "p95_latency_s": 32.260981,
+     "attainment": 0.650493,
+     "throughput_rps": 0.352083,
+     "hit_rate": 0.04142,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 4.705576,
+     "p95_latency_s": 13.03822,
+     "attainment": 0.880473,
+     "throughput_rps": 0.352083,
+     "hit_rate": 0.04142,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 4,
+   "arm": "per_knob",
+   "schedule": 12104,
+   "said": {
+    "moving": {
+     "mean_latency_s": 7.695469,
+     "p95_latency_s": 21.507294,
+     "attainment": 0.731657,
+     "throughput_rps": 0.352083,
+     "hit_rate": 0.04142,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 7.536735,
+     "p95_latency_s": 20.801224,
+     "attainment": 0.738856,
+     "throughput_rps": 0.352083,
+     "hit_rate": 0.04142,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 9.754073,
+     "p95_latency_s": 32.260981,
+     "attainment": 0.650493,
+     "throughput_rps": 0.352083,
+     "hit_rate": 0.04142,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 4.718982,
+     "p95_latency_s": 13.172763,
+     "attainment": 0.877811,
+     "throughput_rps": 0.352083,
+     "hit_rate": 0.04142,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 5,
+   "arm": "joint",
+   "schedule": 12105,
+   "said": {
+    "moving": {
+     "mean_latency_s": 10.960831,
+     "p95_latency_s": 32.503217,
+     "attainment": 0.60987,
+     "throughput_rps": 0.370347,
+     "hit_rate": 0.039379,
+     "broken": 1.433333
+    },
+    "at_once": {
+     "mean_latency_s": 11.121411,
+     "p95_latency_s": 31.821291,
+     "attainment": 0.60149,
+     "throughput_rps": 0.372917,
+     "hit_rate": 0.039106,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 13.440211,
+     "p95_latency_s": 35.126391,
+     "attainment": 0.504655,
+     "throughput_rps": 0.372917,
+     "hit_rate": 0.039106,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 5.127764,
+     "p95_latency_s": 14.703565,
+     "attainment": 0.851304,
+     "throughput_rps": 0.372917,
+     "hit_rate": 0.039106,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 5,
+   "arm": "per_knob",
+   "schedule": 12105,
+   "said": {
+    "moving": {
+     "mean_latency_s": 10.947322,
+     "p95_latency_s": 32.381658,
+     "attainment": 0.622533,
+     "throughput_rps": 0.372917,
+     "hit_rate": 0.039106,
+     "broken": 0.25
+    },
+    "at_once": {
+     "mean_latency_s": 10.812344,
+     "p95_latency_s": 31.254613,
+     "attainment": 0.621508,
+     "throughput_rps": 0.372917,
+     "hit_rate": 0.039106,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 13.440211,
+     "p95_latency_s": 35.126391,
+     "attainment": 0.504655,
+     "throughput_rps": 0.372917,
+     "hit_rate": 0.039106,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 5.011982,
+     "p95_latency_s": 14.482988,
+     "attainment": 0.854283,
+     "throughput_rps": 0.372917,
+     "hit_rate": 0.039106,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 6,
+   "arm": "joint",
+   "schedule": 12106,
+   "said": {
+    "moving": {
+     "mean_latency_s": 8.059392,
+     "p95_latency_s": 21.242902,
+     "attainment": 0.72029,
+     "throughput_rps": 0.382743,
+     "hit_rate": 0.011611,
+     "broken": 0.283333
+    },
+    "at_once": {
+     "mean_latency_s": 8.068806,
+     "p95_latency_s": 21.084752,
+     "attainment": 0.723822,
+     "throughput_rps": 0.383333,
+     "hit_rate": 0.011685,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 8.449726,
+     "p95_latency_s": 22.814182,
+     "attainment": 0.700091,
+     "throughput_rps": 0.383333,
+     "hit_rate": 0.011232,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 4.660541,
+     "p95_latency_s": 11.835861,
+     "attainment": 0.910145,
+     "throughput_rps": 0.383333,
+     "hit_rate": 0.01087,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 6,
+   "arm": "per_knob",
+   "schedule": 12106,
+   "said": {
+    "moving": {
+     "mean_latency_s": 7.527772,
+     "p95_latency_s": 20.680652,
+     "attainment": 0.744112,
+     "throughput_rps": 0.382222,
+     "hit_rate": 0.038155,
+     "broken": 0.533333
+    },
+    "at_once": {
+     "mean_latency_s": 7.476281,
+     "p95_latency_s": 20.427416,
+     "attainment": 0.748188,
+     "throughput_rps": 0.383333,
+     "hit_rate": 0.038043,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 7.97366,
+     "p95_latency_s": 21.421651,
+     "attainment": 0.720743,
+     "throughput_rps": 0.383333,
+     "hit_rate": 0.038043,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 4.303642,
+     "p95_latency_s": 11.344971,
+     "attainment": 0.92029,
+     "throughput_rps": 0.383333,
+     "hit_rate": 0.038043,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 7,
+   "arm": "joint",
+   "schedule": 12107,
+   "said": {
+    "moving": {
+     "mean_latency_s": 8.683582,
+     "p95_latency_s": 29.006147,
+     "attainment": 0.726491,
+     "throughput_rps": 0.395694,
+     "hit_rate": 0.036855,
+     "broken": 0.066667
+    },
+    "at_once": {
+     "mean_latency_s": 8.637446,
+     "p95_latency_s": 28.629135,
+     "attainment": 0.727456,
+     "throughput_rps": 0.395833,
+     "hit_rate": 0.036842,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 9.963554,
+     "p95_latency_s": 27.019117,
+     "attainment": 0.632982,
+     "throughput_rps": 0.395833,
+     "hit_rate": 0.036842,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 4.886638,
+     "p95_latency_s": 14.789679,
+     "attainment": 0.867719,
+     "throughput_rps": 0.395833,
+     "hit_rate": 0.036842,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "high",
+   "pair": 7,
+   "arm": "per_knob",
+   "schedule": 12107,
+   "said": {
+    "moving": {
+     "mean_latency_s": 8.441007,
+     "p95_latency_s": 28.353501,
+     "attainment": 0.738596,
+     "throughput_rps": 0.395833,
+     "hit_rate": 0.036842,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 8.177028,
+     "p95_latency_s": 27.812119,
+     "attainment": 0.751842,
+     "throughput_rps": 0.395833,
+     "hit_rate": 0.036842,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 9.963554,
+     "p95_latency_s": 27.019117,
+     "attainment": 0.632982,
+     "throughput_rps": 0.395833,
+     "hit_rate": 0.036842,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 4.728475,
+     "p95_latency_s": 14.527041,
+     "attainment": 0.885088,
+     "throughput_rps": 0.395833,
+     "hit_rate": 0.036842,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 0,
+   "arm": "joint",
+   "schedule": 12000,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.748111,
+     "p95_latency_s": 11.243473,
+     "attainment": 0.890113,
+     "throughput_rps": 0.122917,
+     "hit_rate": 0.033898,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.752768,
+     "p95_latency_s": 11.40111,
+     "attainment": 0.887288,
+     "throughput_rps": 0.122917,
+     "hit_rate": 0.033898,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 5.433777,
+     "p95_latency_s": 13.059074,
+     "attainment": 0.837288,
+     "throughput_rps": 0.122917,
+     "hit_rate": 0.033898,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.86039,
+     "p95_latency_s": 9.886366,
+     "attainment": 0.935593,
+     "throughput_rps": 0.122917,
+     "hit_rate": 0.033898,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 0,
+   "arm": "per_knob",
+   "schedule": 12000,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.728108,
+     "p95_latency_s": 11.205671,
+     "attainment": 0.887006,
+     "throughput_rps": 0.122917,
+     "hit_rate": 0.033898,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.714201,
+     "p95_latency_s": 11.176042,
+     "attainment": 0.889548,
+     "throughput_rps": 0.122917,
+     "hit_rate": 0.033898,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 5.433777,
+     "p95_latency_s": 13.059074,
+     "attainment": 0.837288,
+     "throughput_rps": 0.122917,
+     "hit_rate": 0.033898,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.791374,
+     "p95_latency_s": 9.850521,
+     "attainment": 0.934746,
+     "throughput_rps": 0.122917,
+     "hit_rate": 0.033898,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 1,
+   "arm": "joint",
+   "schedule": 12001,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.281474,
+     "p95_latency_s": 9.798392,
+     "attainment": 0.936198,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.306711,
+     "p95_latency_s": 9.933948,
+     "attainment": 0.933073,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.360039,
+     "p95_latency_s": 10.136164,
+     "attainment": 0.927083,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.782515,
+     "p95_latency_s": 9.425199,
+     "attainment": 0.948438,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 1,
+   "arm": "per_knob",
+   "schedule": 12001,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.281474,
+     "p95_latency_s": 9.798392,
+     "attainment": 0.936198,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.306711,
+     "p95_latency_s": 9.933948,
+     "attainment": 0.933073,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.360039,
+     "p95_latency_s": 10.136164,
+     "attainment": 0.927083,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.782515,
+     "p95_latency_s": 9.425199,
+     "attainment": 0.948438,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 2,
+   "arm": "joint",
+   "schedule": 12002,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.276431,
+     "p95_latency_s": 10.776903,
+     "attainment": 0.921311,
+     "throughput_rps": 0.127083,
+     "hit_rate": 0.032787,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.271588,
+     "p95_latency_s": 10.78635,
+     "attainment": 0.921311,
+     "throughput_rps": 0.127083,
+     "hit_rate": 0.032787,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.528373,
+     "p95_latency_s": 11.280043,
+     "attainment": 0.903552,
+     "throughput_rps": 0.127083,
+     "hit_rate": 0.032787,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.626778,
+     "p95_latency_s": 8.555694,
+     "attainment": 0.958743,
+     "throughput_rps": 0.127083,
+     "hit_rate": 0.032787,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 2,
+   "arm": "per_knob",
+   "schedule": 12002,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.272741,
+     "p95_latency_s": 10.822316,
+     "attainment": 0.921038,
+     "throughput_rps": 0.127083,
+     "hit_rate": 0.032787,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.271588,
+     "p95_latency_s": 10.78635,
+     "attainment": 0.921311,
+     "throughput_rps": 0.127083,
+     "hit_rate": 0.032787,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.528373,
+     "p95_latency_s": 11.280043,
+     "attainment": 0.903552,
+     "throughput_rps": 0.127083,
+     "hit_rate": 0.032787,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.621618,
+     "p95_latency_s": 8.485561,
+     "attainment": 0.95847,
+     "throughput_rps": 0.127083,
+     "hit_rate": 0.032787,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 3,
+   "arm": "joint",
+   "schedule": 12003,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.086238,
+     "p95_latency_s": 10.645768,
+     "attainment": 0.923056,
+     "throughput_rps": 0.125,
+     "hit_rate": 0.033333,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.089026,
+     "p95_latency_s": 10.692335,
+     "attainment": 0.921389,
+     "throughput_rps": 0.125,
+     "hit_rate": 0.033333,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.24606,
+     "p95_latency_s": 11.18208,
+     "attainment": 0.901944,
+     "throughput_rps": 0.125,
+     "hit_rate": 0.033333,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.589414,
+     "p95_latency_s": 8.838512,
+     "attainment": 0.966389,
+     "throughput_rps": 0.125,
+     "hit_rate": 0.033333,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 3,
+   "arm": "per_knob",
+   "schedule": 12003,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.090777,
+     "p95_latency_s": 10.744446,
+     "attainment": 0.920556,
+     "throughput_rps": 0.125,
+     "hit_rate": 0.033333,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.085495,
+     "p95_latency_s": 10.672288,
+     "attainment": 0.922222,
+     "throughput_rps": 0.125,
+     "hit_rate": 0.033333,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.24606,
+     "p95_latency_s": 11.18208,
+     "attainment": 0.901944,
+     "throughput_rps": 0.125,
+     "hit_rate": 0.033333,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.601186,
+     "p95_latency_s": 8.928109,
+     "attainment": 0.963611,
+     "throughput_rps": 0.125,
+     "hit_rate": 0.033333,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 4,
+   "arm": "joint",
+   "schedule": 12004,
+   "said": {
+    "moving": {
+     "mean_latency_s": 3.528699,
+     "p95_latency_s": 7.438127,
+     "attainment": 0.969091,
+     "throughput_rps": 0.114583,
+     "hit_rate": 0.031818,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 3.525139,
+     "p95_latency_s": 7.431797,
+     "attainment": 0.969091,
+     "throughput_rps": 0.114583,
+     "hit_rate": 0.031515,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 3.702217,
+     "p95_latency_s": 7.989869,
+     "attainment": 0.969091,
+     "throughput_rps": 0.114583,
+     "hit_rate": 0.03303,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.250113,
+     "p95_latency_s": 7.012225,
+     "attainment": 0.973333,
+     "throughput_rps": 0.114583,
+     "hit_rate": 0.018182,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 4,
+   "arm": "per_knob",
+   "schedule": 12004,
+   "said": {
+    "moving": {
+     "mean_latency_s": 3.52723,
+     "p95_latency_s": 7.432418,
+     "attainment": 0.969091,
+     "throughput_rps": 0.114583,
+     "hit_rate": 0.031818,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 3.525139,
+     "p95_latency_s": 7.431797,
+     "attainment": 0.969091,
+     "throughput_rps": 0.114583,
+     "hit_rate": 0.031515,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 3.702217,
+     "p95_latency_s": 7.989869,
+     "attainment": 0.969091,
+     "throughput_rps": 0.114583,
+     "hit_rate": 0.03303,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.249644,
+     "p95_latency_s": 7.015439,
+     "attainment": 0.973333,
+     "throughput_rps": 0.114583,
+     "hit_rate": 0.018182,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 5,
+   "arm": "joint",
+   "schedule": 12005,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.249672,
+     "p95_latency_s": 10.180524,
+     "attainment": 0.937427,
+     "throughput_rps": 0.11875,
+     "hit_rate": 0.035088,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.227869,
+     "p95_latency_s": 10.206219,
+     "attainment": 0.937135,
+     "throughput_rps": 0.11875,
+     "hit_rate": 0.035088,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.478827,
+     "p95_latency_s": 10.443282,
+     "attainment": 0.923977,
+     "throughput_rps": 0.11875,
+     "hit_rate": 0.035088,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.754311,
+     "p95_latency_s": 8.982869,
+     "attainment": 0.954678,
+     "throughput_rps": 0.11875,
+     "hit_rate": 0.035088,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 5,
+   "arm": "per_knob",
+   "schedule": 12005,
+   "said": {
+    "moving": {
+     "mean_latency_s": 4.249961,
+     "p95_latency_s": 10.188623,
+     "attainment": 0.937135,
+     "throughput_rps": 0.11875,
+     "hit_rate": 0.035088,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 4.227869,
+     "p95_latency_s": 10.206219,
+     "attainment": 0.937135,
+     "throughput_rps": 0.11875,
+     "hit_rate": 0.035088,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.478827,
+     "p95_latency_s": 10.443282,
+     "attainment": 0.923977,
+     "throughput_rps": 0.11875,
+     "hit_rate": 0.035088,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.756015,
+     "p95_latency_s": 8.970026,
+     "attainment": 0.954678,
+     "throughput_rps": 0.11875,
+     "hit_rate": 0.035088,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 6,
+   "arm": "joint",
+   "schedule": 12006,
+   "said": {
+    "moving": {
+     "mean_latency_s": 3.938053,
+     "p95_latency_s": 9.818315,
+     "attainment": 0.938802,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 3.922117,
+     "p95_latency_s": 9.760401,
+     "attainment": 0.939323,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.295614,
+     "p95_latency_s": 10.055178,
+     "attainment": 0.932813,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.569389,
+     "p95_latency_s": 9.03273,
+     "attainment": 0.95599,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 6,
+   "arm": "per_knob",
+   "schedule": 12006,
+   "said": {
+    "moving": {
+     "mean_latency_s": 3.941699,
+     "p95_latency_s": 9.800923,
+     "attainment": 0.939063,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 3.921636,
+     "p95_latency_s": 9.760699,
+     "attainment": 0.939063,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.295614,
+     "p95_latency_s": 10.055178,
+     "attainment": 0.932813,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.574165,
+     "p95_latency_s": 8.959602,
+     "attainment": 0.957292,
+     "throughput_rps": 0.133333,
+     "hit_rate": 0.03125,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 7,
+   "arm": "joint",
+   "schedule": 12007,
+   "said": {
+    "moving": {
+     "mean_latency_s": 3.84753,
+     "p95_latency_s": 8.609187,
+     "attainment": 0.953439,
+     "throughput_rps": 0.13125,
+     "hit_rate": 0.031746,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 3.84753,
+     "p95_latency_s": 8.609187,
+     "attainment": 0.953439,
+     "throughput_rps": 0.13125,
+     "hit_rate": 0.031746,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.168858,
+     "p95_latency_s": 10.918775,
+     "attainment": 0.933069,
+     "throughput_rps": 0.13125,
+     "hit_rate": 0.031746,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.2325,
+     "p95_latency_s": 6.527854,
+     "attainment": 0.983333,
+     "throughput_rps": 0.13125,
+     "hit_rate": 0.031746,
+     "broken": 0.0
+    }
+   }
+  },
+  {
+   "regime": "low",
+   "pair": 7,
+   "arm": "per_knob",
+   "schedule": 12007,
+   "said": {
+    "moving": {
+     "mean_latency_s": 3.84753,
+     "p95_latency_s": 8.609187,
+     "attainment": 0.953439,
+     "throughput_rps": 0.13125,
+     "hit_rate": 0.031746,
+     "broken": 0.0
+    },
+    "at_once": {
+     "mean_latency_s": 3.84753,
+     "p95_latency_s": 8.609187,
+     "attainment": 0.953439,
+     "throughput_rps": 0.13125,
+     "hit_rate": 0.031746,
+     "broken": 0.0
+    },
+    "held": {
+     "mean_latency_s": 4.168858,
+     "p95_latency_s": 10.918775,
+     "attainment": 0.933069,
+     "throughput_rps": 0.13125,
+     "hit_rate": 0.031746,
+     "broken": 0.0
+    },
+    "apart": {
+     "mean_latency_s": 3.2325,
+     "p95_latency_s": 6.527854,
+     "attainment": 0.983333,
+     "throughput_rps": 0.13125,
+     "hit_rate": 0.031746,
+     "broken": 0.0
+    }
+   }
+  }
+ ]
+}
