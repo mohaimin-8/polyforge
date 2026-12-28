@@ -33,7 +33,22 @@ said later about the campaign stands here. The verdicts are in `memory/SCORE.md`
 - **The test is not blind.** The arms, their configurations and the claims were chosen after a look at the
   exploratory runs (`memory/explored/`). Only the workloads and their demand were new.
 - **Nothing here is a measurement.** The plant is a simulation. How close its way of serving comes to a real
-  server is WP11c's question (`testbed/validation/PROTOCOL_V3.md`).
+  server is WP11c's question (`testbed/validation/PROTOCOL_V3.md`). Its answer is in the next section.
+
+## 2026-12-28: WP11c's verdict on the plant's way of serving
+
+Section 2 of the protocol says that this verdict goes with every sentence about the campaign. WP11c was scored on
+28 December at 12:13 UTC (`testbed/validation/VALIDATION_V3.md`):
+
+- **The law that this plant uses, `steps`, is not validated there.** It missed the measured attainment by a median
+  33.8%, where 25% was allowed. It promised too much: 0.15 more on average. It ranked the cells well (+0.95).
+- **The form that follows every request, `batches`, met both targets** (2.5%, +1.00). Both forms remember the
+  waiting requests. `steps` leaves chance out, and a pod of that testbed gets about one request in a step. The
+  protocol expected the miss for this reason.
+- **What is still open:** whether `steps` holds for a server with hundreds of requests in a step, like a replica of
+  this plant. In the rehearsal of the GPU test, which takes no part in that test, it missed by 13.8%. The test itself
+  (`testbed/gpu/PROTOCOL_GPU.md`) gives it a verdict of its own. Until then H10's claims hold for a plant whose way of
+  serving is not validated.
 
 ## The score computed a second time
 

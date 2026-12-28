@@ -1,0 +1,3 @@
+{"applied": {"mid": 1, "small": 1}, "applied_unix": 1798459367.8175418, "clamped": [], "due_unix": null, "errors": [], "event": "decision", "knobs": {}, "previous": {"mid": 2, "small": 1}, "requested": {"mid": 1, "small": 1}, "step": null, "t_s": 0.0}
+{"applied": {"mid": 1, "small": 1}, "applied_unix": 1798459485.6478446, "clamped": [], "due_unix": null, "errors": [], "event": "decision", "knobs": {}, "previous": {"mid": 1, "small": 1}, "requested": {"mid": 1, "small": 1}, "step": null, "t_s": 0.0}
+{"applied": {"mid": 1, "small": 1}, "applied_unix": 1798459715.4570036, "clamped": [], "due_unix": null, "errors": [], "event": "decision", "knobs": {}, "previous": {"mid": 1, "small": 1}, "requested": {"mid": 1, "small": 1}, "step": null, "t_s": 0.0}

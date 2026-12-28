@@ -1,0 +1,75 @@
+{
+ "k6": {
+  "attainment": 0.6099290780141844,
+  "by_tenant": {
+   "t00": 94,
+   "t01": 47
+  },
+  "failed": 0,
+  "failed_rate": 0.0,
+  "hit_rate": 0.0425531914893617,
+  "latency_ms": {
+   "mid/miss": {
+    "mean": 40603.45482872341,
+    "n": 47,
+    "p50": 41124.691895,
+    "p95": 79055.41237769999,
+    "p99": 82755.36130362
+   },
+   "none/hit": {
+    "mean": 97.18664533333333,
+    "n": 6,
+    "p50": 38.625,
+    "p95": 301.11621075,
+    "p99": 366.75839815000006
+   },
+   "small/miss": {
+    "mean": 19347.295859613634,
+    "n": 88,
+    "p50": 13227.0670165,
+    "p95": 49907.647351249994,
+    "p99": 54697.933794369965
+   }
+  },
+  "requests": 141,
+  "slo_ms": 26215.523
+ },
+ "prometheus": {
+  "cpu_cores_used": {
+   "llama-mid-bd8f8fbf-knzxq": 1.552928197520676,
+   "llama-small-6787f6c8cf-7n62j": 0.5726991718355212,
+   "llama-small-6787f6c8cf-9gvz5": 0.5801423538116179,
+   "llama-small-6787f6c8cf-dr28k": 0.551602717434726
+  },
+  "distribution_findings": [],
+  "distribution_skipped": {},
+  "pods_not_live": [],
+  "throttled_period_share": {
+   "llama-mid-bd8f8fbf-knzxq": 0.19526727953694245,
+   "llama-small-6787f6c8cf-7n62j": 0.12776412776412777,
+   "llama-small-6787f6c8cf-9gvz5": 0.17516837293205262,
+   "llama-small-6787f6c8cf-dr28k": 0.08631758306962024
+  },
+  "token_shares": {
+   "mid": {
+    "llama-mid-bd8f8fbf-knzxq": 1.0
+   },
+   "small": {
+    "llama-small-6787f6c8cf-7n62j": 0.3401625261039181,
+    "llama-small-6787f6c8cf-9gvz5": 0.331261463773851,
+    "llama-small-6787f6c8cf-dr28k": 0.32857601012223075
+   }
+  },
+  "token_shares_all_series": {
+   "mid": {
+    "llama-mid-bd8f8fbf-knzxq": 1.0
+   },
+   "small": {
+    "llama-small-6787f6c8cf-7n62j": 0.3401625261039181,
+    "llama-small-6787f6c8cf-9gvz5": 0.331261463773851,
+    "llama-small-6787f6c8cf-dr28k": 0.32857601012223075
+   }
+  },
+  "window": "632s"
+ }
+}
