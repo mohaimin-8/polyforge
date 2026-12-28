@@ -21,7 +21,7 @@ jobs:
           cache: pip
           cache-dependency-path: research/requirements-campaigns.txt
       - run: pip install -q -r research/requirements-campaigns.txt
-      - run: time python explore_keda.py ${{ matrix.shard }} 20 rows-${{ matrix.shard }}.csv.gz
+      - run: time python explore_seven.py ${{ matrix.shard }} 20 rows-${{ matrix.shard }}.csv.gz
       - uses: actions/upload-artifact@v4
         with:
           name: rows-${{ matrix.shard }}

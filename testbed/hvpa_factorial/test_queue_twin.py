@@ -139,14 +139,34 @@ def test_every_planner_grows_with_the_load_and_shrinks_after_it(way, remembers):
     assert cores[60:70].mean() > 2.0 * cores[20:30].mean() and cores[-10:].mean() < 0.6 * cores[60:70].mean()
 
 
-def test_keda_with_the_vpa_runs_on_the_same_cluster():
-    found = qt.run(qt.keda_vpa(PLANT, 0.4), PLANT, np.array([5.0] * 30 + [40.0] * 60), seed=1)
-    assert max(found["pods"][60:]) > max(found["pods"][:30]) and 0 < found["attainment"] < 1
+def test_the_vpa_gives_new_pods_the_size_that_the_quiet_past_needed():
+    load = np.array([4.0] * 40 + [40.0] * 20)
+    alone, pair = (qt.run(qt.Keda(PLANT, 0.5, 0.5, 300.0, vpa), PLANT, load, seed=1) for vpa in (False, True))
+    assert alone["cores"][:4] == pair["cores"][:4] and alone["cores"][45] == 3.0         # six pods of half a core
+    assert pair["pods"][45] == 8 and pair["cores"][45] == pytest.approx(2 * 0.5 + 6 * 0.25)
+    assert pair["late"] > alone["late"]
+
+
+def test_beside_the_vpa_keda_decides_as_h8s_twin_does():
+    """Same rules as twin.HpaVpa, once that one's HPA has the first recommendation which Kubernetes' has."""
+    class Older(qt.Fixed):
+        def __init__(self) -> None:
+            self.pair = qt.twin.HpaVpa("rate", PLANT, "default", target=0.4)
+
+        def start(self, cl):
+            self.pair.start(cl)
+            self.pair.history = qt.k8s_hpa.PoolHistory(recommendations=((0.0, len(cl.pods)),))
+
+        def act(self, cl, view, plant):
+            self.pair.act(cl, view.now, view.rate, view.usage, plant)
+
+    load = qt.demand("burst_train", 0.4, 3, PLANT, 0.6)
+    assert qt.run(Older(), PLANT, load, 1) == qt.run(qt.Keda(PLANT, qt.INITIAL[1], 0.4, 300.0, True), PLANT, load, 1)
 
 
 def test_keda_alone_keeps_the_size_of_its_pods_and_follows_the_rate():
     for cpu in (0.25, 0.5, 1.0):
-        arm = qt.Keda(PLANT, cpu, 0.5)
+        arm = qt.Keda(PLANT, cpu, 0.5, 300.0)
         found = qt.run(arm, PLANT, np.array([5.0] * 40 + [25.0] * 60), seed=1)
         assert found["cores"][0] == pytest.approx(1.0) and {c / cpu % 1 for c in found["cores"]} == {0.0}
         for step, rate in ((35, 5.0), (-1, 25.0)):

@@ -13,9 +13,9 @@ the live pilot it waited, and that twin's order of the arms was wrong. Here ever
             that is taken away loses what it holds;
   late      an answer after the SLO, a lost or dropped request, and one that still waits at the end.
 
-The arms: a fixed plan; KEDA on the request rate beside the VPA (twin.HpaVpa); and the planners of planner/outlook.py,
-which know what their pod knows: the rate of the last 30 s, the requests in the service, the pods that serve, the pods
-that were asked for, and the CPU that they themselves asked for last.
+The arms: a fixed plan; KEDA on the request rate, alone or beside the VPA; and the planners of planner/outlook.py, which
+know what their pod knows: the rate of the last 30 s, the requests in the service, the pods that serve, the pods that
+were asked for, and the CPU that they themselves asked for last.
 """
 
 from __future__ import annotations
@@ -107,6 +107,11 @@ class Arrivals:
             yield start + min(DT_S, max(0.0, (n - before) / rate))
 
 
+def first_pods(cpu: float) -> int:
+    """How many pods of `cpu` cores have as many cores together as the initial allocation."""
+    return max(1, round(math.prod(INITIAL) / cpu))
+
+
 class Fixed:
     """r pods of c cores each, whatever comes."""
 
@@ -120,41 +125,23 @@ class Fixed:
         return
 
 
-def first_history(pods: int) -> k8s_hpa.PoolHistory:
-    """The HPA's controller writes the present number of pods down as its first recommendation
-    (horizontal.go, recordInitialRecommendation), so a new HPA takes no pod away before its window has passed."""
-    return k8s_hpa.PoolHistory(recommendations=((0.0, pods),))
-
-
-class Autoscalers:
-    """twin.HpaVpa, reading this twin's view."""
-
-    def __init__(self, pair: twin.HpaVpa) -> None:
-        self.pair = pair
-
-    def start(self, cl: twin.Cluster) -> None:
-        self.pair.start(cl)
-        self.pair.history = first_history(len(cl.pods))
-
-    def act(self, cl: twin.Cluster, view: View, plant: service_plant.Plant) -> None:
-        self.pair.act(cl, view.now, view.rate, view.usage, plant)
-
-
-def keda_vpa(plant: service_plant.Plant, share: float) -> Autoscalers:
-    """KEDA on the request rate beside the VPA. `share`: of what a pod of the initial size can serve, as its target."""
-    return Autoscalers(twin.HpaVpa("rate", plant, "default", target=share))
-
-
 class Keda:
-    """KEDA on the request rate with pods of a size chosen beforehand: its reading every 30 s, the HPA's sync every 15 s.
-    `share`: of what one such pod can serve, as the target. `window_s`: how long the HPA waits before it takes a pod
-    away (stabilizationWindowSeconds, 300 by default); the rest of its behaviour is the default."""
+    """KEDA on the request rate: its reading every 30 s, the HPA's sync every 15 s. Chosen beforehand are the size of the
+    first pods, `share` (the target, of what one such pod can serve) and `window_s` (how long the HPA waits before it
+    takes a pod away: stabilizationWindowSeconds, 300 by default). The rest of the HPA's behaviour is the default.
 
-    def __init__(self, plant: service_plant.Plant, cpu: float, share: float,
-                 window_s: float = k8s_hpa.SCALE_DOWN_WINDOW_S) -> None:
+    With `vpa` the Vertical Pod Autoscaler sets the CPU beside it, as in twin.HpaVpa: new pods come at its target, and
+    every minute it resizes those that are outside its bounds. Neither autoscaler knows of the other."""
+
+    def __init__(self, plant: service_plant.Plant, cpu: float, share: float, window_s: float,
+                 vpa: bool = False) -> None:
         self.cpu, self.target_rps, self.window_s = cpu, share * plant.capacity_rps(cpu), window_s
-        self.pods, self.rate = max(1, round(math.prod(INITIAL) / cpu)), 0.0
-        self.history = first_history(self.pods)
+        self.pods, self.rate = first_pods(cpu), 0.0
+        # The HPA's controller writes the present number of pods down as its first recommendation (horizontal.go,
+        # recordInitialRecommendation): a new HPA takes no pod away before its window has passed
+        self.history = k8s_hpa.PoolHistory(recommendations=((0.0, self.pods),))
+        self.sizes = twin.vpa.Recommender(min_allowed=min(plant.cpu_levels), max_allowed=max(plant.cpu_levels),
+                                          **twin.vpa.SETTINGS["default"]) if vpa else None
 
     def start(self, cl: twin.Cluster) -> None:
         cl.start(self.pods, self.cpu)
@@ -162,13 +149,25 @@ class Keda:
     def act(self, cl: twin.Cluster, view: View, plant: service_plant.Plant) -> None:
         if twin.ticks(view.now, twin.KEDA_POLL_S):
             self.rate = view.rate
+        if self.sizes and twin.ticks(view.now, twin.vpa.UPDATER_INTERVAL_S):
+            self.resize(cl, view)
         if twin.ticks(view.now, twin.HPA_SYNC_S):
             at, now = math.ceil(view.now / twin.HPA_SYNC_S - twin.EPS) * twin.HPA_SYNC_S, len(cl.pods)
             wanted = k8s_hpa.metric_recommendation(now, self.rate / max(1, now) / self.target_rps)
             stable, history = k8s_hpa.stabilize(self.history, at, now, wanted, down_window=self.window_s)
             n = k8s_hpa.rate_limited(history, at, now, stable, lattice.RMIN, lattice.RMAX)
             self.history = k8s_hpa.record_event(history, at, now, n)
-            cl.scale_to(n, self.cpu, view.now)
+            advised = self.sizes.recommend() if self.sizes else None
+            cl.scale_to(n, advised.target if advised else self.cpu, view.now)
+
+    def resize(self, cl: twin.Cluster, view: View) -> None:
+        for pod in cl.pods:
+            if pod in view.usage:
+                self.sizes.add_sample(view.usage[pod], view.now)
+        advised = self.sizes.recommend()
+        cores, ages = [p.cpu for p in cl.pods], [view.now - p.created_s for p in cl.pods]
+        for i in twin.vpa.pods_to_update(cores, ages, advised):
+            cl.resize(cl.pods[i], advised.target, view.now)
 
 
 class Planner:
