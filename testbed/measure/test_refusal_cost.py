@@ -67,7 +67,14 @@ def test_the_open_loop_sends_what_it_was_asked_to_and_the_closed_loop_waits_for_
     answers = rc.open_loop(lambda n: seen.append(n) or "429", 4, 200.0, 0.2)
     assert sorted(seen) == list(range(40)) and {a.status for a in answers} == {"429"}
     seen.clear()
-    rc.closed_loop(lambda n: seen.append(n) or "200", 2, 0.05)
+    both_at_work = threading.Barrier(2)
+
+    def send(n: int) -> str:
+        if n < 2:                                   # a worker's first request: no answer before the other has asked too
+            both_at_work.wait(timeout=10)
+        seen.append(n)
+        return "200"
+    rc.closed_loop(send, 2, 0.2)
     assert len(seen) == len(set(seen)) and {n % 2 for n in seen} == {0, 1}
 
 
