@@ -3,8 +3,12 @@
 #
 #   queue/tune*     before the protocol: the five planners tuned at every load (queue_tuning.py), one shard per job;
 #                   then the chosen configurations -> artifact "tuning"
+#   queue/refine*   before the protocol: those choices with other headrooms (queue_refine.py), in the same way
+#                   -> artifact "tuning"
 #   queue/explore*  before the protocol: the tuned planners on WP9's held-out workloads, which have been looked at
 #                   -> artifact "explored"
+#   queue/rehearse* before the draw: the campaign's own way through, on two workloads of a made-up seed
+#                   -> artifact "rehearsal", which gives no result
 #   queue/run*      the registered campaign (queue_campaign.py) at the commit that holds its protocol, its design and
 #                   its draw; it runs once, in parts -> artifact "campaign"
 #
@@ -26,18 +30,21 @@ env:
   PYTHONHASHSEED: "0"
   PYTHONUNBUFFERED: "1"
   SHARDS: "40"
-  PARTS: "20"
+  PARTS: "40"
+  STAGE: ${{ startsWith(github.ref_name, 'queue/refine') && 'queue_refine.py' || 'queue_tuning.py' }}
+  KIND: ${{ startsWith(github.ref_name, 'queue/explore') && 'explored' ||
+    startsWith(github.ref_name, 'queue/rehearse') && 'rehearsal' || 'campaign' }}
 
 jobs:
   tune:
-    if: startsWith(github.ref_name, 'queue/tune')
+    if: startsWith(github.ref_name, 'queue/tune') || startsWith(github.ref_name, 'queue/refine')
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
-                29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+                20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
@@ -50,7 +57,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: >
-          python research/registration/queue_tuning.py tune --shard "$SHARD" --shards "$SHARDS"
+          python "research/registration/$STAGE" tune --shard "$SHARD" --shards "$SHARDS"
           --out "rows/$SHARD.csv.gz" --processes 4
       - uses: actions/upload-artifact@v4
         with:
@@ -76,7 +83,7 @@ jobs:
           pattern: rows-*
           path: shards
       - name: Every run there once, and the choices
-        run: python research/registration/queue_tuning.py select --rows shards --out tuning
+        run: python "research/registration/$STAGE" select --rows shards --out tuning
       - uses: actions/upload-artifact@v4
         with:
           name: tuning
@@ -85,13 +92,16 @@ jobs:
           retention-days: 90
 
   runs:
-    if: startsWith(github.ref_name, 'queue/explore') || startsWith(github.ref_name, 'queue/run')
+    if: >-
+      startsWith(github.ref_name, 'queue/explore') || startsWith(github.ref_name, 'queue/rehearse') ||
+      startsWith(github.ref_name, 'queue/run')
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+               20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
@@ -103,10 +113,10 @@ jobs:
       - name: This part of the design's runs
         env:
           PART: ${{ matrix.part }}
-          EXPLORED: ${{ startsWith(github.ref_name, 'queue/explore') && '--explored' || '' }}
-        run: >
-          python research/registration/queue_campaign.py $EXPLORED --part "$PART/$PARTS"
-          --out "part/$PART" --processes 4
+        run: |
+          way=(); if [ "$KIND" != campaign ]; then way=("--$KIND"); fi
+          python research/registration/queue_campaign.py "${way[@]}" --part "$PART/$PARTS" \
+            --out "part/$PART" --processes 4
       - uses: actions/upload-artifact@v4
         with:
           name: part-${{ matrix.part }}
@@ -118,8 +128,6 @@ jobs:
     needs: runs
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      EXPLORED: ${{ startsWith(github.ref_name, 'queue/explore') && '--explored --out explored' || '' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
@@ -133,10 +141,13 @@ jobs:
           pattern: part-*
           path: parts
       - name: Every run there once, not scored here
-        run: python research/registration/queue_campaign.py --join parts $EXPLORED
+        run: |
+          way=(); if [ "$KIND" != campaign ]; then way=("--$KIND" --out whole); fi
+          python research/registration/queue_campaign.py --join parts "${way[@]}"
+          if [ "$KIND" = campaign ]; then cp -r research/registration/queue whole; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ startsWith(github.ref_name, 'queue/explore') && 'explored' || 'campaign' }}
-          path: ${{ startsWith(github.ref_name, 'queue/explore') && 'explored' || 'research/registration/queue' }}
+          name: ${{ env.KIND }}
+          path: whole
           if-no-files-found: error
           retention-days: 90

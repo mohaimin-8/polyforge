@@ -1,0 +1,312 @@
+{
+ "load 1": {
+  "joint_unseen": {
+   "config": 10,
+   "tuning_J": 0.1865164368280472,
+   "params": {
+    "switch_penalty": 0.0522477,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 0.404433,
+    "weight_gamma": 0.783455,
+    "headroom": 0.799468
+   }
+  },
+  "joint_told": {
+   "config": 10,
+   "tuning_J": 0.18522899516193106,
+   "params": {
+    "switch_penalty": 0.0522477,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 0.404433,
+    "weight_gamma": 0.783455,
+    "headroom": 0.799468
+   }
+  },
+  "joint_fresh": {
+   "config": 63,
+   "tuning_J": 0.18557564648168404,
+   "params": {
+    "switch_penalty": 0.0132066,
+    "horizon_steps": 3,
+    "forecast_method": "seasonal",
+    "weight_beta": 3.16322,
+    "weight_gamma": 0.730378,
+    "headroom": 1.43787
+   }
+  },
+  "joint_ahead": {
+   "config": 11,
+   "tuning_J": 0.18532020260535406,
+   "params": {
+    "switch_penalty": 0.0566923,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 2.43206,
+    "weight_gamma": 0.598535,
+    "headroom": 1.23513
+   }
+  },
+  "joint_sees": {
+   "config": 61,
+   "tuning_J": 0.18506339299180008,
+   "params": {
+    "switch_penalty": 0.00728102,
+    "horizon_steps": 4,
+    "forecast_method": "persistence",
+    "weight_beta": 1.27501,
+    "weight_gamma": 0.776468,
+    "headroom": 1.20142
+   }
+  }
+ },
+ "load 2": {
+  "joint_unseen": {
+   "config": 10,
+   "tuning_J": 0.2008604796759676,
+   "params": {
+    "switch_penalty": 0.0522477,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 0.404433,
+    "weight_gamma": 0.783455,
+    "headroom": 0.799468
+   }
+  },
+  "joint_told": {
+   "config": 10,
+   "tuning_J": 0.1966193510839879,
+   "params": {
+    "switch_penalty": 0.0522477,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 0.404433,
+    "weight_gamma": 0.783455,
+    "headroom": 0.799468
+   }
+  },
+  "joint_fresh": {
+   "config": 36,
+   "tuning_J": 0.19903057615932707,
+   "params": {
+    "switch_penalty": 0.00149762,
+    "horizon_steps": 4,
+    "forecast_method": "holt",
+    "weight_beta": 0.350161,
+    "weight_gamma": 0.920769,
+    "headroom": 2.27565
+   }
+  },
+  "joint_ahead": {
+   "config": 11,
+   "tuning_J": 0.19656395037725255,
+   "params": {
+    "switch_penalty": 0.0566923,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 2.43206,
+    "weight_gamma": 0.598535,
+    "headroom": 1.23513
+   }
+  },
+  "joint_sees": {
+   "config": 9,
+   "tuning_J": 0.19406337421674164,
+   "params": {
+    "switch_penalty": 0.00152727,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 1.26836,
+    "weight_gamma": 1.50219,
+    "headroom": 0.998941
+   }
+  }
+ },
+ "load 4": {
+  "joint_unseen": {
+   "config": 10,
+   "tuning_J": 0.24441042855239728,
+   "params": {
+    "switch_penalty": 0.0522477,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 0.404433,
+    "weight_gamma": 0.783455,
+    "headroom": 0.799468
+   }
+  },
+  "joint_told": {
+   "config": 10,
+   "tuning_J": 0.22514523186518406,
+   "params": {
+    "switch_penalty": 0.0522477,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 0.404433,
+    "weight_gamma": 0.783455,
+    "headroom": 0.799468
+   }
+  },
+  "joint_fresh": {
+   "config": 44,
+   "tuning_J": 0.2604137262193749,
+   "params": {
+    "switch_penalty": 0.00646605,
+    "horizon_steps": 2,
+    "forecast_method": "trend",
+    "weight_beta": 5.31447,
+    "weight_gamma": 1.7076,
+    "headroom": 1.72522
+   }
+  },
+  "joint_ahead": {
+   "config": 11,
+   "tuning_J": 0.23104691314334594,
+   "params": {
+    "switch_penalty": 0.0566923,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 2.43206,
+    "weight_gamma": 0.598535,
+    "headroom": 1.23513
+   }
+  },
+  "joint_sees": {
+   "config": 9,
+   "tuning_J": 0.21613326779598427,
+   "params": {
+    "switch_penalty": 0.00152727,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 1.26836,
+    "weight_gamma": 1.50219,
+    "headroom": 0.998941
+   }
+  }
+ },
+ "load 8": {
+  "joint_unseen": {
+   "config": 10,
+   "tuning_J": 0.3100289070600273,
+   "params": {
+    "switch_penalty": 0.0522477,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 0.404433,
+    "weight_gamma": 0.783455,
+    "headroom": 0.799468
+   }
+  },
+  "joint_told": {
+   "config": 10,
+   "tuning_J": 0.2895949604303531,
+   "params": {
+    "switch_penalty": 0.0522477,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 0.404433,
+    "weight_gamma": 0.783455,
+    "headroom": 0.799468
+   }
+  },
+  "joint_fresh": {
+   "config": 13,
+   "tuning_J": 0.38590392594085576,
+   "params": {
+    "switch_penalty": 0.191609,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 9.01976,
+    "weight_gamma": 0.256787,
+    "headroom": 1.63285
+   }
+  },
+  "joint_ahead": {
+   "config": 59,
+   "tuning_J": 0.30231095253298607,
+   "params": {
+    "switch_penalty": 0.00247933,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 16.665,
+    "weight_gamma": 1.42997,
+    "headroom": 1.20442
+   }
+  },
+  "joint_sees": {
+   "config": 9,
+   "tuning_J": 0.2710884967259813,
+   "params": {
+    "switch_penalty": 0.00152727,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 1.26836,
+    "weight_gamma": 1.50219,
+    "headroom": 0.998941
+   }
+  }
+ },
+ "load 16": {
+  "joint_unseen": {
+   "config": 51,
+   "tuning_J": 0.5277570696817291,
+   "params": {
+    "switch_penalty": 0.0170074,
+    "horizon_steps": 2,
+    "forecast_method": "seasonal",
+    "weight_beta": 3.46918,
+    "weight_gamma": 0.914724,
+    "headroom": 0.829246
+   }
+  },
+  "joint_told": {
+   "config": 10,
+   "tuning_J": 0.5056619876131262,
+   "params": {
+    "switch_penalty": 0.0522477,
+    "horizon_steps": 2,
+    "forecast_method": "persistence",
+    "weight_beta": 0.404433,
+    "weight_gamma": 0.783455,
+    "headroom": 0.799468
+   }
+  },
+  "joint_fresh": {
+   "config": 55,
+   "tuning_J": 0.64594272807637,
+   "params": {
+    "switch_penalty": 0.189925,
+    "horizon_steps": 5,
+    "forecast_method": "seasonal",
+    "weight_beta": 2.31443,
+    "weight_gamma": 0.807586,
+    "headroom": 3.6139
+   }
+  },
+  "joint_ahead": {
+   "config": 59,
+   "tuning_J": 0.4682613703130534,
+   "params": {
+    "switch_penalty": 0.00247933,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 16.665,
+    "weight_gamma": 1.42997,
+    "headroom": 1.20442
+   }
+  },
+  "joint_sees": {
+   "config": 9,
+   "tuning_J": 0.40075434244355396,
+   "params": {
+    "switch_penalty": 0.00152727,
+    "horizon_steps": 5,
+    "forecast_method": "holt",
+    "weight_beta": 1.26836,
+    "weight_gamma": 1.50219,
+    "headroom": 0.998941
+   }
+  }
+ }
+}
