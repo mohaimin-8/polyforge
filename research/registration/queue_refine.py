@@ -41,12 +41,6 @@ def jobs() -> list[Job]:
             for arm in tuning.ARMS for headroom in GRID]
 
 
-def share(shard: int, shards: int) -> list[Job]:
-    """One shard's jobs. It moves on by one with every workload, so that no shard has the slow planners."""
-    width = len(tuning.SETTINGS) * len(tuning.ARMS) * len(GRID)
-    return [job for k, job in enumerate(jobs()) if (k + k // width) % shards == shard]
-
-
 def run(job: Job, chosen: Mapping[str, Mapping[str, Mapping]]) -> dict:
     params = {**chosen[job.setting][job.arm]["params"], "headroom": job.headroom}
     return {**job._asdict(), **tuning.scored(job.setting, job.arm, params, job.workload)}
@@ -82,7 +76,8 @@ def main(argv: list[str] | None = None) -> int:
     args, started = tuning.parsed(argv, __doc__.splitlines()[0]), time.time()
     if args.cmd == "tune":
         work = partial(run, chosen=first_choices())
-        print(tuning.said(tuning.tune(share(args.shard, args.shards), args.out, args.processes, work), started))
+        todo = tuning.share(jobs(), args.shard, args.shards)
+        print(tuning.said(tuning.tune(todo, args.out, args.processes, work), started))
         return 0
     for setting, of in select(args.rows, args.out).items():
         for arm, pick in of.items():

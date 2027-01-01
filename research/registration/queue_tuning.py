@@ -101,15 +101,26 @@ def tune(todo: Sequence[NamedTuple], out: Path, processes: int,
     return rows
 
 
+def share(todo: Sequence[NamedTuple], shard: int, shards: int) -> list[NamedTuple]:
+    """One shard of jobs that are listed a workload at a time, the same ones for each. It moves on by one with every
+    workload, so that no shard has the slow configurations."""
+    width = sum(job.workload == todo[0].workload for job in todo)
+    return [job for k, job in enumerate(todo) if (k + k // width) % shards == shard]
+
+
+def read_rows(path: Path) -> pd.DataFrame:
+    rows = pd.read_csv(path, float_precision="round_trip", keep_default_na=False, na_values=[""])
+    return rows.assign(error=rows.error.fillna(""))
+
+
 def merged(folder: Path, todo: Sequence[NamedTuple]) -> pd.DataFrame:
     """The rows of every file in the folder, which must be these jobs, each once."""
-    parts = [pd.read_csv(f, float_precision="round_trip", keep_default_na=False, na_values=[""])
-             for f in sorted(folder.glob("**/*.csv.gz"))]
     keys = list(todo[0]._fields)
-    rows = pd.concat(parts, ignore_index=True).sort_values(keys, ignore_index=True)
+    rows = pd.concat([read_rows(f) for f in sorted(folder.glob("**/*.csv.gz"))], ignore_index=True)
+    rows = rows.sort_values(keys, ignore_index=True)
     if list(rows[keys].itertuples(index=False, name=None)) != sorted(tuple(job) for job in todo):
         raise SystemExit("the files do not hold every tuning run exactly once")
-    return rows.assign(error=rows.error.fillna(""))
+    return rows
 
 
 def choices(rows: pd.DataFrame) -> dict[str, dict[str, dict]]:
@@ -136,7 +147,7 @@ def write_json(path: Path, chosen: Mapping) -> None:
     path.write_text(json.dumps(chosen, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
-def parsed(argv: list[str] | None, about: str) -> argparse.Namespace:
+def parsed(argv: list[str] | None, about: str, *flags: str) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=about)
     sub = ap.add_subparsers(dest="cmd", required=True)
     t, s = sub.add_parser("tune"), sub.add_parser("select")
@@ -146,6 +157,8 @@ def parsed(argv: list[str] | None, about: str) -> argparse.Namespace:
     s.add_argument("--rows", type=Path, required=True, help="the folder of the shards' files")
     for each in (t, s):
         each.add_argument("--out", type=Path, required=True)
+        for flag in flags:
+            each.add_argument(flag, action="store_true")
     return ap.parse_args(argv)
 
 

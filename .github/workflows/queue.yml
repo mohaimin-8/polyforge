@@ -5,8 +5,12 @@
 #                   then the chosen configurations -> artifact "tuning"
 #   queue/refine*   before the protocol: those choices with other headrooms (queue_refine.py), in the same way
 #                   -> artifact "tuning"
+#   queue/zoom*     before the protocol: new configurations near the better headroom (queue_zoom.py), on 15 workloads;
+#   queue/best*     the best of them on the others -> artifact "tuning" of each
 #   queue/explore*  before the protocol: the tuned planners on WP9's held-out workloads, which have been looked at
 #                   -> artifact "explored"
+#   queue/rehearse* before the draw: the campaign's own way through, on two workloads of a made-up seed
+#                   -> artifact "rehearsal", which gives no result
 #   queue/run*      the registered campaign (queue_campaign.py) at the commit that holds its protocol, its design and
 #                   its draw; it runs once, in parts -> artifact "campaign"
 #
@@ -29,11 +33,18 @@ env:
   PYTHONUNBUFFERED: "1"
   SHARDS: "40"
   PARTS: "40"
-  STAGE: ${{ startsWith(github.ref_name, 'queue/refine') && 'queue_refine.py' || 'queue_tuning.py' }}
+  STAGE: ${{ startsWith(github.ref_name, 'queue/refine') && 'queue_refine.py' ||
+    (startsWith(github.ref_name, 'queue/zoom') || startsWith(github.ref_name, 'queue/best')) && 'queue_zoom.py' ||
+    'queue_tuning.py' }}
+  BEST: ${{ startsWith(github.ref_name, 'queue/best') && '--best' || '' }}
+  KIND: ${{ startsWith(github.ref_name, 'queue/explore') && 'explored' ||
+    startsWith(github.ref_name, 'queue/rehearse') && 'rehearsal' || 'campaign' }}
 
 jobs:
   tune:
-    if: startsWith(github.ref_name, 'queue/tune') || startsWith(github.ref_name, 'queue/refine')
+    if: >-
+      startsWith(github.ref_name, 'queue/tune') || startsWith(github.ref_name, 'queue/refine') ||
+      startsWith(github.ref_name, 'queue/zoom') || startsWith(github.ref_name, 'queue/best')
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
@@ -53,7 +64,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: >
-          python "research/registration/$STAGE" tune --shard "$SHARD" --shards "$SHARDS"
+          python "research/registration/$STAGE" tune $BEST --shard "$SHARD" --shards "$SHARDS"
           --out "rows/$SHARD.csv.gz" --processes 4
       - uses: actions/upload-artifact@v4
         with:
@@ -79,7 +90,7 @@ jobs:
           pattern: rows-*
           path: shards
       - name: Every run there once, and the choices
-        run: python "research/registration/$STAGE" select --rows shards --out tuning
+        run: python "research/registration/$STAGE" select $BEST --rows shards --out tuning
       - uses: actions/upload-artifact@v4
         with:
           name: tuning
@@ -88,7 +99,9 @@ jobs:
           retention-days: 90
 
   runs:
-    if: startsWith(github.ref_name, 'queue/explore') || startsWith(github.ref_name, 'queue/run')
+    if: >-
+      startsWith(github.ref_name, 'queue/explore') || startsWith(github.ref_name, 'queue/rehearse') ||
+      startsWith(github.ref_name, 'queue/run')
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
@@ -107,10 +120,10 @@ jobs:
       - name: This part of the design's runs
         env:
           PART: ${{ matrix.part }}
-          EXPLORED: ${{ startsWith(github.ref_name, 'queue/explore') && '--explored' || '' }}
-        run: >
-          python research/registration/queue_campaign.py $EXPLORED --part "$PART/$PARTS"
-          --out "part/$PART" --processes 4
+        run: |
+          way=(); if [ "$KIND" != campaign ]; then way=("--$KIND"); fi
+          python research/registration/queue_campaign.py "${way[@]}" --part "$PART/$PARTS" \
+            --out "part/$PART" --processes 4
       - uses: actions/upload-artifact@v4
         with:
           name: part-${{ matrix.part }}
@@ -122,8 +135,6 @@ jobs:
     needs: runs
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      EXPLORED: ${{ startsWith(github.ref_name, 'queue/explore') && '--explored --out explored' || '' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
@@ -137,10 +148,13 @@ jobs:
           pattern: part-*
           path: parts
       - name: Every run there once, not scored here
-        run: python research/registration/queue_campaign.py --join parts $EXPLORED
+        run: |
+          way=(); if [ "$KIND" != campaign ]; then way=("--$KIND" --out whole); fi
+          python research/registration/queue_campaign.py --join parts "${way[@]}"
+          if [ "$KIND" = campaign ]; then cp -r research/registration/queue whole; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ startsWith(github.ref_name, 'queue/explore') && 'explored' || 'campaign' }}
-          path: ${{ startsWith(github.ref_name, 'queue/explore') && 'explored' || 'research/registration/queue' }}
+          name: ${{ env.KIND }}
+          path: whole
           if-no-files-found: error
           retention-days: 90

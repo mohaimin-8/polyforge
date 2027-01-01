@@ -45,7 +45,7 @@ def test_every_choice_is_tried_with_every_headroom_and_the_shards_split_the_runs
     jobs = refine.jobs()
     assert len(jobs) == len(set(jobs)) == len(tuning.LOADS) * len(tuning.ARMS) * len(refine.GRID) * 60
     assert {j.workload for j in jobs} == set(tuning.workloads())
-    shares = [refine.share(i, 40) for i in range(40)]
+    shares = [tuning.share(jobs, i, 40) for i in range(40)]
     assert sorted(j for s in shares for j in s) == sorted(jobs)
     often = [max(Counter((j.setting, j.arm, j.headroom) for j in s).values()) for s in shares]
     assert set(often) == {2}, "every shard has every planner, none of them often"
