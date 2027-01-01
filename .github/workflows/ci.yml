@@ -3,7 +3,7 @@ name: ci
 on:
   push:
     # the branches that start a campaign (campaign.yml, memory.yml, hvpa.yml) hold commits checked before
-    branches-ignore: ["offload/**", "memory/**", "hvpa/**", "h11/**"]
+    branches-ignore: ["offload/**", "memory/**", "hvpa/**", "h11/**", "requests/**", "queue/**"]
     tags: ["**"]
   pull_request:
 
