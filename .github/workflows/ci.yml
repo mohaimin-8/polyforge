@@ -451,7 +451,6 @@ jobs:
       - name: Committed records untouched
         run: git diff --exit-code
 
-  # W39: both Helm charts must lint and render.
   # The four images that release.yml signs and publishes, built from the same files and kept nowhere. The three that
   # serve HTTP have to answer their health check; the operator needs a cluster, so it only has to start.
   images:
@@ -486,6 +485,7 @@ jobs:
           docker logs it
           exit 1
 
+  # W39: both Helm charts must lint and render.
   helm:
     runs-on: ubuntu-latest
     steps:
