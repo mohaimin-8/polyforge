@@ -24,6 +24,9 @@ there.
   cost. The pilot had seen no effect either, and the protocol gave H11d a power of 8% in that case. Both planners had a
   headroom chosen for the demand's volatility, and the one without memory got more of it under the most volatile
   demand (1.5 against 1.25). H10's planners had none. Whether that is why H10's gain is so much larger is H12's question.
+  The records say one thing already (`testbed/h11_recount/SIGHT.md`, made after the score): the sight of the queue
+  would have changed 0.5% of these planners' live decisions. There is seldom a line, and it is mostly gone before the
+  next decision.
 - **H11g is about one knob whose settings are all well chosen.** KEDA's cores per pod, target and window were chosen
   in the twin for every volatility, on 48 made-up demands. It does not say that a KEDA with somebody's first settings does as well.
 - **H11a is about two controllers with the same good model that do not know of each other.** The pair of autoscalers
