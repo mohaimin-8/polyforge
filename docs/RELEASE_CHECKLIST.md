@@ -43,11 +43,15 @@ version predated the evidence site, the AWS sittings and the caption gate.)
       TRACE_AUDITED, CACHE_SENSITIVITY, BUDGET_MATCHED and SHED_ACCOUNTING were
       committed before their runs and published afterwards. **Human:** add them in the
       same post-run registration.
-- [ ] Programme 2's WP14 and H8: **human:** register both on OSF before their
-      runs; `research/PROGRAMME2.md` lists the values the registration records. Its
-      small campaign H9 (`research/registration/PROTOCOL_LOAD.md`) was registered like
-      REFUSAL, by the push and a public round half an hour later, and has run.
-      **Human:** add it to the post-run registration as well.
+- [x] Programme 2's WP14 and H8 registered on OSF on 2026-12-26, late and marked so:
+      https://osf.io/vmyus (WP14, public before its runs) and https://osf.io/mzetn
+      (H8, which was not run; H11 was, in its place).
+- [ ] Programme 2's later protocols are git-only, each fixed in public before its
+      runs: H9 by its push (`research/registration/PROTOCOL_LOAD.md`), and by two public
+      time stamps each H10 (`PROTOCOL_MEMORY.md`, same folder), its check
+      (`CHECK_REQUESTS.md`), WP11c (`testbed/validation/PROTOCOL_V3.md`), H11
+      (`testbed/h11/PROTOCOL_H11.md`) and the GPU test (`testbed/gpu/PROTOCOL_GPU.md`).
+      **Human:** add them to the post-run registration as well.
 - [x] OSF mirror registered 2026-09-19: **https://doi.org/10.17605/OSF.IO/DYZKV**
       (all 48 protocols + index + commit map, frozen and public; project
       https://osf.io/wt7em/). A post-run witness, stated as such; the git
@@ -135,17 +139,18 @@ multi-node sitting (`RESULTS_MULTINODE.md`), the trace-driven cluster
 `RESULTS_WAVE4_DWELL.md`; runbook `WAVE4_RENTED_HOST_RUNBOOK.md`). Every box
 is terminated and the AWS key is deactivated; nothing is running.
 
-## 7. The text — current with the records (2026-12-23)
+## 7. The text — current with the records of 2026-12-25
 
 `thesis/report`, `thesis/slides`, `docs/DEFENSE_QA.md` and `docs/DEMO.md` say what
 the records say now, the level-field campaigns and programme 2 included.
 `docs/THESIS_DRIFT.md` (generated; CI keeps it current) lists no withdrawn claim
 made bare, no record left uncited and no figure left out. The manuscripts are
 `research/paper-jss/` (programme 1) and `research/paper-p2/` (programme 2, a
-draft); the FGCS draft (`research/paper/`) is superseded. Left for the author: the
-results of WP14 and H8, marked pending in the thesis and in `research/paper-p2/`,
-the e-mail address and funding statement there, and the red fields on the thesis's
-first pages with its date (`thesis/README.md` lists them).
+draft); the FGCS draft (`research/paper/`) is superseded. Not in the texts yet: the
+results since 2026-12-27 (WP11c, WP14, H10 with its check, H11), where the thesis and
+`research/paper-p2/` still say pending, H8 among them. Left for the author: the e-mail
+address and funding statement there, and the red fields on the thesis's first pages
+with its date (`thesis/README.md` lists them).
 
 ## 8. Submission-adjacent — human
 
