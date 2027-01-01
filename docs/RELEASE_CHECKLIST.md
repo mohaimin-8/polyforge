@@ -117,12 +117,12 @@ version predated the evidence site, the AWS sittings and the caption gate.)
       v1.0.2.** See `docs/SECURITY.md`.
 - [ ] v1.0.3, not released: seven advisories published after v1.0.2, six in the
       standard library and `x/net` (GO-2026-6859, 7037, 7039, 7049, 7051, 7052) and
-      one in OpenTelemetry (GO-2026-6974), are fixed in `go.mod` (go1.26.12,
-      `x/net` v0.64.0, v1.47.0). The v1.0.2 images
-      still carry them, and the three Go Dockerfiles still pin `golang:1.26.10`:
-      the testbed builds two of those images and H8 is frozen, so re-pin them once
-      H8 has run (and drop the "Docker is not installed" comments in two of them),
-      then tag. **Human:** decide whether to release earlier.
+      one in OpenTelemetry (GO-2026-6974), and three of 2026-12-29 on its trace
+      exporter, are fixed in `go.mod` (go1.26.12, `x/net` v0.64.0, OpenTelemetry
+      v1.48.0). The v1.0.2 images still carry them. The Go Dockerfiles pinned
+      `golang:1.26.10` for H8's sake; H8 is not run, so they and the planner's base
+      image were moved on 2027-01-01, and CI now builds and starts all four images.
+      **Human:** the release itself (chart `appVersion`s, then the tag).
 - [ ] Optional: register the chart on artifacthub.io.
 
 ## 6. Live evidence — done
