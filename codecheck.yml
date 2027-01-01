@@ -167,6 +167,8 @@ manifest:
     comment: "H11: python h11_score.py score --plan main_plan.json --runs main/runs --expected main_expected.csv --title H11 --out main/H11.md (in testbed/h11)"
   - file: "testbed/h11_recount/RECOUNT.md"
     comment: "H11, counted a second time: python recount.py --plan ../h11/main_plan.json --runs ../h11/main/runs --expected ../h11/main_expected.csv --report ../h11/main/H11.md --title H11 --out RECOUNT.md (in testbed/h11_recount)"
+  - file: "testbed/h11_recount/SIGHT.md"
+    comment: "H11: how often the sight of the waiting requests changed a decision: python sight.py --plan ../h11/main_plan.json --runs ../h11/main/runs --out SIGHT.md (in testbed/h11_recount)"
   - file: "testbed/h11_foresight/FORESIGHT.md"
     comment: "H11's planner with a forecast (a simulation): python foresight.py compare --plan ../h11/main_plan.json --expected ../h11/main_expected.csv --out FORESIGHT.md (in testbed/h11_foresight)"
   - file: "testbed/h11_foresight/SEARCH.md"
