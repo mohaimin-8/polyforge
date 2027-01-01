@@ -6,7 +6,7 @@ Its controller observes tenant traffic, classifies workload behavior, and decide
 
 **Start here**: [docs/INDEX.md](docs/INDEX.md) (documentation map) · [ARCHITECTURE.md](ARCHITECTURE.md) (system tour) · [research/analysis/RECORDS_INDEX.md](research/analysis/RECORDS_INDEX.md) (every record, generated) · [research/analysis/RESULTS_MASTER.md](research/analysis/RESULTS_MASTER.md) (reconciled summary of the contested results) · [eval/README.md](eval/README.md) (evaluation + results) · [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/adr/](docs/adr/) (design decisions)
 
-## Where the research stands (2026-12-25)
+## Where the research stands (2027-01-01)
 
 **In short.** The project set out to show that deciding replicas, semantic cache and
 model tier together beats controlling each layer on its own. Its registered campaigns do
@@ -18,7 +18,8 @@ exception is confirmed by two registered campaigns, on two different simulated p
 refuse requests can keep each other refusing. Where refusals leave the replicas idle,
 joint planning gains 5.5 to 20.3%; on the second study's plant under heavy load, separate
 control loses 14.2%. Letting the loops decide in turn, the replicas first, gives most of that
-back without a joint planner. The thesis (`thesis/report/`) states this and names the old claim as withdrawn.
+back without a joint planner. On real servers (H11, 504 live runs) two knobs that do not know of each
+other cost 42.5% more than one decision about both, and 4.4% more when they are moved in turn. The thesis (`thesis/report/`) states this and names the old claim as withdrawn.
 
 - **The level field (November 2026).** Three campaigns removed the audited leaks on both
   sides: refused requests are charged, every arm is held to the cluster caps, and a
@@ -45,14 +46,19 @@ back without a joint planner. The thesis (`thesis/report/`) states this and name
   decision's objective after each knob's own effect is removed) bounds what per-knob
   search can lose on that decision; the bound applied to 96.5% of 1,436,736 logged
   decisions and held on each. The index ranks the gains of fresh settings only modestly, and the simulator
-  did not validate against the testbed. Tuned per-knob control tied joint control in five of
+  did not validate against the testbed; a later model that holds the waiting requests did
+  (`testbed/validation/VALIDATION_V3.md`). Tuned per-knob control tied joint control in five of
   six campaigns, but one replica could serve nearly every tenant there. In a campaign
   registered afterwards, with 16 times the load on 300 new workloads (H9,
   `research/registration/load/SCORE.md`), it lost 14.2% [12.7, 15.7], because its loops kept
-  refusing tenants; knobs decided in turn lost 0.3%. WP14 is registered and has not run. H8,
-  the live one, is not run: H11 (`testbed/h11/PROTOCOL_H11.md`) takes its place, for the reasons in
-  `testbed/hvpa/DEVIATIONS.md`. The manuscript (`research/paper-p2/`) is a draft that marks
-  their results as pending.
+  refusing tenants; knobs decided in turn lost 0.3%. WP14, the
+  confirmatory simulation, supported three of its four claims (`research/registration/confirmatory/score/SCORE.md`):
+  the bound held on all 365,708 decisions, the index ranked the gains of 20 new regimes at 0.91, and per-knob and
+  joint control were equal on plant A; joint control was not better on plant B, at a demand that one replica can
+  serve. H11, the live campaign in place of H8, supported nine of ten (`testbed/h11/main/H11.md`); that a planner
+  gains from seeing the waiting requests is the one it did not. In simulation it does under heavy load (H10 and its
+  check, `research/registration/requests/SCORE.md`); why the two differ is the last open question (H12). The
+  manuscript (`research/paper-p2/`) is a draft that still marks these results as pending.
 
 ### What the 2026-09-26 audit changed
 

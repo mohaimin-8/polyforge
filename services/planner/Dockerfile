@@ -5,7 +5,7 @@
 # Base images are pinned by digest (audit 2026-09-26: floating tags could change a
 # rebuilt image underneath its signature). Refresh deliberately:
 #   docker buildx imagetools inspect <image:tag>  -> the index digest
-FROM python:3.13-slim@sha256:7c61056e61ac89e852de05f3dc6fa51a6dd2181797bceed46aa725dd7cb2cd3b
+FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 WORKDIR /app
 COPY services/planner/planner.py ./services/planner/
 COPY research/jcac_sim/ ./research/jcac_sim/

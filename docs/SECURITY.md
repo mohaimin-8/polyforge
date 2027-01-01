@@ -298,6 +298,14 @@ The first advisory matters most here, since both services cap request bodies wit
 `MaxBytesReader`: until v1.0.3, do not expose the published images to clients you
 do not trust.
 
+**2027-01-01:** three more advisories, published on 2026-12-29, all on the
+OpenTelemetry OTLP trace exporter and all of moderate severity
+(GHSA-49pp-h3pg-v763, GHSA-fjhj-hvgg-j937, GHSA-g3pw-h497-xqr9). Fixed in the
+source with OpenTelemetry v1.48.0. The services send traces only when an exporter
+endpoint is set; the published v1.0.2 images carry the old version. The Go base
+images are pinned to `golang:1.26.12` from the same day on, because H8, for which
+they had been held, is not run (`testbed/hvpa/DEVIATIONS.md`).
+
 ## Session-43 finding: unbounded metric cardinality, remotely triggerable (FIXED)
 
 **Severity: high. Found by accident, by an instrument check** — the L6 `/metrics`
