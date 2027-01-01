@@ -46,17 +46,24 @@ def run(job: Job, chosen: Mapping[str, Mapping[str, Mapping]]) -> dict:
     return {**job._asdict(), **tuning.scored(job.setting, job.arm, params, job.workload)}
 
 
+def best_headrooms(rows: pd.DataFrame, chosen: Mapping[str, Mapping[str, Mapping]]
+                   ) -> dict[tuple[str, str], tuple[float, float]]:
+    """(load, planner) -> the lowest mean J among its own headroom and those of the runs, and the one that has it."""
+    mean = rows.groupby(["setting", "arm", "headroom"]).J.agg(lambda js: js.mean(skipna=False))
+    return {(setting, arm): min([(first["tuning_J"], first["params"]["headroom"]),
+                                 *((float(J), h) for h, J in mean[setting, arm].dropna().items())])
+            for setting, of in chosen.items() for arm, first in of.items()}
+
+
 def refined(rows: pd.DataFrame, chosen: Mapping[str, Mapping[str, Mapping]]) -> dict[str, dict[str, dict]]:
     """The choices with a better headroom where one was found, and with what had been drawn beside it."""
-    mean = rows.groupby(["setting", "arm", "headroom"]).J.agg(lambda js: js.mean(skipna=False))
+    best = best_headrooms(rows, chosen)
 
-    def best(setting: str, arm: str, first: Mapping) -> dict:
-        drawn = first["params"]["headroom"]
-        tuning_J, headroom = min([(first["tuning_J"], drawn),
-                                  *((float(J), h) for h, J in mean[setting, arm].dropna().items())])
+    def made(setting: str, arm: str, first: Mapping) -> dict:
+        tuning_J, headroom = best[setting, arm]
         return {"config": first["config"], "tuning_J": tuning_J, "params": {**first["params"], "headroom": headroom},
-                "drawn": {"headroom": drawn, "tuning_J": first["tuning_J"]}}
-    return {setting: {arm: best(setting, arm, first) for arm, first in of.items()} for setting, of in chosen.items()}
+                "drawn": {"headroom": first["params"]["headroom"], "tuning_J": first["tuning_J"]}}
+    return {setting: {arm: made(setting, arm, first) for arm, first in of.items()} for setting, of in chosen.items()}
 
 
 def first_choices() -> dict:
