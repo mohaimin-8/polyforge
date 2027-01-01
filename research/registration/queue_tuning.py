@@ -1,11 +1,12 @@
-"""H12, before its registration: four planners tuned at every load, on the plant that follows every request.
+"""H12, before its registration: five planners tuned at every load, on the plant that follows every request.
 
-The four are joint search with nothing changed but what it makes of the requests that wait (queue_sight.py): not told,
-told as if they came again, counted once, carried along by the model. The rule is WP9's, as in H10 (memory_tuning.py):
-64 configurations, the first the arm's defaults, the same ones for all four; the lowest mean J is chosen, and a
-configuration that failed once is out. Two things differ from H10:
+The five are joint search with two things changed, the law by which it works out lateness and what it is told of the
+requests that wait, and with a headroom each (queue_sight.py). The rule is WP9's, as in H10 (memory_tuning.py): 64
+configurations, the first the defaults, the same ones for all five; the lowest mean J is chosen, and a configuration
+that failed once is out. Three things differ from H10:
 
   - the plant is request_plant.py, whose way of serving met WP11c's target, and not the one that missed it;
+  - the headroom is tuned with the rest, so the 64 are new draws;
   - a configuration runs on 60 of WP9's tuning workloads, not on all 120. By H10's own tuning runs, drawn again 400
     times, this costs an arm 0.0 to 0.3 % of J on average.
 
@@ -31,11 +32,10 @@ HERE = Path(__file__).resolve().parent
 RESEARCH = HERE.parent
 sys.path[:0] = [str(HERE), str(RESEARCH / "analysis"), str(RESEARCH / "plant2")]
 import exploratory_knobs as knobs  # noqa: E402
-import memory_planner  # noqa: E402
 import queue_sight  # noqa: E402
 import request_plant  # noqa: E402
 
-ARMS = ("joint_unseen", "joint", "joint_once", "joint_memory")
+ARMS = queue_sight.ARMS
 LOADS = (1.0, 2.0, 4.0, 8.0, 16.0)
 CONFIGS, TUNING_WORKLOADS = 64, 60
 KEYS = ["setting", "arm", "config", "workload"]
@@ -68,24 +68,19 @@ def jobs() -> list[Job]:
 
 @lru_cache(maxsize=None)
 def _draws() -> tuple[dict, ...]:
-    return tuple(knobs.arms.sample_configs("joint", CONFIGS, knobs.tune.DEFAULT_SEED))
+    queue_sight.register()
+    return tuple(knobs.arms.sample_configs(ARMS[0], CONFIGS, knobs.tune.DEFAULT_SEED))
 
 
 def configurations() -> list[dict]:
-    """WP9's draws for joint search, for all four."""
+    """The first arm's draws, for all five: their ranges are the same."""
     return list(_draws())
-
-
-def register() -> None:
-    """Put the planners that are not WP9's own beside them, in this process."""
-    memory_planner.register()
-    queue_sight.register()
 
 
 def run(job: Job) -> dict:
     """One tuning run; a failure is a row without a J, which rules its configuration out."""
     condition, row = SETTINGS[job.setting], {**job._asdict(), "J": math.nan, "error": ""}
-    register()
+    queue_sight.register()
     try:
         with request_plant.installed(condition.load), knobs.planners_of(condition, None):
             result = knobs.arms.execute(job.arm, configurations()[job.config],

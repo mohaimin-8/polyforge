@@ -1,0 +1,49 @@
+name: requests
+# H10's runs made again with every request followed by itself (research/registration/CHECK_REQUESTS.md), one of the
+# check's 50 parts on each machine. The author's laptop made parts 0 to 11 and then lost its power again and again.
+# Here are the parts that were missing, and 0 and 11 a second time, to see whether the machines agree.
+# Started by pushing a branch `requests/*`; nothing is scored here.
+on:
+  push:
+    branches: ["requests/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+               36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: research/requirements-campaigns.txt
+      - run: pip install -r research/requirements-campaigns.txt
+      - name: This part's runs, by the check's own program, which passes over every other part
+        env:
+          PART: ${{ matrix.part }}
+        working-directory: research/registration
+        run: |
+          python - <<'PY'
+          import os
+
+          import request_check as check
+
+          own, is_whole = f"part{int(os.environ['PART']):02d}", check.is_whole
+          check.is_whole = lambda path, jobs: path.parent.name != own or is_whole(path, jobs)
+          raise SystemExit(check.main(["run", "--out", "parts", "--processes", "4"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: research/registration/parts
+          if-no-files-found: error
+          retention-days: 90

@@ -1,4 +1,4 @@
-"""H12's tuning: H10's rule for four planners at every load, on the plant that follows every request."""
+"""H12's tuning: H10's rule for five planners at every load, on the plant that follows every request."""
 
 from __future__ import annotations
 
@@ -40,21 +40,25 @@ def test_every_planner_has_the_same_runs_at_every_load_and_the_shards_split_them
     jobs, count = tuning.jobs(), {}
     for j in jobs:
         count.setdefault((j.setting, j.arm), set()).add((j.config, j.workload))
-    assert len(jobs) == len(set(jobs)) == len(tuning.LOADS) * 4 * 64 * 60
-    assert len(count) == len(tuning.LOADS) * 4 and len({frozenset(v) for v in count.values()}) == 1
+    assert len(jobs) == len(set(jobs)) == len(tuning.LOADS) * 5 * 64 * 60
+    assert len(count) == len(tuning.LOADS) * 5 and len({frozenset(v) for v in count.values()}) == 1
     assert sorted(j for i in range(7) for j in jobs[i::7]) == sorted(jobs)
     assert [tuning.SETTINGS[tuning.name_of(x)].load for x in tuning.LOADS] == list(tuning.LOADS)
 
 
-def test_the_configurations_are_the_64_that_h10_tried():
-    for arm in tuning.ARMS:
-        assert tuning.configurations() == h10.configurations("joint"), arm
+def test_the_configurations_are_64_with_a_headroom_and_the_first_has_the_defaults():
+    drawn, space = tuning.configurations(), tuning.knobs.arms.space(tuning.ARMS[0])
+    assert len(drawn) == 64 and drawn[0] == tuning.knobs.arms.defaults(space) and drawn[0]["headroom"] == 1.0
+    assert all(p.contains(c[p.name]) for c in drawn for p in space) and {len(c) for c in drawn} == {6}
+    assert {tuning.knobs.arms.space(a) for a in tuning.ARMS} == {space}
+    above = sum(c["headroom"] > 1.0 for c in drawn)
+    assert 32 < above < 64, "most of the range is a margin, not its opposite"
     assert set(tuning.workloads()) < set(knobs.protocol.pick_workloads("tuning", h10.TUNING_WORKLOADS))
 
 
 def test_a_tuning_run_is_scored_on_the_plant_that_follows_every_request(short_runs):
     heavy = tuning.name_of(max(tuning.LOADS))
-    job = tuning.Job(heavy, "joint", 3, "pop002")
+    job = tuning.Job(heavy, "joint_told", 3, "pop002")
     ours, steps = tuning.run(job), h10.run(h10.Job("B load", "joint", 3, "pop002"))
     assert ours["error"] == "" and ours["J"] > 0 and ours["J"] != pytest.approx(steps["J"], abs=1e-9)
     assert {tuning.run(job._replace(arm=arm))["error"] for arm in tuning.ARMS} == {""}
@@ -67,11 +71,11 @@ def test_the_lowest_mean_is_chosen_and_a_configuration_that_failed_once_is_out(f
     chosen = tuning.choices(rows)
     first = tuning.name_of(tuning.LOADS[0])
     assert {pick["config"] for of in chosen.values() for pick in of.values()} == {1}
-    assert chosen[first]["joint_once"]["params"] == tuning.configurations()[1]
-    at = rows[(rows.setting == first) & (rows.arm == "joint_once") & (rows.config == 1)].index[0]
+    assert chosen[first]["joint_unseen"]["params"] == tuning.configurations()[1]
+    at = rows[(rows.setting == first) & (rows.arm == "joint_unseen") & (rows.config == 1)].index[0]
     rows.loc[at, "J"] = math.nan
-    assert tuning.choices(rows)[first]["joint_once"]["config"] in (0, 2)
-    assert tuning.choices(rows)[first]["joint"]["config"] == 1
+    assert tuning.choices(rows)[first]["joint_unseen"]["config"] in (0, 2)
+    assert tuning.choices(rows)[first]["joint_sees"]["config"] == 1
 
 
 def test_shards_that_lack_a_run_are_refused_and_all_of_them_make_the_choice(few_jobs, tmp_path):

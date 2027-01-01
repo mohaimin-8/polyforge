@@ -1,24 +1,26 @@
-"""Search planners that differ in what they make of the requests that wait (programme 2, after H10).
+"""Search planners that differ in their law and in what they see of the requests that wait (programme 2, after H10).
 
 H10 compares WP9's planners with ones whose model remembers (memory_planner.py). Those two differ in more than the
 memory. The first forget at the end of every step, but they are told the queue: it is added to the step's demand as if
-it came again, and their forecasters take it for demand. And they work out lateness by the registered model, while the
-planners that remember have the plant's own law. So H10 does not say what a planner loses that is not told the queue at
-all, as most of the published ones (research/LITERATURE_QUEUE.md, section 3), nor how much of the difference is the
-memory and how much the law.
+it came again. And they work out lateness by the registered model, while the planners that remember have the plant's own
+law. So H10 does not say what a planner loses that is not told the queue at all, as most of the published ones
+(research/LITERATURE_QUEUE.md, section 3), nor how much of the difference is the memory and how much the law. And none
+of them could keep a margin, which H11's live planners could: there the sight of the queue was worth nothing that could
+be measured (testbed/h11/main/H11.md).
 
-This module adds what is missing between the two. All have WP9's objective, moves, searches, budget and tuning ranges:
+This module has the five planners that take these apart. All have WP9's objective, moves, searches, budget and tuning
+ranges, and one range more, the same for all: a `headroom`, the times the expected demand for which a candidate's
+lateness is worked out. Its money is that of the expected demand itself.
 
-  arm            law          is told        a candidate is judged by
-  joint_unseen   registered   nothing        the forecast of the demand, every step by itself
-  joint          registered   the queue      a forecast made of demand and queue, every step by itself
-  joint_once     registered   the queue      as joint_unseen, with the queue in the first step ahead as well
-  joint_fresh    the plant's  nothing        as joint_unseen: every step by itself, from an empty line
-  joint_ahead    the plant's  nothing        the steps ahead in one go, from an empty line: what one leaves, the next has
-  joint_memory   the plant's  the queue      the steps ahead in one go, from the line as it stands
+  arm            law          is told      a candidate is judged by
+  joint_unseen   registered   nothing      the forecast of the demand, every step by itself
+  joint_told     registered   the queue    a forecast made of demand and queue, every step by itself
+  joint_fresh    the plant's  nothing      the forecast of the demand, every step by itself and from an empty line
+  joint_ahead    the plant's  nothing      the steps ahead in one go, from an empty line: what one leaves, the next has
+  joint_sees     the plant's  the queue    the steps ahead in one go, from the line as it stands
 
-`joint` and `joint_memory` are H10's arms. `register` puts the four others beside them, and the same for the planners
-that search knob by knob and one knob at a time.
+With a headroom of 1, `joint_told` is H10's `joint` and `joint_sees` its `joint_memory`, bit for bit. `register` puts
+the five beside WP9's arms.
 """
 
 from __future__ import annotations
@@ -36,14 +38,20 @@ import memory_plant  # noqa: E402
 import model  # noqa: E402
 from memory_plant import KIND  # noqa: E402
 from memory_planner import DIGITS, RememberingPlanner  # noqa: E402
-from tunable_planner import TruncatedForecast, TunablePlanner  # noqa: E402
+from tunable_planner import TunablePlanner  # noqa: E402
 
-SIGHTS = {"wp9_sight_planner": ("unseen", "once"), "wp9_law_planner": ("fresh", "ahead")}       # controller: its ways
-BASES = ("joint", "per_knob", "one_knob")
-ARMS = {f"{base}_{way}": base for base in BASES for ways in SIGHTS.values() for way in ways}
-SAID = {"unseen": "not told what is waiting", "once": "what is waiting counts in the first step ahead",
+BASE = "joint"
+SIGHTS = {"wp9_sight_planner": ("unseen", "told"), "wp9_law_planner": ("fresh", "ahead", "sees")}   # controller: ways
+ARMS = tuple(f"{BASE}_{way}" for ways in SIGHTS.values() for way in ways)
+SAID = {"unseen": "not told what is waiting", "told": "told what is waiting as if it came again",
         "fresh": "lateness by the laws of the plant with memory, every step by itself from an empty line",
-        "ahead": "lateness by the laws of the plant with memory, the steps ahead in one go from an empty line"}
+        "ahead": "lateness by the laws of the plant with memory, the steps ahead in one go from an empty line",
+        "sees": "lateness by the laws of the plant with memory, the steps ahead in one go from the line as it stands"}
+HEADROOM = arms.Param("headroom", "float", 1.0, 0.7, 4.0, log=True,
+                      doc="times the expected demand for which a candidate's lateness is worked out")
+MARGIN = 16                 # added to a projection's tag when it is made for the demand with its headroom
+
+Judged = tuple[float, float, float]         # a candidate's mean cost, late share and objective over the forecast
 
 
 def _known(way: str, ways: Sequence[str]) -> str:
@@ -52,40 +60,40 @@ def _known(way: str, ways: Sequence[str]) -> str:
     return way
 
 
-@dataclass
-class BacklogForecast(TruncatedForecast):
-    """A forecast of the demand, with what waits now in its first step."""
+def _positive(headroom: float) -> float:
+    if not headroom > 0.0:
+        raise ValueError(f"a headroom of {headroom} leaves no demand")
+    return float(headroom)
 
-    waiting: float = 0.0        # as a rate: what would come in one step if the queue came again
 
-    def horizon(self, risk_quantile: float | None = None) -> list[model.Demand]:
-        first, *later = super().horizon(risk_quantile)
-        rate = first.rps.get(KIND, 0.0) + self.waiting
-        return [model.Demand(rps={**first.rps, KIND: rate}, crud_base_ms=first.crud_base_ms), *later]
+def times(horizon: Sequence[model.Demand], factor: float) -> list[model.Demand]:
+    """The same forecast with `factor` times the requests."""
+    return [model.Demand(rps={k: factor * v for k, v in d.rps.items()}, crud_base_ms=d.crud_base_ms) for d in horizon]
 
 
 class SightPlanner(TunablePlanner):
-    """WP9's planner, which is not told the queue (`unseen`) or counts it in the first step ahead only (`once`)."""
+    """WP9's planner with a headroom, which is told the queue as H10's is (`told`) or is not (`unseen`)."""
 
     name = "wp9_sight_planner"
 
-    def __init__(self, configs: dict, sight: str, **params) -> None:
+    def __init__(self, configs: dict, sight: str, headroom: float = 1.0, **params) -> None:
         super().__init__(configs, **params)
-        self.sight = _known(sight, SIGHTS[self.name])
+        self.sight, self.headroom = _known(sight, SIGHTS[self.name]), _positive(headroom)
         if memory_plant.MemoryPlant.running is None:
             raise RuntimeError("a planner that may be told the queue runs on a plant with memory only")
         self.plant = memory_plant.MemoryPlant.running
-        if sight == "once":
-            self.forecasts = {tid: BacklogForecast(method=f.method, steps=getattr(f, "steps", model.HORIZON_STEPS))
-                              for tid, f in self.forecasts.items()}
 
     def plan(self, states: dict, demands: dict, *args, **kwargs) -> dict:
-        """As WP9's, from the step's demand alone. `demands` holds the queue too (memory_plant.MemoryPlant.seen)."""
-        plain = self.plant.plain
-        if self.sight == "once":
-            for tid, told in demands.items():
-                self.forecasts[tid].waiting = told.rps.get(KIND, 0.0) - plain[tid].rps.get(KIND, 0.0)
-        return super().plan(states, plain, *args, **kwargs)
+        """As WP9's. `demands` holds the queue too (memory_plant.MemoryPlant.seen), `plain` the step's demand alone."""
+        return super().plan(states, demands if self.sight == "told" else self.plant.plain, *args, **kwargs)
+
+    def _project(self, tid: str, state: model.TenantState, horizon: list, tag: int = 0) -> Judged:
+        cost, late, shape = super()._project(tid, state, horizon, tag)
+        if self.headroom != 1.0:
+            if (tid, state, tag + MARGIN) not in self._project_memo:
+                super()._project(tid, state, times(horizon, self.headroom), tag + MARGIN)
+            _, late, shape = self._project_memo[tid, state, tag + MARGIN]
+        return cost, late, shape
 
 
 @dataclass(frozen=True)
@@ -99,17 +107,29 @@ class WithoutLines:
 
 
 class LawPlanner(RememberingPlanner):
-    """H10's planner that remembers, with its law and without its memory: it does not see the line (`ahead`), and does
-    not carry on what a step ahead leaves either (`fresh`)."""
+    """H10's planner that remembers, with a headroom (`sees`); without the sight of the line (`ahead`); and without
+    carrying on what a step ahead leaves either (`fresh`)."""
 
     name = "wp9_law_planner"
 
-    def __init__(self, configs: dict, sight: str, **params) -> None:
+    def __init__(self, configs: dict, sight: str, headroom: float = 1.0, **params) -> None:
         super().__init__(configs, **params)
-        self.sight = _known(sight, SIGHTS[self.name])
+        self.sight, self.headroom = _known(sight, SIGHTS[self.name]), _positive(headroom)
         self.blank = WithoutLines(self.lines_of.load, self.lines_of.services, self.lines_of.sigma)
 
-    def _judge(self, tid: str, states: Sequence[model.TenantState], horizon: list) -> list[tuple[float, float, float]]:
+    def _judge(self, tid: str, states: Sequence[model.TenantState], horizon: list) -> list[Judged]:
+        if self.headroom == 1.0:
+            return self._late(tid, states, horizon)
+        late = self._late(tid, states, times(horizon, self.headroom))
+        return [(self._money(tid, s, horizon), *of_state[1:]) for s, of_state in zip(states, late)]
+
+    def _money(self, tid: str, state: model.TenantState, horizon: list) -> float:
+        demands = [self._planning_demand(tid, d) for d in horizon]
+        return sum(model.evaluate_step(self.configs[tid], state, d).cost_usd for d in demands) / len(demands)
+
+    def _late(self, tid: str, states: Sequence[model.TenantState], horizon: list) -> list[Judged]:
+        if self.sight == "sees":
+            return super()._judge(tid, states, horizon)
         told, self.lines_of = self.lines_of, self.blank
         try:
             if self.sight == "ahead":
@@ -126,11 +146,12 @@ class LawPlanner(RememberingPlanner):
 
 def register() -> None:
     """Put these planners beside WP9's arms, in this process."""
+    published = arms.ARMS[BASE]
     for planner in (SightPlanner, LawPlanner):
         arms.FACTORIES[planner.name] = planner
-        for name, base, way in ((f"{b}_{w}", b, w) for b in BASES for w in SIGHTS[planner.name]):
-            published = arms.ARMS[base]
+        for way in SIGHTS[planner.name]:
+            name = f"{BASE}_{way}"
             arms.ARMS[name] = dataclasses.replace(
                 published, name=name, controller=planner.name, fixed=(*published.fixed, ("sight", way)),
-                maps_to=f"{base} with queue_sight.{planner.__name__}",
-                description=f"{published.description}; {SAID[way]}")
+                space=(*published.space, HEADROOM), maps_to=f"{BASE} with queue_sight.{planner.__name__}",
+                description=f"{published.description}; {SAID[way]}; with a headroom")
