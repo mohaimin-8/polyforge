@@ -12,5 +12,7 @@
 # A PDF can hold no NUL byte early on; git then takes it for text and may rewrite line ends.
 *.pdf binary
 *.gz binary
+# WP14's sealed artifact keeps the bytes that its SHA256SUMS names
+research/registration/confirmatory/** -text
 # RFC 3161 time stamps (research/registration/timestamps.py)
 *.tsr binary

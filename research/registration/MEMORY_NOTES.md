@@ -50,6 +50,35 @@ Section 2 of the protocol says that this verdict goes with every sentence about 
   (`testbed/gpu/PROTOCOL_GPU.md`) gives it a verdict of its own. Until then H10's claims hold for a plant whose way of
   serving is not validated.
 
+## 2027-01-01: every request followed by itself
+
+`CHECK_REQUESTS.md` announced it: H10's 400 workloads, demands, arms and tests once more, on a plant that serves by the
+form which met WP11c's target. The verdicts are in `requests/SCORE.md`.
+
+| UTC | step |
+|---|---|
+| 2026-12-28 15:01 to 18:18 | parts 0 to 11 of the 50 on the author's laptop, which then lost its power again and again |
+| 2027-01-01 15:36:55 to 15:54:08 | the other 38 parts on GitHub's machines (run 53159833737, commit d60d46b), by the same program |
+| the same run | parts 0 and 11 a second time: all 320 runs are the laptop's to the last digit |
+| 2027-01-01 15:56 | put together, 8,000 runs, none failed, and scored once |
+
+- **Nine of the ten claims come out as in H10.** What a planner that remembers gains is the same: under load joint
+  search costs 0.4044 with memory and 0.5702 without (H10: 0.4043 and 0.5700). So it does not come from the law that
+  missed WP11c's target.
+- **H10c does not stand.** With memory, per-knob search costs 3.1% more than joint search (0.4171 against 0.4044), and
+  2% was the limit. The protocol had named this claim as the one to watch. So with memory the knobs may be decided one
+  after the other (H10d, +0.5%), but not all at once by searches that do not know of each other. Every sentence about
+  H10c goes with this one.
+
+## What the planners that forget are told
+
+Two things differ between H10's planners, and not one. The planners that forget do not ignore the queue: they are told
+it, as demand that comes again. And they work out lateness by the registered model, while those that remember have the
+plant's own law. So H10a does not say how much of the gain is the memory's, nor what a planner loses that never sees
+the queue, as 20 of the 30 published ones in `research/LITERATURE_QUEUE.md`. None of H10's planners could keep a
+headroom either. H11, live, found no gain for the sight of the queue between two planners that could
+(`testbed/h11/main/H11.md`, H11d and H11h). H12 takes these apart (`research/plant2/queue_sight.py`).
+
 ## The score computed a second time
 
 `test_memory_record.py` computes the draw's rules, the demand seeds, the ten claims, their intervals and

@@ -150,6 +150,12 @@ STEPS = [
     ("H10 exploration", R / "registration", ["memory_score.py", "--explored", "memory/explored"],
      ["memory/explored/EXPLORED.md"], ["memory/explored/runs.csv.gz"]),
     ("H10 memory score", R / "registration", ["memory_score.py"], ["memory/SCORE.md"], ["memory/runs.csv.gz"]),
+    ("H10's check, every request followed by itself", R / "registration",
+     ["request_check.py", "score", "--runs", "requests", "--out", "requests/SCORE.md"], ["requests/SCORE.md"],
+     ["requests/runs.csv.gz"]),
+    ("WP14, counted a second time", R / "registration",
+     ["wp14_recount.py", "--results", "confirmatory", "--out", "CONFIRMATORY_RECOUNT.md"], ["CONFIRMATORY_RECOUNT.md"],
+     ["confirmatory/SHA256SUMS"]),
     ("cost of a refused request", T / "measure", ["refusal_cost.py", "--out", "refusal_cost", "--report-only"],
      ["refusal_cost/REFUSAL_COST.md"], ["refusal_cost/blocks.json"]),
     ("WP11c parameters", T / "validation", ["queue_fit.py", "--calibration", "calibration_v3"],
@@ -202,6 +208,13 @@ STEPS = [
     ("H11's sample size (a simulation)", T / "h11",
      ["h11_power.py", "--made", "power", "--pilot", "pilot", "--plan", "pilot_plan.json", "--out", "power/POWER.md"],
      ["power/POWER.md"], []),
+    ("H11", T / "h11",
+     ["h11_score.py", "score", "--plan", "main_plan.json", "--runs", "main/runs", "--expected", "main_expected.csv",
+      "--title", "H11", "--out", "main/H11.md"], ["main/H11.md"], []),
+    ("H11, counted a second time", T / "h11_recount",
+     ["recount.py", "--plan", "../h11/main_plan.json", "--runs", "../h11/main/runs", "--expected",
+      "../h11/main_expected.csv", "--report", "../h11/main/H11.md", "--title", "H11", "--out", "RECOUNT.md"],
+     ["RECOUNT.md"], []),
     ("H11's planner with a forecast (a simulation)", T / "h11_foresight",
      ["foresight.py", "compare", "--plan", "../h11/main_plan.json", "--expected", "../h11/main_expected.csv", "--out",
       "FORESIGHT.md"], ["FORESIGHT.md"], []),
@@ -224,8 +237,9 @@ def run(step, strict: bool = False) -> tuple[str, str]:
     if untracked:   # git diff ignores an untracked file: it would read as identical
         return "failed", f"not tracked by git, so nothing to compare with: {', '.join(untracked)}"
     t0 = time.time()
+    # A report printed on Windows' console encoding would stop at its first minus sign
     proc = subprocess.run([sys.executable, *cmd], cwd=cwd, capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
+                          encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     if proc.returncode != 0:
         return "failed", proc.stderr.strip().splitlines()[-1] if proc.stderr.strip() else f"exit {proc.returncode}"
     stat = subprocess.run(["git", "diff", "--ignore-cr-at-eol", "--stat", "--", *paths], cwd=REPO,
