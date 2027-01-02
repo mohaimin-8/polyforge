@@ -49,7 +49,8 @@ version predated the evidence site, the AWS sittings and the caption gate.)
 - [ ] Programme 2's later protocols are git-only, each fixed in public before its
       runs: H9 by its push (`research/registration/PROTOCOL_LOAD.md`), and by two public
       time stamps each H10 (`PROTOCOL_MEMORY.md`, same folder), its check
-      (`CHECK_REQUESTS.md`), WP11c (`testbed/validation/PROTOCOL_V3.md`), H11
+      (`CHECK_REQUESTS.md`), H12 (`PROTOCOL_QUEUE.md`), WP11c
+      (`testbed/validation/PROTOCOL_V3.md`), H11
       (`testbed/h11/PROTOCOL_H11.md`) and the GPU test (`testbed/gpu/PROTOCOL_GPU.md`).
       **Human:** add them to the post-run registration as well.
 - [x] OSF mirror registered 2026-09-19: **https://doi.org/10.17605/OSF.IO/DYZKV**
@@ -147,7 +148,7 @@ the records say now, the level-field campaigns and programme 2 included.
 made bare, no record left uncited and no figure left out. The manuscripts are
 `research/paper-jss/` (programme 1) and `research/paper-p2/` (programme 2, a
 draft); the FGCS draft (`research/paper/`) is superseded. Not in the texts yet: the
-results since 2026-12-27 (WP11c, WP14, H10 with its check, H11), where the thesis and
+results since 2026-12-27 (WP11c, WP14, H10 with its check, H11, H12), where the thesis and
 `research/paper-p2/` still say pending, H8 among them. Left for the author: the e-mail
 address and funding statement there, and the red fields on the thesis's first pages
 with its date (`thesis/README.md` lists them).

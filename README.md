@@ -6,7 +6,7 @@ Its controller observes tenant traffic, classifies workload behavior, and decide
 
 **Start here**: [docs/INDEX.md](docs/INDEX.md) (documentation map) · [ARCHITECTURE.md](ARCHITECTURE.md) (system tour) · [research/analysis/RECORDS_INDEX.md](research/analysis/RECORDS_INDEX.md) (every record, generated) · [research/analysis/RESULTS_MASTER.md](research/analysis/RESULTS_MASTER.md) (reconciled summary of the contested results) · [eval/README.md](eval/README.md) (evaluation + results) · [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/adr/](docs/adr/) (design decisions)
 
-## Where the research stands (2027-01-01)
+## Where the research stands (2027-01-02)
 
 **In short.** The project set out to show that deciding replicas, semantic cache and
 model tier together beats controlling each layer on its own. Its registered campaigns do
@@ -40,7 +40,8 @@ other cost 42.5% more than one decision about both, and 4.4% more when they are 
   public random round after its protocol was public, and all twenty tests passed
   (`RESULTS_REFUSAL.md`): joint search gained 5.5 to 20.3%, and when the replicas are
   decided first, and the gateway then decides on what has just been ordered, 64 to 92% of
-  that gain comes back without a joint search.
+  that gain comes back without a joint search. Measured since on the testbed, a refused
+  request takes 0.07% of a served one's processor time (`testbed/measure/refusal_cost/REFUSAL_COST.md`).
 - **Programme 2** ([research/PROGRAMME2.md](research/PROGRAMME2.md)) asks when joint
   control can matter at all. An interaction index (the range of what is left of a
   decision's objective after each knob's own effect is removed) bounds what per-knob
@@ -57,8 +58,10 @@ other cost 42.5% more than one decision about both, and 4.4% more when they are 
   joint control were equal on plant A; joint control was not better on plant B, at a demand that one replica can
   serve. H11, the live campaign in place of H8, supported nine of ten (`testbed/h11/main/H11.md`); that a planner
   gains from seeing the waiting requests is the one it did not. In simulation it does under heavy load (H10 and its
-  check, `research/registration/requests/SCORE.md`); why the two differ is the last open question (H12). The
-  manuscript (`research/paper-p2/`) is a draft that still marks these results as pending.
+  check, `research/registration/requests/SCORE.md`). H12 says when (`research/registration/queue/SCORE.md`, seven of
+  seven claims): a planner that is not told what waits costs 0.2% more at the demand of the six campaigns, 8.1% more at 4
+  times and 17.5% more at 16 times that demand, and most of what H10's planner had lost came from a wrong law that it
+  could not correct. The manuscript (`research/paper-p2/`) is a draft that does not have these results yet.
 
 ### What the 2026-09-26 audit changed
 

@@ -117,7 +117,7 @@ What the full campaigns say (2026-11-17; exploratory, except H9 of 2026-12-25):
   and the tail slope partly (0.09 of 0.20 and 0.13 of 0.20; each first-order index is uncertain by
   about +-0.12 at N = 128). The gain is positive in 1,023 of the 1,024 plants.
 
-Status at the deadline (2026-11-20 14:00), one line per work package of the plan:
+Status on 2027-01-02, one line per work package of the plan (its deadline was 2026-11-20 14:00):
 
 | WP | state | where it stands |
 |---|---|---|
@@ -153,8 +153,9 @@ Status at the deadline (2026-11-20 14:00), one line per work package of the plan
 
 What is left is the author's, in this order (each step names the file that prepares it):
 
-1. WP14 and H11 are done (rows above). `PROTOCOL_V3.md`, `PROTOCOL_MEMORY.md`, `PROTOCOL_GPU.md` and `PROTOCOL_H11.md` have time
-   stamps and no entry on OSF; registering them there, marked as late, is the author's.
+1. WP14, H11 and H12 are done (rows above). `PROTOCOL_V3.md`, `PROTOCOL_MEMORY.md` with its check `CHECK_REQUESTS.md`,
+   `PROTOCOL_QUEUE.md`, `PROTOCOL_GPU.md` and `PROTOCOL_H11.md` have time stamps and no entry on OSF; registering them
+   there, marked as late, is the author's.
 2. The deposit: rebuild it from the latest pushed commit into a folder of its own
    (`python scripts/bundle_programme2.py --audit research/out/PolyForge_Audit_2026-11-11_scripts --out research/out/zenodo-<commit>`;
    `research/out/` is not tracked, and every deposit holds the audit's scripts under `audit_scripts/`;
@@ -175,7 +176,7 @@ What is left is the author's, in this order (each step names the file that prepa
 5. WP17's main runs (H8): registered late (https://osf.io/mzetn) and not run. The author decided on 2026-12-28 to run
    H11 in their place (`testbed/h11/PROTOCOL_H11.md`), for the reasons in `testbed/hvpa/DEVIATIONS.md`. WP19's steps
    2 and 3 need a GPU cluster.
-6. WP14 and H11 are scored: fill the paper's `[pending: ...]` results (`research/paper-p2/`, which
+6. WP14, H11 and H12 are scored: fill the paper's `[pending: ...]` results (`research/paper-p2/`, which
    chapter 9 of the thesis includes), build the arXiv archive (`make_arxiv.py`), post it, and write to
    the outside readers. Merging `research-v2` into `main` was done on 2026-12-21 (724dc42); the thesis
    (`thesis/report/`, drift 0/0/0) and the JSS manuscript were brought to the records the same day.

@@ -29,15 +29,16 @@ detail — every record, the hypotheses it names, and whether the gate rebuilds 
 | [REPRODUCE.md](REPRODUCE.md) | **How to verify every published number** — run this first |
 | [DEMO.md](DEMO.md) | **How to demonstrate PolyForge live**: the platform, the controller comparison, a kind cluster, the evidence gate; what each result means |
 
-## 2. Live status (2027-01-01)
+## 2. Live status (2027-01-02)
 
 Programme 1's engineering is finished (its Phase 4, the AWS rerun, was not funded). The
 thesis, its slides and two manuscripts are written to the current record. Programme 2's confirmatory
 campaigns have run and are scored: the load test H9 (`../research/registration/load/SCORE.md`), WP14
 (`../research/registration/confirmatory/score/SCORE.md`), H10 with its check (`../research/registration/memory/SCORE.md`,
 `../research/registration/requests/SCORE.md`) and the live one, H11 (`../testbed/h11/main/H11.md`), which was run in
-place of H8 for the reasons in `../testbed/hvpa/DEVIATIONS.md`. The last, H12, is being prepared. The texts do not have
-the results of WP14 and H11 yet and say that they are pending.
+place of H8 for the reasons in `../testbed/hvpa/DEVIATIONS.md`. The last, H12, says from which load on a planner has to
+be told the requests that wait (`../research/registration/queue/SCORE.md`). The texts do not have the results since
+2026-12-27 yet; where they wait for one, they say that it is pending.
 
 | Document | What it is |
 |---|---|
