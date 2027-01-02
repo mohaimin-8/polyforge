@@ -166,10 +166,9 @@ What is left is the author's, in this order (each step names the file that prepa
    `research/out/` is not tracked, and every deposit holds the audit's scripts under `audit_scripts/`;
    the bundler refuses a folder holding another deposit), check it against its manifest and the commit's tree,
    then publish that zip on Zenodo (its `deposit.json` holds the metadata, licence MIT as the author chose).
-   Only the folder named after the latest pushed commit is to be published. All older ones are superseded, above all
-   `research/out/zenodo/` (built from e172c25, whose reproduction predates its fix of 2026-11-20, which read a run
-   outside a git checkout as identical) and `research/out/zenodo-23b718e/` (built from C, cc-by-4.0). After WP14, a
-   new version with `--confirmatory`, into a folder of its own again.
+   Only the folder named after the latest pushed commit is to be published; every older one is superseded. WP14's
+   sealed artifact is in the tree (`research/registration/confirmatory/`), so `--confirmatory` is not needed. Until
+   the texts hold the last results, build with `--drafts`; the final texts then go in as a new version.
 3. WP20: fill `codecheck.yml`'s `paper` fields and request a CODECHECK; declare the tolerances in
    `testbed/REPLICATION.md` and send it to a site B. Part A's proposal is our own 95% interval, which a
    site whose true values equal ours misses about one time in six per metric;

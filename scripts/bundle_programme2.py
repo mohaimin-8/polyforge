@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import textwrap
 import zipfile
 from collections.abc import Iterator
 from datetime import date, datetime, timezone
@@ -52,9 +53,18 @@ SEAL_LINE = re.compile(r"([0-9a-f]{64})  (\S.*)")
 # record say the same (the author's choice, 2026-11-21; it was cc-by-4.0 until then). Third-party
 # data keep their own terms, listed in research/DATA_LICENCES.md.
 LICENCE = "mit"
+TITLE = ("PolyForge programme 2: joint and separate autoscaling for multi-tenant LLM serving (code, protocols, "
+         "run data, reports)")
+# What a reader who knows nothing of the project needs first; opens the record's description and the zip's guide.
+STUDY = ("PolyForge asks when a platform that serves language models and ordinary requests for many tenants gains "
+         "from deciding its replicas, its cache and its model tier together, and when a separate autoscaler for each "
+         "does as well. Programme 2 answers with a theory of what separate decisions can lose, with simulations, with "
+         "live runs on Kubernetes and with a test on two T4 graphics cards. The protocol of every registered claim "
+         "was public before its runs.")
 DRAFTS = ("The manuscripts, the thesis and its slides in the tree are drafts from before the last results; where they "
           "differ from the records, the records are right.")
-KEYWORDS = ["kubernetes", "autoscaling", "LLM serving", "joint control", "interaction index",
+GUIDE_WIDTH = 110                            # characters in a line of the zip's README.md
+KEYWORDS = ["kubernetes", "autoscaling", "LLM serving", "multi-tenancy", "joint control", "interaction index",
             "vertical pod autoscaling", "pre-registration", "reproducibility"]
 
 
@@ -171,6 +181,7 @@ def guide(sha: str, drafts: bool, sealed: bool = False) -> str:
     """README.md of the zip: what a reader opens first."""
     lines = [
         "# PolyForge, programme 2: what is in this deposit", "",
+        *textwrap.wrap(STUDY, GUIDE_WIDTH), "",
         f"- `repository/`: every tracked file of {REPOSITORY} at commit `{sha}`.",
         "- `audit_scripts/`: the scripts of the audit of November 2026, which the repository does not track.",
         *(["- `confirmatory/`: the confirmatory campaign's sealed workflow artifact."] if sealed else []),
@@ -179,12 +190,13 @@ def guide(sha: str, drafts: bool, sealed: bool = False) -> str:
         "file that holds it, the failed ones too, and what the records do not show.",
         "`repository/research/PROGRAMME2.md` leads from each piece of work to its files, and",
         "`repository/docs/PUSH_ANCHORS.md` says when GitHub received each protocol.", "",
-        *([DRAFTS, ""] if drafts else []),
+        *([*textwrap.wrap(DRAFTS, GUIDE_WIDTH), ""] if drafts else []),
         "## Rebuild every report and compare it", "",
         "In `repository/`, with git and Python 3.13 (the comparison uses git, so the files are committed once):", "",
         "```", "git init -q && git add -A",
         "git -c user.name=deposit -c user.email=deposit@invalid commit -qm deposit",
         "pip install -r research/requirements-campaigns.txt", "python scripts/reproduce_programme2.py", "```", "",
+        "On Windows, unpack the zip into a folder with a short path: some file names are long.", "",
         "`repository/docs/REPRODUCE.md` says how long it takes and which reports differ in their last digits from one",
         "processor to another. `repository/research/DATA_LICENCES.md` names the data of others and their terms.", "",
     ]
@@ -240,20 +252,20 @@ def deposit(sha: str, people: list[dict], counts: dict, audit_name: str, today: 
     if "confirmatory" in counts:
         parts.append(f"confirmatory/, the confirmatory campaign's workflow artifact ({counts['confirmatory']} files)")
     meta = {
-        "title": "PolyForge programme 2: code, protocols, run data and audit scripts",
+        "title": TITLE,
         "upload_type": "dataset",
         "version": sha[:12],
-        "description": ("Programme 2 of PolyForge: " + "; ".join(parts) + ". README.md is a short guide; "
-                        "research/EVIDENCE.md in repository/ lists every registered claim with its numbers and its "
-                        "verdict. " + (f"{DRAFTS} " if drafts else "") + "MANIFEST.sha256 gives every file's "
-                        "sha256. In repository/ (a git archive: commit its files once, git init -q && git add -A && "
-                        "git -c user.name=deposit -c user.email=deposit@invalid commit -qm deposit, or clone "
-                        "that commit), with Python 3.13 and pip install -r research/requirements-campaigns.txt, "
-                        "python scripts/reproduce_programme2.py rebuilds every report from the committed data and "
-                        "compares it with the committed text; "
-                        "research/PROGRAMME2.md maps the work packages to their files; "
-                        "research/DATA_LICENCES.md names the third-party data included and those fetched by "
-                        "script."),
+        "description": "\n\n".join([
+            STUDY,
+            "This record holds " + "; ".join(parts) + ". README.md is a short guide; research/EVIDENCE.md in "
+            "repository/ lists every registered claim with its numbers and its verdict, the failed ones too. "
+            + (f"{DRAFTS} " if drafts else "") + "MANIFEST.sha256 gives every file's sha256.",
+            "To rebuild every report from the committed data and compare it with the committed text: in repository/ "
+            "(a git archive: commit its files once, git init -q && git add -A && git -c user.name=deposit -c "
+            "user.email=deposit@invalid commit -qm deposit, or clone that commit), with Python 3.13 and pip install "
+            "-r research/requirements-campaigns.txt, run python scripts/reproduce_programme2.py.",
+            "research/PROGRAMME2.md maps the work packages to their files; research/DATA_LICENCES.md names the "
+            "third-party data included and those fetched by script."]),
         "creators": [c for c in people if "type" not in c],
         "keywords": KEYWORDS,
         "license": LICENCE,

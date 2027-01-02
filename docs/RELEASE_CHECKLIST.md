@@ -84,7 +84,10 @@ version predated the evidence site, the AWS sittings and the caption gate.)
       CSV files instead of databases), and the conference paper, the
       journal manuscript and the thesis cite this DOI for their run data. Rebuild
       with the command above, upload as *New version*, add the version DOI to the
-      list; citations do not change.
+      list; citations do not change. The builder now takes every tracked file with
+      the bytes of the last commit, whatever line ends a Windows checkout has (the
+      build of 2026-12-25 held 138 files with CRLF), and refuses a file changed
+      since the commit.
 - [ ] **Human:** publish programme 2's deposit as a record of its own
       (`scripts/bundle_programme2.py`; the steps are in `research/PROGRAMME2.md`).
 
