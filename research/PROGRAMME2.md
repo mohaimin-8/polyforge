@@ -3,6 +3,10 @@
 Programme 1 ends at tag `programme-1-final`. Programme 2 follows the plan
 `PolyForge_Q1_Research_Plan_v2_detailed_2026-11-12.md` (outside the repository). Everything below is
 **exploratory** until a registration says otherwise; proofs are drafts until a second person reads them.
+Every registered claim with what came out of it, the failed ones too, is on one page: `EVIDENCE.md`
+(`python research/evidence.py` reads it from the score files). "Committed before the runs" below means the
+author's clock; GitHub received the predictions of WP11, WP11b, WP12 and WP17's pilot only after their first
+runs (`docs/PUSH_ANCHORS.md`).
 
 | work package | directory | run | result |
 |---|---|---|---|
@@ -57,7 +61,7 @@ pushing a branch `offload/<campaign>`), while the laptop keeps the live campaign
 with the CI run named.
 
 Tests: `python -m pytest research/theory research/control2 research/plant2 research/population
-research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity research/gpu research/paper-p2 tools/index-probe research/registration research/test_run_queue.py research/test_offload.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q`
+research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity research/gpu research/paper-p2 tools/index-probe research/registration research/test_run_queue.py research/test_offload.py research/test_evidence.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q`
 (CI runs the same line), and `python -m pytest testbed -q` in a process of its own (CI runs it too
 since 2026-11-20).
 
