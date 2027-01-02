@@ -174,7 +174,7 @@ an llm-d-class data plane executing each tenant's share.
 - Semantic caching, offline→online adaptation: <https://arxiv.org/abs/2508.07675>
 - Faro (SLO-aware on-prem inference clusters): <https://arxiv.org/abs/2409.19488>
 - BurstGPT: <https://arxiv.org/abs/2401.17644> · prompt-cache audit: <https://arxiv.org/abs/2502.07776>
-- llm-d (K8s-native distributed inference; workload autoscaling, hierarchical KV offload): <https://github.com/llm-d/llm-d> · <https://llm-d.ai/docs/guide/Installation/workload-autoscaling>
+- llm-d (K8s-native distributed inference; workload autoscaling, hierarchical KV offload): <https://github.com/llm-d/llm-d> · <https://llm-d.ai/docs/0.7/well-lit-paths/workload-autoscaling>
 - AIBrix (ByteDance; LoRA management, SLO-aware pod autoscaling): <https://github.com/vllm-project/aibrix>
 - NVIDIA Dynamo (disaggregated prefill/decode serving): <https://github.com/ai-dynamo/dynamo>
 - Kubernetes Gateway API Inference Extension (WG-Serving): <https://github.com/kubernetes-sigs/gateway-api-inference-extension>
