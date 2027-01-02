@@ -10,7 +10,7 @@ two campaigns whose first run preceded their protocol's first commit
 For every experiment config that names a PREREG_*.md, this compares:
 
 * the protocol's FIRST commit time (committer clock; the push event that is
-  the true anchor lives on GitHub and cannot be recovered from a clone), with
+  the true anchor is in GitHub's log, which `push_anchors.py` reads), with
 * the campaign's first `runs.recorded_at` -- from its DuckDB when present (the
   archive tier; restore it from Zenodo), else from a committed run export
   that carries the column, or
