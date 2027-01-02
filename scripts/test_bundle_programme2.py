@@ -72,6 +72,15 @@ def test_the_deposit_holds_the_commit_the_audit_scripts_and_a_manifest_of_both(t
     assert not list((tmp_path / "out").glob("*.partial"))
 
 
+def test_the_record_and_the_guide_begin_with_what_the_study_asks(tmp_path, inputs):
+    zpath, _, meta = build(*inputs, tmp_path / "out")
+    assert meta["description"].startswith(bundle.STUDY + "\n\n")
+    with zipfile.ZipFile(zpath) as zf:
+        guide = zf.read("README.md").decode("utf-8").splitlines()
+    assert guide[0].startswith("# PolyForge") and " ".join(guide[2:guide.index("", 2)]) == bundle.STUDY
+    assert "LLM serving" in meta["title"]
+
+
 def test_the_guide_names_only_files_that_the_repository_has():
     text = bundle.guide("0" * 40, drafts=True)
     named = re.findall(r"`repository/([\w./-]+)`", text)

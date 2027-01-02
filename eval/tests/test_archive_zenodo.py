@@ -14,8 +14,13 @@ Run: python -m pytest eval/tests/test_archive_zenodo.py -q
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 import re
+import subprocess
+import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -86,6 +91,50 @@ def test_the_bundler_can_fail():
     fake = Path(EVAL_DIR / "results" / "wave4_jointstress_PROBE_MOCK.duckdb")
     assert az.is_not_evidence(fake)
     assert not az.is_not_evidence(EVAL_DIR / "results" / "raw_sim_v2.duckdb")
+
+
+@pytest.fixture
+def small_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A repository of one commit that the builder takes for its own: a table, a binary file, a page; one database
+    that git does not hold."""
+    repo = tmp_path / "repo"
+    (repo / "eval" / "results").mkdir(parents=True)
+    (repo / "docs").mkdir()
+    (repo / "eval" / "results" / "runs.csv").write_bytes(b"run,J\n1,0.5\n")
+    (repo / "eval" / "results" / "plot.png").write_bytes(b"\x89PNG\r\n\x1a\n\0")
+    (repo / "docs" / "GUIDE.md").write_bytes(b"# Guide\n")
+    git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "core.autocrlf=false"]
+    for command in (["init", "-q"], ["add", "."], ["commit", "-qm", "init"]):
+        subprocess.run([*git, *command], cwd=repo, check=True)
+    (repo / "eval" / "results" / "runs.duckdb").write_bytes(b"DUCK\r\n")
+    for name, value in {"REPO_DIR": repo, "EVAL_DIR": repo / "eval", "INCLUDE": ["results/*"],
+                        "REPO_INCLUDE": ["docs/GUIDE.md"], "CREATORS_FILE": repo / "creators.json",
+                        "gated_records": list, "evidence_dirs": list}.items():
+        monkeypatch.setattr(az, name, value)
+    monkeypatch.setattr(sys, "argv", ["archive_zenodo.py", "--out", str(tmp_path / "out")])
+    return repo
+
+
+def test_every_tracked_file_goes_in_with_gits_own_bytes(tmp_path, small_repository):
+    """A Windows checkout holds some texts with CRLF where the commit has LF. The record promises a comparison
+    byte for byte, and the build of 2026-12-25 carried 138 such files."""
+    (small_repository / "eval" / "results" / "runs.csv").write_bytes(b"run,J\r\n1,0.5\r\n")
+    az.main()
+    bundle, = (tmp_path / "out").glob("*.zip")
+    with zipfile.ZipFile(bundle) as z:
+        held = {n: z.read(n) for n in z.namelist()}
+    manifest = json.loads(held.pop("MANIFEST.sha256.json"))
+    assert held == {"results/runs.csv": b"run,J\n1,0.5\n", "results/plot.png": b"\x89PNG\r\n\x1a\n\0",
+                    "results/runs.duckdb": b"DUCK\r\n", "docs/GUIDE.md": b"# Guide\n"}
+    assert manifest == {n: hashlib.sha256(data).hexdigest() for n, data in held.items()}
+
+
+def test_a_file_changed_since_the_commit_stops_the_build(tmp_path, small_repository, capsys):
+    (small_repository / "docs" / "GUIDE.md").write_bytes(b"# Guide, edited\n")
+    with pytest.raises(SystemExit):
+        az.main()
+    assert "docs/GUIDE.md" in capsys.readouterr().out
+    assert not list((tmp_path / "out").glob("*.zip"))
 
 
 def test_every_pre_registration_is_in_the_deposit():
