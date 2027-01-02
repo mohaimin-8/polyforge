@@ -54,4 +54,5 @@ section 20). H9 has 300 new ones. Each cell is J(arm) - J(joint) in % of J(joint
 A second program, which shares no code with `load_score.py`, read the draw and `load/runs.csv.gz`. D, the master
 seed, every demand seed and the round follow from the protocol's rules; the seven means, intervals, p-values
 and Holm p-values are the scorer's. Wilcoxon's signed-rank test and a sign-flip test on the same sums
-support the same seven claims.
+support the same seven claims. That program was not kept. `test_load_record.py`, written from the protocol's
+text on 2 January 2027, counts the same again whenever the tests run.
