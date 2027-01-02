@@ -42,7 +42,8 @@ other cost 42.5% more than one decision about both, and 4.4% more when they are 
   decided first, and the gateway then decides on what has just been ordered, 64 to 92% of
   that gain comes back without a joint search. Measured since on the testbed, a refused
   request takes 0.07% of a served one's processor time (`testbed/measure/refusal_cost/REFUSAL_COST.md`).
-- **Programme 2** ([research/PROGRAMME2.md](research/PROGRAMME2.md)) asks when joint
+- **Programme 2** ([research/PROGRAMME2.md](research/PROGRAMME2.md); every registered claim with its
+  verdict: [research/EVIDENCE.md](research/EVIDENCE.md)) asks when joint
   control can matter at all. An interaction index (the range of what is left of a
   decision's objective after each knob's own effect is removed) bounds what per-knob
   search can lose on that decision; the bound applied to 96.5% of 1,436,736 logged

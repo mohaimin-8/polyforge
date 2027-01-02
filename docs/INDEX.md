@@ -47,6 +47,7 @@ they say that it is pending.
 | [../thesis/report/](../thesis/report/) | **The thesis.** Chapter 7 reports the level-field campaigns, chapter 9 programme 2 (it shares its text with the manuscript) |
 | [../thesis/slides/](../thesis/slides/) | The defence slides |
 | [../research/PROGRAMME2.md](../research/PROGRAMME2.md) | Programme 2: the state of every work package, and what is left |
+| [../research/EVIDENCE.md](../research/EVIDENCE.md) | Programme 2: every registered claim with its numbers, its verdict and its score file, and what the records do not show |
 | [../research/paper-jss/](../research/paper-jss/) | Manuscript on programme 1's registered campaigns |
 | [../research/paper-p2/](../research/paper-p2/) | Programme 2's manuscript, a draft for the preprint |
 | [../research/paper/](../research/paper/) | The FGCS draft of September 2026. Superseded: the claim in its title is withdrawn |
