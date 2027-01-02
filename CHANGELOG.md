@@ -21,6 +21,10 @@ In the repository, not yet in the published images.
   the running configuration, sweeps repeated until no tenant changes, and demand
   counted from stored requests, so that several control-plane pods no longer make
   the planner read a fraction of a tenant's traffic.
+- The OpenID Connect login client (`internal/auth`) refuses an ID token without a
+  subject, an expiry or a time of issue, a token made out to another client, and a
+  provider that names another issuer; it reads at most 1 MiB of an answer. No
+  service uses this client yet (ADR 0010).
 - Dependency updates: gRPC, `golang.org/x/crypto`, `klauspost/compress`.
 
 ## 1.0.2 (2026-10-22)
