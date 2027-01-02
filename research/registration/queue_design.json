@@ -351,23 +351,23 @@
   },
   "H12d": {
    "measure": "J",
-   "claim": "told the queue and with a tuned headroom, the planner with the registered law costs less than 10% more than the one with the plant's law",
+   "claim": "told the queue and with a tuned headroom, the planner with the registered law costs less than 5% more than the one with the plant's law",
    "contrasts": [
     {
      "load 4": {
-      "joint_sees": 1.1,
+      "joint_sees": 1.05,
       "joint_told": -1
      }
     },
     {
      "load 8": {
-      "joint_sees": 1.1,
+      "joint_sees": 1.05,
       "joint_told": -1
      }
     },
     {
      "load 16": {
-      "joint_sees": 1.1,
+      "joint_sees": 1.05,
       "joint_told": -1
      }
     }

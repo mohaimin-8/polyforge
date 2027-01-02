@@ -27,7 +27,7 @@ UNSEEN, TOLD, FRESH, AHEAD, SEES = tuning.ARMS
 LIGHTEST, HEAVIEST = (tuning.name_of(tuning.LOADS[i]) for i in (0, -1))
 WITH_WORK = [tuning.name_of(load) for load in (4.0, 8.0, 16.0)]     # the loads that keep the replicas busy
 WORKLOADS, ALPHA = 400, 0.05
-MUCH = 0.10                 # beside MARGIN, H10's 2%
+MUCH, LITTLE = 0.10, 0.05   # beside MARGIN, H10's 2%
 
 
 def below(setting: str, arm: str, than: str, by: float) -> Sums:
@@ -45,9 +45,9 @@ def tests() -> dict[str, dict]:
                      "sees by more than 2%", [c for arm in others for c in within(LIGHTEST, arm, SEES)]),
         "H12c": test("in between the sight is worth less: with the plant's law, more than 2% and less than 10%",
                      [above(four, AHEAD, SEES, MARGIN), below(four, AHEAD, SEES, MUCH)]),
-        "H12d": test("told the queue and with a tuned headroom, the planner with the registered law costs less than "
-                     "10% more than the one with the plant's law",
-                     [below(load, TOLD, SEES, MUCH) for load in WITH_WORK]),
+        "H12d": test("told the queue and with a tuned headroom, the planner with the registered law costs less than 5% "
+                     "more than the one with the plant's law",
+                     [below(load, TOLD, SEES, LITTLE) for load in WITH_WORK]),
         "H12e": test("the sight is worth more than the law: a planner that is told the queue and has the registered "
                      "law costs less than one that has the plant's law and is not told",
                      [above(load, AHEAD, TOLD) for load in WITH_WORK]),
