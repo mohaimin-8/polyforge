@@ -7,8 +7,8 @@
 #                   -> artifact "tuning"
 #   queue/zoom*     before the protocol: new configurations near the better headroom (queue_zoom.py), on 15 workloads;
 #   queue/best*     the best of them on the others -> artifact "tuning" of each
-#   queue/settle*   before the protocol: the headrooms once more, close to what then stands (queue_settle.py)
-#                   -> artifact "tuning"
+#   queue/settle-N  before the protocol: the headrooms again, near what then stands, as round N of the tuning
+#                   (queue_settle.py) -> artifact "tuning"
 #   queue/explore*  before the protocol: the tuned planners on WP9's held-out workloads, which have been looked at
 #                   -> artifact "explored"
 #   queue/rehearse* before the draw: the campaign's own way through, on two workloads of a made-up seed
@@ -40,6 +40,7 @@ env:
     (startsWith(github.ref_name, 'queue/zoom') || startsWith(github.ref_name, 'queue/best')) && 'queue_zoom.py' ||
     'queue_tuning.py' }}
   BEST: ${{ startsWith(github.ref_name, 'queue/best') && '--best' || '' }}
+  SETTLE: ${{ startsWith(github.ref_name, 'queue/settle-') && 'yes' || '' }}
   KIND: ${{ startsWith(github.ref_name, 'queue/explore') && 'explored' ||
     startsWith(github.ref_name, 'queue/rehearse') && 'rehearsal' || 'campaign' }}
 
@@ -67,9 +68,10 @@ jobs:
       - name: This shard's tuning runs
         env:
           SHARD: ${{ matrix.shard }}
-        run: >
-          python "research/registration/$STAGE" tune $BEST --shard "$SHARD" --shards "$SHARDS"
-          --out "rows/$SHARD.csv.gz" --processes 4
+        run: |
+          way=($BEST); if [ -n "$SETTLE" ]; then way=(--round "${GITHUB_REF_NAME#queue/settle-}"); fi
+          python "research/registration/$STAGE" tune "${way[@]}" --shard "$SHARD" --shards "$SHARDS" \
+            --out "rows/$SHARD.csv.gz" --processes 4
       - uses: actions/upload-artifact@v4
         with:
           name: rows-${{ matrix.shard }}
@@ -94,7 +96,9 @@ jobs:
           pattern: rows-*
           path: shards
       - name: Every run there once, and the choices
-        run: python "research/registration/$STAGE" select $BEST --rows shards --out tuning
+        run: |
+          way=($BEST); if [ -n "$SETTLE" ]; then way=(--round "${GITHUB_REF_NAME#queue/settle-}"); fi
+          python "research/registration/$STAGE" select "${way[@]}" --rows shards --out tuning
       - uses: actions/upload-artifact@v4
         with:
           name: tuning

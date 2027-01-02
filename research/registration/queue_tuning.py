@@ -147,7 +147,7 @@ def write_json(path: Path, chosen: Mapping) -> None:
     path.write_text(json.dumps(chosen, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
-def parsed(argv: list[str] | None, about: str, *flags: str) -> argparse.Namespace:
+def parsed(argv: list[str] | None, about: str, *flags: str, number: str | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=about)
     sub = ap.add_subparsers(dest="cmd", required=True)
     t, s = sub.add_parser("tune"), sub.add_parser("select")
@@ -159,6 +159,8 @@ def parsed(argv: list[str] | None, about: str, *flags: str) -> argparse.Namespac
         each.add_argument("--out", type=Path, required=True)
         for flag in flags:
             each.add_argument(flag, action="store_true")
+        if number:
+            each.add_argument(number, type=int, required=True)
     return ap.parse_args(argv)
 
 

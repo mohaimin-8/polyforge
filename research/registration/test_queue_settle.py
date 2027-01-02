@@ -63,6 +63,13 @@ def test_a_run_has_the_standing_configuration_with_the_headroom_asked_for(standi
     assert settle.run(job, standing)["J"] == tuning.scored(HEAVY, "joint_ahead", params, job.workload)["J"]
 
 
+def test_a_round_begins_from_what_the_one_before_it_chose(tmp_path, monkeypatch):
+    for name, value in (("chosen.json", 3), ("settled-4.json", 4), ("settled-5.json", 5)):
+        (tmp_path / name).write_text(json.dumps(value), encoding="utf-8")
+    monkeypatch.setattr(settle, "QUEUE", tmp_path)
+    assert [settle.what_stands(number) for number in (4, 5, 6)] == [3, 4, 5]
+
+
 def test_what_stands_is_kept_unless_another_headroom_did_better(few_jobs, standing):
     nearest = min({j.headroom for j in few_jobs}, key=lambda h: abs(h - 0.6))
     better = settle.settled(table(few_jobs, best=nearest, at_best=0.9), standing)[HEAVY]["joint_told"]
@@ -91,16 +98,16 @@ def test_the_largest_fall_is_that_of_the_planner_that_gained_most(few_jobs, stan
 
 
 def test_shards_that_lack_a_run_are_refused_and_all_of_them_make_the_choice(few_jobs, standing, tmp_path, monkeypatch):
-    (tmp_path / "standing.json").write_text(json.dumps(standing), encoding="utf-8")
-    monkeypatch.setattr(settle, "STANDING", tmp_path / "standing.json")
+    (tmp_path / settle.choices_of(4)).write_text(json.dumps(standing), encoding="utf-8")
+    monkeypatch.setattr(settle, "QUEUE", tmp_path)
     rows = table(few_jobs, best=1.6, at_best=0.5)
     for i in range(3):
         (tmp_path / "shards" / str(i)).mkdir(parents=True)
         knobs.write_csv(rows[i::3], tmp_path / "shards" / str(i) / "rows.csv.gz")
-    made = settle.select(tmp_path / "shards", tmp_path / "out")
+    made = settle.select(tmp_path / "shards", tmp_path / "out", 5)
     assert {pick["params"]["headroom"] for of in made.values() for pick in of.values()} == {1.6}
-    assert json.loads((tmp_path / "out" / settle.SETTLED).read_text(encoding="utf-8")) == made
-    assert (tmp_path / "out" / settle.SETTLING).exists()
+    assert json.loads((tmp_path / "out" / "settled-5.json").read_text(encoding="utf-8")) == made
+    assert (tmp_path / "out" / "settling-5.csv.gz").exists()
     knobs.write_csv(rows[2::3].iloc[1:], tmp_path / "shards" / "2" / "rows.csv.gz")
     with pytest.raises(SystemExit, match="exactly once"):
-        settle.select(tmp_path / "shards", tmp_path / "other")
+        settle.select(tmp_path / "shards", tmp_path / "other", 5)

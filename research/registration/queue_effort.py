@@ -28,7 +28,8 @@ import queue_tuning as tuning  # noqa: E402
 import queue_zoom  # noqa: E402
 
 QUEUE = HERE / "queue"
-ROUNDS = (tuning.CHOICES, queue_refine.REFINED, queue_zoom.CHOSEN, queue_settle.SETTLED)
+ROUNDS = (tuning.CHOICES, queue_refine.REFINED, queue_zoom.CHOSEN,
+          *(queue_settle.choices_of(number) for number in queue_settle.ROUNDS))
 REPORT = QUEUE / "TUNING.md"
 EFFORTS = (1, 2, 4, 8, 16, 32, 64)
 UNSEEN, TOLD, FRESH, AHEAD, SEES = tuning.ARMS
