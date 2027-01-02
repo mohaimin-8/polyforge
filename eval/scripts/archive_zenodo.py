@@ -96,6 +96,12 @@ REPO_INCLUDE = [
     "docs/commit-map*.txt",
     # Which campaigns ran after their protocol was committed, and the two that did not.
     "docs/REGISTRATION_LEDGER.md",
+    # The same order by GitHub's clock: the page, its table and the log that they were read from.
+    "docs/PUSH_ANCHORS.md",
+    "docs/push-anchors.csv",
+    "docs/push-log-*.csv.gz",
+    # What the measured cost of a refused request means for REFUSAL's records, and how that campaign ran.
+    "research/analysis/REFUSAL_NOTES.md",
     # RESULTS_SEPARATION_MT_V3.md reads its expensive rows from this artifact
     # (the 268,435,456-vector walk is ~2 h and cannot live in the gate). Ship it
     # or the deposit carries a record nobody can regenerate -- the same defect
@@ -171,7 +177,9 @@ DEPOSIT_METADATA = {
             "verdict can be audited against the hypothesis registered for its "
             "campaign. docs/REGISTRATION_LEDGER.md (included) names the two "
             "campaigns whose first run came before the commit of their "
-            "protocol, by 37 and 4 minutes. Restoring the DuckDB files into "
+            "protocol, by 37 and 4 minutes; docs/PUSH_ANCHORS.md (included) "
+            "gives GitHub's own time for every protocol and names nine that "
+            "reached GitHub only after their first run. Restoring the DuckDB files into "
             "eval/results/ of the PolyForge repository "
             "(https://github.com/mohaimin-8/polyforge) enables the archive "
             "tier of docs/REPRODUCE.md (included): scripts/reproduce.py then "

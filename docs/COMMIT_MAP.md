@@ -11,7 +11,8 @@ tooling trailer line from commit messages. Nothing else changed:
   The pre-registration rule — "the protocol was committed and pushed before
   its first run" — is a statement about *order and time*, and both survive
   the rewrite; `scripts/check_preregs.py` re-derives it from the rewritten
-  history and passes.
+  history and passes. (When GitHub received each protocol, by its own log and
+  through these maps, is in `PUSH_ANCHORS.md`: nine came after their first run.)
 - **Only the commit identifiers changed**, because a commit's hash covers
   its message.
 

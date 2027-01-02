@@ -401,9 +401,11 @@ git log --format="%h %ad %s" --date=iso -- research/analysis/PREREG_FAIR_J.md
 ```
 
 "The protocol, including the scoring script, was pushed to GitHub before the
-first run. `scripts/check_prereg_timing.py` checks this for every campaign in
-CI: of the 81 campaigns with run data, 79 ran after their protocol, and the two
-that did not are named in the script and the records."
+first run. `scripts/check_prereg_timing.py` compares every campaign in CI with the
+commit of its protocol: of the 81 campaigns with run data, 79 ran after it, and the two
+that did not are named in the script and the records. `docs/PUSH_ANCHORS.md` does the
+same with GitHub's own clock: seven more of the 66 protocols reached GitHub only after
+their first run, and all nine are named there."
 
 In `tmp/site/index.html` show `HYPOTHESIS_LEDGER`: 201 registered tests scored
 with a p-value; 109 passed as registered, 83 still pass after a strict correction

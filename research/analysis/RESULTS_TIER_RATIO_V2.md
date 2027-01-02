@@ -1,6 +1,6 @@
 # Tier-price ratio rerun at the CORRECTED GPU corner (1:1.475:1.518) — as measured
 
-Campaign of `PREREG_TIER_RATIO_V2.md` (pushed before the run); database `raw_sim_gpu_econ_v2.duckdb`, 1800 valid runs. Tests and pairing are the
+Campaign of `PREREG_TIER_RATIO_V2.md` (committed 3 minutes before the run; by GitHub's own log pushed only after it, `docs/PUSH_ANCHORS.md`, corrected 2027-01-02); database `raw_sim_gpu_econ_v2.duckdb`, 1800 valid runs. Tests and pairing are the
 frozen ones: 300 per-cell pairs per baseline, one-sample t on paired
 differences, alpha 0.01. The v1 headline matrix (published economy) is
 quoted beside each number for context, never in place of it.

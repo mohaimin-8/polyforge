@@ -45,7 +45,8 @@ Reproduce every report built from committed data and check it against the commit
 
 The deposit (WP16: one DOI with code, protocols, run data and the audit scripts):
 `python scripts/bundle_programme2.py --audit research/out/PolyForge_Audit_2026-11-11_scripts` (`--confirmatory <dir>` adds
-WP14's workflow artifact) writes the zip of one commit's tracked tree and the audit scripts, its `MANIFEST.sha256`
+WP14's workflow artifact a second time, `--drafts` says that the texts in the tree are older than the results) writes
+the zip of a short guide, one commit's tracked tree and the audit scripts, its `MANIFEST.sha256`
 and `deposit.json` to `research/out/zenodo/` (or `--out <dir>`); a folder holds one deposit, so the bundler refuses one that
 holds another commit's zip, and never replaces a built one. Publishing it on Zenodo is the author's step.
 
