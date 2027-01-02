@@ -76,7 +76,7 @@ def test_the_report_holds_the_tests_the_tables_and_no_empty_number(runs):
     before, after = scorer.explored(runs, DESIGN), scorer.report(runs, DESIGN, DRAW)
     for text in (before, after):
         assert f"{len(runs)} runs, 0 failed" in text and not re.search(r"\bnan\b", text)
-        assert "J(ahead) − 1.02 J(sees)" in text and "| `load 16` |" in text and "| both |" not in text
+        assert "J(fresh) − 2 J(ahead) + J(sees)" in text and "| `load 16` |" in text and "| both |" not in text
         for load in LOADS:
             means = " | ".join(f"{column(runs, load, arm).mean():.4f}" for arm in scorer.NAMES)
             assert f"| {load} | {means} |" in text

@@ -41,28 +41,29 @@ def jobs() -> list[Job]:
             for arm in tuning.ARMS for headroom in GRID]
 
 
-def share(shard: int, shards: int) -> list[Job]:
-    """One shard's jobs. It moves on by one with every workload, so that no shard has the slow planners."""
-    width = len(tuning.SETTINGS) * len(tuning.ARMS) * len(GRID)
-    return [job for k, job in enumerate(jobs()) if (k + k // width) % shards == shard]
-
-
 def run(job: Job, chosen: Mapping[str, Mapping[str, Mapping]]) -> dict:
     params = {**chosen[job.setting][job.arm]["params"], "headroom": job.headroom}
     return {**job._asdict(), **tuning.scored(job.setting, job.arm, params, job.workload)}
 
 
+def best_headrooms(rows: pd.DataFrame, chosen: Mapping[str, Mapping[str, Mapping]]
+                   ) -> dict[tuple[str, str], tuple[float, float]]:
+    """(load, planner) -> the lowest mean J among its own headroom and those of the runs, and the one that has it."""
+    mean = rows.groupby(["setting", "arm", "headroom"]).J.agg(lambda js: js.mean(skipna=False))
+    return {(setting, arm): min([(first["tuning_J"], first["params"]["headroom"]),
+                                 *((float(J), h) for h, J in mean[setting, arm].dropna().items())])
+            for setting, of in chosen.items() for arm, first in of.items()}
+
+
 def refined(rows: pd.DataFrame, chosen: Mapping[str, Mapping[str, Mapping]]) -> dict[str, dict[str, dict]]:
     """The choices with a better headroom where one was found, and with what had been drawn beside it."""
-    mean = rows.groupby(["setting", "arm", "headroom"]).J.agg(lambda js: js.mean(skipna=False))
+    best = best_headrooms(rows, chosen)
 
-    def best(setting: str, arm: str, first: Mapping) -> dict:
-        drawn = first["params"]["headroom"]
-        tuning_J, headroom = min([(first["tuning_J"], drawn),
-                                  *((float(J), h) for h, J in mean[setting, arm].dropna().items())])
+    def made(setting: str, arm: str, first: Mapping) -> dict:
+        tuning_J, headroom = best[setting, arm]
         return {"config": first["config"], "tuning_J": tuning_J, "params": {**first["params"], "headroom": headroom},
-                "drawn": {"headroom": drawn, "tuning_J": first["tuning_J"]}}
-    return {setting: {arm: best(setting, arm, first) for arm, first in of.items()} for setting, of in chosen.items()}
+                "drawn": {"headroom": first["params"]["headroom"], "tuning_J": first["tuning_J"]}}
+    return {setting: {arm: made(setting, arm, first) for arm, first in of.items()} for setting, of in chosen.items()}
 
 
 def first_choices() -> dict:
@@ -82,7 +83,8 @@ def main(argv: list[str] | None = None) -> int:
     args, started = tuning.parsed(argv, __doc__.splitlines()[0]), time.time()
     if args.cmd == "tune":
         work = partial(run, chosen=first_choices())
-        print(tuning.said(tuning.tune(share(args.shard, args.shards), args.out, args.processes, work), started))
+        todo = tuning.share(jobs(), args.shard, args.shards)
+        print(tuning.said(tuning.tune(todo, args.out, args.processes, work), started))
         return 0
     for setting, of in select(args.rows, args.out).items():
         for arm, pick in of.items():

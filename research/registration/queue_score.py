@@ -34,17 +34,18 @@ SCORE, EXPLORED = "SCORE.md", "EXPLORED.md"
 
 
 class Pair(NamedTuple):
-    """Two planners that differ in one thing, and what that is."""
+    """Two arms, and what lies between them."""
     more: str
     less: str
     what: str
 
 
-PAIRS = (Pair(AHEAD, SEES, "not being told the queue"),
-         Pair(FRESH, AHEAD, "nor carrying on what a step ahead leaves"),
-         Pair(UNSEEN, FRESH, "the registered law instead of the plant's"),
-         Pair(UNSEEN, TOLD, "not being told the queue, under the registered law"),
-         Pair(TOLD, SEES, "H10's planners: the law, and the queue as demand that comes again"),
+PAIRS = (Pair(AHEAD, SEES, "not being told the queue, with the plant's law"),
+         Pair(UNSEEN, TOLD, "not being told the queue, with the registered law"),
+         Pair(TOLD, SEES, "the registered law instead of the plant's, told the queue (H10's two planners)"),
+         Pair(UNSEEN, AHEAD, "the registered law instead of the plant's, not told the queue"),
+         Pair(AHEAD, TOLD, "the plant's law without the queue, instead of the queue with the registered law"),
+         Pair(FRESH, AHEAD, "not carrying on what one step ahead leaves to the next"),
          Pair(STATIC, SEES, "never moving"))
 
 

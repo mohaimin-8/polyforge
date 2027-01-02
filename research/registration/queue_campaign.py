@@ -1,7 +1,7 @@
 """PROTOCOL_QUEUE.md (H12): what a planner loses that does not see the waiting requests, load by load.
 
 H10 compared planners whose model forgets with planners whose model remembers. They differed in the law by which they
-work out lateness, too, and none could keep a margin. This campaign has five planners that take the two differences
+work out lateness, too, and none had a headroom to tune. This campaign has five planners that take the two differences
 apart and have a tuned headroom each (research/plant2/queue_sight.py). They run at every load of queue_design.json, on
 the plant that follows every request (research/plant2/request_plant.py), whose way of serving met WP11c's target. The
 best fixed plan in hindsight is the line of reference.
