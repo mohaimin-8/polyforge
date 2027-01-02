@@ -40,6 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_prereg_timing import DISCLOSED  # noqa: E402
 from pages_markdown import to_html  # noqa: E402
+from push_anchors import LATE  # noqa: E402
 
 REPOSITORY = "https://github.com/mohaimin-8/polyforge"
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -49,9 +50,10 @@ FIGURE_DIR = REPO_ROOT / "eval" / "results" / "figures"
 CAPTION_FILE = FIGURE_DIR / "FIGURES.md"
 MARKER = ".polyforge-pages"
 NO_CAPTION = "No caption in FIGURES.md — the inventory is behind the figure set."
-# Committed before their runs, pushed only afterwards (README.md lists the same five).
-PUSHED_AFTER_RUNS = ("REVIEWER_FOLLOWUP", "TRACE_AUDITED", "CACHE_SENSITIVITY",
-                     "BUDGET_MATCHED", "SHED_ACCOUNTING")
+# GitHub received these only after their first run. The two that were also committed after it are in DISCLOSED.
+# scripts/push_anchors.py holds LATE to GitHub's own log of every push.
+PUSHED_AFTER_RUNS = tuple(name for name in LATE
+                          if "matrix_" + name.removeprefix("PREREG_").lower() not in DISCLOSED)
 
 STYLE = """
 :root { --bg:#fbfbfa; --fg:#1a1a19; --muted:#5f5f5b; --rule:#e2e2dd;
@@ -230,9 +232,11 @@ def index_body(records: list[Path], preregs: list[Path], gated: frozenset[str],
 figure of programme 1, so that a reviewer can check a number without cloning
 anything. One command rebuilds {in_gate} of the {total} record documents and all
 the figures, and compares them with the published ones.</p>
-<p>Programme 2 keeps its protocols and reports in the repository;
+<p>Programme 2 keeps its protocols and reports in the repository:
+<a href="{repo}/blob/main/research/EVIDENCE.md">one page</a> lists every registered
+claim with its numbers and its verdict, the failed ones too, and
 <a href="{repo}/blob/main/research/PROGRAMME2.md">its index</a> says where each
-one is.</p>
+protocol and report is.</p>
 <div class="grid">{grid}</div>
 <h2>How to verify it yourself</h2>
 <p>A clean clone rebuilds the gated records and every figure from the committed
@@ -275,13 +279,15 @@ def records_body(records: list[Path], reasons: dict[str, str]) -> str:
 def preregs_body(preregs: list[Path]) -> str:
     broke = "".join("<li><code>{}</code>: {}</li>".format(html.escape(campaign), html.escape(note))
                     for campaign, note in sorted(DISCLOSED.items()))
-    late = ", ".join("<code>PREREG_{}</code>".format(name) for name in PUSHED_AFTER_RUNS)
+    late = ", ".join("<code>{}</code>".format(name) for name in PUSHED_AFTER_RUNS)
     return ('<h1>Pre-registrations</h1><p class="lede">The rule: a protocol is committed and '
             "pushed before its campaign runs. <code>scripts/check_prereg_timing.py</code> "
             "compares the first run of every campaign with the first commit of its protocol. "
             "These campaigns ran first:</p><ul>" + broke + "</ul><p>These protocols were "
-            "committed before their runs but pushed only afterwards, so their order rests on "
-            "commit times that the author controls: " + late + ".</p>"
+            "committed before their runs but reached GitHub only afterwards, so their order rests on "
+            "commit times that the author controls: " + late + ". "
+            '<a href="{}/blob/main/docs/PUSH_ANCHORS.md">This page</a> gives GitHub\'s own time for '
+            "every protocol.</p>".format(REPOSITORY) +
             "<p><code>scripts/check_preregs.py</code> checks on every CI run that the "
             "registered text of every protocol, as it stood before its record first existed, "
             "survives today byte for byte. Some protocols carry amendments made while their "
