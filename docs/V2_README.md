@@ -217,7 +217,7 @@ model GPT-3.5/4, request/response tokens).
       stranger can follow to a running planner in <10 minutes; related-work matrix
       (capability columns vs SageServe / Chiron / Aladdin / VTC / GPTCache / SCALM /
       Stanford-audit) as `docs/RELATED_WORK.md`.
-- [x] **Release** (done as v1.0.0 to v1.0.2, see `CHANGELOG.md` and
+- [x] **Release** (done as v1.0.0 to v1.0.3, see `CHANGELOG.md` and
       `RELEASE_CHECKLIST.md`): tagged v2.0 release; CHANGELOG; Helm chart version bump + lint;
       Zenodo bundle refreshed with v2 raw DBs (bundler exists, W39); demo script
       re-verified end-to-end.

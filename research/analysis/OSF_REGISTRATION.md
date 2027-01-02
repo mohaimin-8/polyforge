@@ -8,6 +8,11 @@ pushed before its first run** (or, for the deferred live protocols, before
 any live number exists); the git push is the primary timestamp anchor and
 the OSF registration is the independent secondary witness.
 
+*Corrected 2027-01-02:* that sentence is not true of four protocols below. By GitHub's
+own log, `PREREG_EVICTION_PARITY` and `PREREG_ORDER_PERMUTATION` were committed after
+their first runs, and `PREREG_V2` and `PREREG_TIER_RATIO_V2` were committed before them
+but pushed only afterwards (`docs/PUSH_ANCHORS.md`).
+
 ## REGISTERED 2026-09-19 — one frozen mirror of all 48 protocols
 
 **OSF registration DOI: https://doi.org/10.17605/OSF.IO/DYZKV** (public; project https://osf.io/wt7em/,
