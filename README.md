@@ -47,8 +47,10 @@ other cost 42.5% more than one decision about both, and 4.4% more when they are 
   decision's objective after each knob's own effect is removed) bounds what per-knob
   search can lose on that decision; the bound applied to 96.5% of 1,436,736 logged
   decisions and held on each. The index ranks the gains of fresh settings only modestly, and the simulator
-  did not validate against the testbed; a later model that holds the waiting requests did
-  (`testbed/validation/VALIDATION_V3.md`). Tuned per-knob control tied joint control in five of
+  did not validate against the testbed; a later model that holds the waiting requests did, there
+  (`testbed/validation/VALIDATION_V3.md`) and on two T4 cards behind vLLM, where it missed the measured
+  share of answers on time by a median 2.1% (`testbed/gpu/GPU_VALIDATION.md`). Tuned per-knob
+  control tied joint control in five of
   six campaigns, but one replica could serve nearly every tenant there. In a campaign
   registered afterwards, with 16 times the load on 300 new workloads (H9,
   `research/registration/load/SCORE.md`), it lost 14.2% [12.7, 15.7], because its loops kept

@@ -148,7 +148,7 @@ the records say now, the level-field campaigns and programme 2 included.
 made bare, no record left uncited and no figure left out. The manuscripts are
 `research/paper-jss/` (programme 1) and `research/paper-p2/` (programme 2, a
 draft); the FGCS draft (`research/paper/`) is superseded. Not in the texts yet: the
-results since 2026-12-27 (WP11c, WP14, H10 with its check, H11, H12), where the thesis and
+results since 2026-12-27 (WP11c, WP14, H10 with its check, H11, H12, the GPU test), where the thesis and
 `research/paper-p2/` still say pending, H8 among them. Left for the author: the e-mail
 address and funding statement there, and the red fields on the thesis's first pages
 with its date (`thesis/README.md` lists them).

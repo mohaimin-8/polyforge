@@ -11,7 +11,7 @@ built first, so that no GPU hour is spent on setup.
 | step | what | GPU-hours (plan) | status |
 |---|---|---:|---|
 | 1 | serving curves per tier with vLLM (throughput, latency against concurrency) | about 6 | ran on the free T4 pool, 2026-12-21: `SERVING_CURVES.md` |
-| 2 | ten validation cells on GPU pools, as WP11 did on CPU | about 15 | at the size of one machine, on the free T4 pool: twenty cells, `testbed/gpu/PROTOCOL_GPU.md`. At a cluster's size: not run |
+| 2 | ten validation cells on GPU pools, as WP11 did on CPU | about 15 | at the size of one machine, on the free T4 pool: twenty cells, ran 2027-01-02, `testbed/gpu/GPU_VALIDATION.md`. At a cluster's size: not run |
 | 3 | the high-index regime of H4 on GPU pools, pairs from the power analysis | about 30-60 | not run: needs a GPU cluster |
 
 GPU results are reported beside the CPU ones and never pooled with them.
