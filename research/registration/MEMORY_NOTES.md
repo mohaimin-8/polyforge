@@ -48,7 +48,7 @@ Section 2 of the protocol says that this verdict goes with every sentence about 
 - **What is still open:** whether `steps` holds for a server with hundreds of requests in a step, like a replica of
   this plant. In the rehearsal of the GPU test, which takes no part in that test, it missed by 13.8%. The test itself
   (`testbed/gpu/PROTOCOL_GPU.md`) gives it a verdict of its own. Until then H10's claims hold for a plant whose way of
-  serving is not validated.
+  serving is not validated. (The verdict came on 2 January 2027 and is given below.)
 
 ## 2027-01-01: every request followed by itself
 
@@ -78,6 +78,31 @@ plant's own law. So H10a does not say how much of the gain is the memory's, nor 
 the queue, as 20 of the 30 published ones in `research/LITERATURE_QUEUE.md`. None of H10's planners could keep a
 headroom either. H11, live, found no gain for the sight of the queue between two planners that could
 (`testbed/h11/main/H11.md`, H11d and H11h). H12 takes these apart (`research/plant2/queue_sight.py`).
+
+**What H12 found (2027-01-02, `queue/SCORE.md`, all seven claims supported).** Its planners are H10's with a headroom
+that was tuned with the rest. At 16 times the demand the planner that H10 calls the one that forgets then costs 3.7%
+more than the one that remembers [+3.1, +4.2], and not 41%. So most of H10a's 41% came from a law that nothing could
+correct. Not being told the queue at all is what costs: 17.5% between two planners with the plant's law, 22.7% between
+two with the registered one. At WP9's own demand no planner is 2% away from the one that remembers. Every sentence about
+H10a goes with this (`QUEUE_NOTES.md`).
+
+## 2027-01-02: the GPU test's verdict on the plant's way of serving
+
+By section 2 of the protocol this verdict, too, goes with every sentence about the campaign. The GPU test was scored on
+2 January at 04:36 UTC (`testbed/gpu/GPU_VALIDATION.md`):
+
+- **On two T4 cards the law that this plant uses, `steps`, met both targets.** It missed the measured attainment of 20
+  cells by a median 16.9%, with a rank correlation of +0.99. A replica got 40 to 112 requests in a step there, a mean
+  over each run, and served up to 64 at once. The law promised too much: 0.07 more on average.
+- **Without its memory the same law failed** (52.9%). So on such cards a plant that forgets what waits is no evidence
+  near a pool's capacity.
+- **The test does not reach this plant's speeds.** The test's forms had the speed measured at every number of requests
+  in service. The plant joins a lone request and a full replica by a power law, which makes a replica with 4 to 16
+  requests in service 55% to 77% as fast as it was measured. With it H10's plant misses the same cells by a median 6.1%,
+  and the plant of the check by 17.1%. Both stay inside the limits (`testbed/validation_recount/PLANTS.md`, made after
+  the score, no test). In H10's plant the slow replicas and the missing chance work against each other.
+- **So it depends on the server.** On the laptop's testbed, with about one request in a step, `steps` is not validated.
+  On cards of the kind on which the plant's constants were measured, it is. The plant's small model was not on them.
 
 ## The score computed a second time
 

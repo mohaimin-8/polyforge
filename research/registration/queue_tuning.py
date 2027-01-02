@@ -24,7 +24,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
-from typing import NamedTuple, Sequence
+from typing import Callable, Mapping, NamedTuple, Sequence
 
 import pandas as pd
 
@@ -38,7 +38,6 @@ import request_plant  # noqa: E402
 ARMS = queue_sight.ARMS
 LOADS = (1.0, 2.0, 4.0, 8.0, 16.0)
 CONFIGS, TUNING_WORKLOADS = 64, 60
-KEYS = ["setting", "arm", "config", "workload"]
 TUNING, CHOICES = "tuning.csv.gz", "choices.json"
 
 
@@ -77,35 +76,51 @@ def configurations() -> list[dict]:
     return list(_draws())
 
 
-def run(job: Job) -> dict:
-    """One tuning run; a failure is a row without a J, which rules its configuration out."""
-    condition, row = SETTINGS[job.setting], {**job._asdict(), "J": math.nan, "error": ""}
+def scored(setting: str, arm: str, params: Mapping, workload: str) -> dict:
+    """The J of one tuning run; a failure has none, which rules its configuration out."""
+    condition = SETTINGS[setting]
     queue_sight.register()
     try:
         with request_plant.installed(condition.load), knobs.planners_of(condition, None):
-            result = knobs.arms.execute(job.arm, configurations()[job.config],
-                                        knobs.run_of(condition, job.workload), condition.budget)
-        return {**row, "J": knobs.protocol.objective(result["metrics"], result["tenants"])["J"]}
+            result = knobs.arms.execute(arm, params, knobs.run_of(condition, workload), condition.budget)
+        return {"J": knobs.protocol.objective(result["metrics"], result["tenants"])["J"], "error": ""}
     except Exception as exc:                    # recorded in the row
-        return {**row, "error": f"{type(exc).__name__}: {exc}"}
+        return {"J": math.nan, "error": f"{type(exc).__name__}: {exc}"}
 
 
-def tune(todo: Sequence[Job], out: Path, processes: int) -> pd.DataFrame:
+def run(job: Job) -> dict:
+    return {**job._asdict(), **scored(job.setting, job.arm, configurations()[job.config], job.workload)}
+
+
+def tune(todo: Sequence[NamedTuple], out: Path, processes: int,
+         work: Callable[[NamedTuple], dict] = run) -> pd.DataFrame:
     out.parent.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(processes) as pool:
-        rows = pd.DataFrame(list(pool.map(run, todo, chunksize=4)))
+        rows = pd.DataFrame(list(pool.map(work, todo, chunksize=4)))
     knobs.write_csv(rows, out)
     return rows
 
 
-def merged(folder: Path) -> pd.DataFrame:
-    """The rows of every file in the folder, which must be the jobs, each once."""
-    parts = [pd.read_csv(f, float_precision="round_trip", keep_default_na=False, na_values=[""])
-             for f in sorted(folder.glob("**/*.csv.gz"))]
-    rows = pd.concat(parts, ignore_index=True).sort_values(KEYS, ignore_index=True)
-    if [Job(*key) for key in rows[KEYS].itertuples(index=False, name=None)] != sorted(jobs()):
-        raise SystemExit("the files do not hold every tuning run exactly once")
+def share(todo: Sequence[NamedTuple], shard: int, shards: int) -> list[NamedTuple]:
+    """One shard of jobs that are listed a workload at a time, the same ones for each. It moves on by one with every
+    workload, so that no shard has the slow configurations."""
+    width = sum(job.workload == todo[0].workload for job in todo)
+    return [job for k, job in enumerate(todo) if (k + k // width) % shards == shard]
+
+
+def read_rows(path: Path) -> pd.DataFrame:
+    rows = pd.read_csv(path, float_precision="round_trip", keep_default_na=False, na_values=[""])
     return rows.assign(error=rows.error.fillna(""))
+
+
+def merged(folder: Path, todo: Sequence[NamedTuple]) -> pd.DataFrame:
+    """The rows of every file in the folder, which must be these jobs, each once."""
+    keys = list(todo[0]._fields)
+    rows = pd.concat([read_rows(f) for f in sorted(folder.glob("**/*.csv.gz"))], ignore_index=True)
+    rows = rows.sort_values(keys, ignore_index=True)
+    if list(rows[keys].itertuples(index=False, name=None)) != sorted(tuple(job) for job in todo):
+        raise SystemExit("the files do not hold every tuning run exactly once")
+    return rows
 
 
 def choices(rows: pd.DataFrame) -> dict[str, dict[str, dict]]:
@@ -120,16 +135,20 @@ def choices(rows: pd.DataFrame) -> dict[str, dict[str, dict]]:
 
 
 def select(folder: Path, out: Path) -> dict:
-    rows = merged(folder)
+    rows = merged(folder, jobs())
     out.mkdir(parents=True, exist_ok=True)
     knobs.write_csv(rows, out / TUNING)
     chosen = choices(rows)
-    (out / CHOICES).write_text(json.dumps(chosen, indent=1) + "\n", encoding="utf-8", newline="\n")
+    write_json(out / CHOICES, chosen)
     return chosen
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+def write_json(path: Path, chosen: Mapping) -> None:
+    path.write_text(json.dumps(chosen, indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
+def parsed(argv: list[str] | None, about: str, *flags: str, number: str | None = None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description=about)
     sub = ap.add_subparsers(dest="cmd", required=True)
     t, s = sub.add_parser("tune"), sub.add_parser("select")
     t.add_argument("--shard", type=int, default=0)
@@ -138,10 +157,21 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--rows", type=Path, required=True, help="the folder of the shards' files")
     for each in (t, s):
         each.add_argument("--out", type=Path, required=True)
-    args, started = ap.parse_args(argv), time.time()
+        for flag in flags:
+            each.add_argument(flag, action="store_true")
+        if number:
+            each.add_argument(number, type=int, required=True)
+    return ap.parse_args(argv)
+
+
+def said(rows: pd.DataFrame, started: float) -> str:
+    return f"{len(rows):,} runs, {(rows.error != '').sum()} failed, {(time.time() - started) / 60:.1f} min"
+
+
+def main(argv: list[str] | None = None) -> int:
+    args, started = parsed(argv, __doc__.splitlines()[0]), time.time()
     if args.cmd == "tune":
-        rows = tune(jobs()[args.shard::args.shards], args.out, args.processes)
-        print(f"{len(rows):,} runs, {(rows.error != '').sum()} failed, {(time.time() - started) / 60:.1f} min")
+        print(said(tune(jobs()[args.shard::args.shards], args.out, args.processes), started))
         return 0
     for setting, of in select(args.rows, args.out).items():
         for arm, pick in of.items():

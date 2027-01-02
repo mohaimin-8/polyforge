@@ -16,8 +16,8 @@
 ## Code Reading Order
 
 1. `internal/platform/metrics.go` for the in-process registry and Prometheus text output.
-2. `internal/platform/trace.go` for W3C `traceparent` parsing and generation.
-3. `internal/platform/server.go` for request middleware, route-pattern extraction, trace response headers, and telemetry metric recording.
+2. `internal/platform/server.go`, function `requestLog`, where OpenTelemetry's W3C propagator reads the incoming `traceparent` header, the server span starts, and the response gets its own.
+3. The rest of `internal/platform/server.go` for route-pattern extraction, the request ID, and telemetry metric recording.
 4. `internal/platform/server_test.go` for the metrics and trace propagation regression tests.
 5. `scripts/smoke.ps1` for end-to-end metrics verification during a local run.
 6. `deploy/observability/prometheus/prometheus.yml` for the scrape target.

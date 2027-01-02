@@ -1,0 +1,105 @@
+{
+ "kind": "session",
+ "environment": {
+  "commit": "26892e284e17a059c7276050eb3c4d686473b440",
+  "python": "3.12.3",
+  "cpus": 4,
+  "gpus": [
+   "Tesla T4, 15360 MiB, 580.178.04",
+   "Tesla T4, 15360 MiB, 580.178.04"
+  ],
+  "vllm": "0.9.2",
+  "torch": "2.7.0",
+  "transformers": "4.53.2",
+  "xformers": "0.0.30"
+ },
+ "slots": 64,
+ "engine": "eager",
+ "answers": [
+  8,
+  128
+ ],
+ "clock": {
+  "--lock-gpu-clocks": {
+   "code": 4,
+   "said": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+  },
+  "--applications-clocks": {
+   "code": 4,
+   "said": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+  }
+ },
+ "prompts": 14882,
+ "runs": {
+  "mid": {
+   "predictions_sha256": "e40a29375bff4d1e7aab01292a076c9c8d563fd9926dbd0d408218ae51575268",
+   "cells": {
+    "cell04": {
+     "started_unix": 1798850536.82398
+    },
+    "cell14": {
+     "started_unix": 1798851141.6479397
+    },
+    "cell19": {
+     "started_unix": 1798851751.319279
+    },
+    "cell02": {
+     "started_unix": 1798852354.6097395
+    },
+    "cell13": {
+     "started_unix": 1798853026.6979952
+    },
+    "cell06": {
+     "started_unix": 1798853631.0820208
+    },
+    "cell00": {
+     "started_unix": 1798854235.4290307
+    },
+    "cell18": {
+     "started_unix": 1798854840.2358754
+    },
+    "cell10": {
+     "started_unix": 1798855445.2017505
+    },
+    "cell12": {
+     "started_unix": 1798856049.7426565
+    },
+    "cell03": {
+     "started_unix": 1798856654.175782
+    },
+    "cell15": {
+     "started_unix": 1798857259.551143
+    },
+    "cell11": {
+     "started_unix": 1798857864.7435942
+    },
+    "cell09": {
+     "started_unix": 1798858468.3562117
+    }
+   }
+  },
+  "large": {
+   "predictions_sha256": "8deca773a7f742d9b613aa8c15b9f1990e89f6559daa4ceb863a347e5eeb87eb",
+   "cells": {
+    "cell08": {
+     "started_unix": 1798860637.2736342
+    },
+    "cell01": {
+     "started_unix": 1798861242.0241218
+    },
+    "cell05": {
+     "started_unix": 1798861848.1248448
+    },
+    "cell16": {
+     "started_unix": 1798862452.6090631
+    },
+    "cell07": {
+     "started_unix": 1798863069.8413298
+    },
+    "cell17": {
+     "started_unix": 1798863673.6888108
+    }
+   }
+  }
+ }
+}

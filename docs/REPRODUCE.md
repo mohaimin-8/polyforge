@@ -148,19 +148,21 @@ pip install -r research/requirements-campaigns.txt
 python scripts/reproduce_programme2.py
 ```
 
-It runs 67 steps. Each step rebuilds its reports in place and asks `git diff`
+It runs 73 steps. Each step rebuilds its reports in place and asks `git diff`
 whether a report changed, so start from a clean checkout. In the Zenodo
 deposit's `repository/`, commit the shipped files once first: `git init -q &&
 git add -A && git -c user.name=deposit -c user.email=deposit@invalid commit -qm
 deposit`.
 
-On Linux, from a clone and from the deposit, 28 of them come out identical, 7
+On GitHub's Linux machines, from a clean clone, 57 of them come out identical, 7
 agree except in the last digits of some numbers (within 1e-6; the script prints
-`numeric` and passes them), and 5 are skipped, because they need downloaded data
-sets or third-party code. On the Windows laptop that wrote the reports, a
-clean clone gives 35 identical steps and the same 5 skipped (2026-12-25, 30
-minutes, with the Linux run beside it). `--strict` asks for identical numbers
-too, and `--list` prints the steps.
+`numeric` and passes them; which steps these are can change with the processor),
+and 9 are skipped, because they need downloaded data sets or third-party code
+that the repository may not carry (2027-01-02, 18 minutes). Those nine come out
+identical on the Windows laptop that holds these inputs (the same day). The
+deposit gave the same as a clone when it was last tried, on 2026-12-25, before
+the later campaigns. `--strict` asks for identical numbers too, and `--list`
+prints the steps.
 
 `research/PROGRAMME2.md` maps every work package to its files, its commands and
 its reports. `codecheck.yml` lists the files the reproduction rebuilds.
