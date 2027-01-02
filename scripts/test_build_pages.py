@@ -22,6 +22,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_pages  # noqa: E402
+import push_anchors  # noqa: E402
 from pages_markdown import to_html  # noqa: E402
 
 
@@ -182,22 +183,31 @@ def test_the_front_page_gives_commands_that_work(site: Path) -> None:
     assert "pip install -r eval/requirements-reproduce.txt" in front
     assert "eval/requirements.txt" not in front and "&lt;repo&gt;" not in front
     assert "Programme 2" in front, "the site covers programme 1 only, and says so"
+    for page in ("research/EVIDENCE.md", "research/PROGRAMME2.md"):
+        assert f'href="{build_pages.REPOSITORY}/blob/main/{page}"' in front
+        assert (build_pages.REPO_ROOT / page).exists()
 
 
 def test_the_site_names_every_protocol_that_broke_the_rule(site: Path) -> None:
-    """The front page claimed that every claim had a protocol frozen before its
-    run. Two campaigns ran first, and five protocols were pushed only later."""
+    """The front page claimed that every claim had a protocol frozen before its run. Two campaigns
+    ran first, and GitHub's log shows seven more protocols that arrived only later: the page had five
+    of them from a list of its own until 2027-01-02."""
     front = (site / "index.html").read_text(encoding="utf-8")
     preregs = (site / "preregs.html").read_text(encoding="utf-8")
     assert "Every claim" not in front and "one disclosed exception" not in preregs
     for campaign, note in build_pages.DISCLOSED.items():
         assert html.escape(campaign) in preregs and html.escape(note) in preregs
     readme = " ".join((build_pages.REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
-    late = re.search(r"((?:[A-Z_]+,? (?:and )?){2,})were committed before their runs but "
-                     r"published only afterwards", readme)
-    assert late, "README.md no longer lists the protocols that were pushed late"
-    assert set(re.findall(r"[A-Z_]{5,}", late.group(1))) == set(build_pages.PUSHED_AFTER_RUNS)
-    assert all(name in preregs for name in build_pages.PUSHED_AFTER_RUNS)
+    told = re.search(r"REVIEWER_FOLLOWUP, .*? were committed before their runs .*? named in "
+                     r"\[`docs/PUSH_ANCHORS.md`\]", readme)
+    assert told, "README.md no longer lists the protocols that GitHub received late"
+    committed_late = {"PREREG_" + campaign.removeprefix("matrix_").upper() for campaign in build_pages.DISCLOSED}
+    assert set(build_pages.PUSHED_AFTER_RUNS) == set(push_anchors.LATE) - committed_late
+    assert committed_late < set(push_anchors.LATE)
+    for name in build_pages.PUSHED_AFTER_RUNS:
+        assert f"<code>{name}</code>" in preregs
+        assert re.search(rf"\b{name.removeprefix('PREREG_')}\b", told.group(0)), name
+    assert f'href="{build_pages.REPOSITORY}/blob/main/docs/PUSH_ANCHORS.md"' in preregs
 
 
 # --- renderer units ------------------------------------------------------
