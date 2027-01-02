@@ -160,9 +160,9 @@ agree except in the last digits of some numbers (within 1e-6; the script prints
 and 9 are skipped, because they need downloaded data sets or third-party code
 that the repository may not carry (2027-01-02, 18 minutes). Those nine come out
 identical on the Windows laptop that holds these inputs (the same day). The
-deposit gave the same as a clone when it was last tried, with the 40 steps of
-2026-12-25. `--strict` asks for identical numbers too, and `--list` prints the
-steps.
+deposit gave the same as a clone when it was last tried, on 2026-12-25, before
+the later campaigns. `--strict` asks for identical numbers too, and `--list`
+prints the steps.
 
 `research/PROGRAMME2.md` maps every work package to its files, its commands and
 its reports. `codecheck.yml` lists the files the reproduction rebuilds.
