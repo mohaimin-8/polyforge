@@ -439,8 +439,11 @@ LEVEL, LEVEL_LAG and LEVEL2 were pushed before their first runs, and REFUSAL hal
 before the public random round its seeds are made from was due. REVIEWER_FOLLOWUP,
 TRACE_AUDITED, CACHE_SENSITIVITY, BUDGET_MATCHED and SHED_ACCOUNTING were committed
 before their runs but published only afterwards, so their order rests on commit times
-the author controls. That makes 66 protocols; `scripts/check_prereg_timing.py` checks
-that each campaign ran after its protocol (two did not, and are disclosed).
+the author controls. GitHub's own log of every push, read on 2027-01-02, shows the same for
+two older ones, V2 and TIER_RATIO_V2. That makes 66 protocols: two were committed after
+their first run, and seven before it but reached GitHub only afterwards. All nine are
+named in [`docs/PUSH_ANCHORS.md`](docs/PUSH_ANCHORS.md), with GitHub's time for every
+protocol; `scripts/check_prereg_timing.py` compares each campaign with its commit.
 
 ## Limitations (honest boundaries)
 

@@ -325,6 +325,11 @@ jobs:
       - name: The timing gate itself can fail
         if: always()
         run: python -m pytest scripts/test_check_prereg_timing.py -q
+      # The same order by GitHub's clock instead of the author's: the saved push
+      # log, looked up in this full history.
+      - name: When GitHub received each protocol
+        if: always()
+        run: python -m pytest scripts/test_push_anchors.py -q
       # Same full history: the thesis-drift report dates every record and
       # document from git, and must be the list a fresh build produces.
       - name: The thesis-drift report is current

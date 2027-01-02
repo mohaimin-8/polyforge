@@ -66,11 +66,12 @@ they say that it is pending.
 
 The methodological core. Two file families, both load-bearing:
 
-**`PREREG_*.md`** — pre-registrations. Each was committed **and pushed
-before** its run, except two committed after their first runs and disclosed as
-such (`PREREG_EVICTION_PARITY`, `PREREG_ORDER_PERMUTATION`;
-`scripts/check_prereg_timing.py` judges every campaign); the push event is the
-timestamp anchor. They are what makes
+**`PREREG_*.md`** — pre-registrations. The rule was to commit **and push**
+each before its run. Of the 66, two were committed after their first runs and
+seven before them but pushed only afterwards; all nine are disclosed.
+[`PUSH_ANCHORS.md`](PUSH_ANCHORS.md) (generated) gives GitHub's own time for every
+protocol, and `scripts/check_prereg_timing.py` judges every campaign by its commit.
+They are what makes
 the results pre-registered rather than post-hoc. Never edit one after its run.
 
 **`RESULTS_*.md` and the other generated records** (`RESULTS.md`,

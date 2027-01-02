@@ -271,7 +271,8 @@ appear once, as the prereg gate outcome, and are never headlined below
 *Superseded in part: see "Read this first" at the top.*
 
 The ledger says otherwise, and the ledger is the answer: six
-pre-registrations, all committed and pushed before their runs, two
+pre-registrations, all committed before their runs (V2 reached GitHub only
+after its first ones, `PUSH_ANCHORS.md`), two
 confirmatory SLO failures published as failures (v2 H1, v3 H1′), one
 mechanism confirmation (H2′), and a stopping rule that forbids a third
 attempt inside this thesis (`RESULTS_MASTER.md` consolidates it). The
@@ -546,9 +547,10 @@ gap this question named is measured shut.
 
 The anchor is GitHub push-event forensics: the rule was to commit and push each
 protocol before its first run. Of 66 protocols, two were committed after their
-first runs (EVICTION_PARITY by 37 minutes, ORDER_PERMUTATION by 4) and five were
-committed before their runs but pushed only afterwards; all seven are disclosed,
-and `scripts/check_prereg_timing.py` checks every campaign. Amendments are in the
+first runs (EVICTION_PARITY by 37 minutes, ORDER_PERMUTATION by 4) and seven were
+committed before their runs but pushed only afterwards; all nine are named, with
+GitHub's own time for each protocol, in `PUSH_ANCHORS.md`, and
+`scripts/check_prereg_timing.py` checks every campaign. Amendments are in the
 same history. That is weaker than an external registry and stronger than
 nothing; the strongest evidence that the mechanism was not gamed is what it
 produced — failed confirmatory hypotheses and further negatives, published

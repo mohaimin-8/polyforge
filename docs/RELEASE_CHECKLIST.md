@@ -23,6 +23,8 @@ version predated the evidence site, the AWS sittings and the caption gate.)
   `check_preregs.py` proves no registered text moved after its result existed,
   and `check_prereg_timing.py` judges that 79 of the 81 campaigns with run data
   ran after their protocol (the other 2 are disclosed). Counts as of 2026-12-25.
+  By GitHub's own clock nine protocols arrived after their first run, all disclosed
+  (`PUSH_ANCHORS.md`, 2027-01-02).
 - `research/analysis/RECORDS_INDEX.md` (generated) enumerates all of them;
   `OSF_REGISTRATION.md` carries the 29 OSF rows.
 - [ ] The 9 protocols written after the OSF mirror (FAIR_J, STRUCTURAL_MISMATCH,
@@ -118,16 +120,19 @@ version predated the evidence site, the AWS sittings and the caption gate.)
 - [x] Tag `v1.0.2` (2026-10-22): GO-2026-6809 (`crypto/x509`, reachable) was
       published after v1.0.1 shipped; go1.26.10 fixes it. Release gate, four
       signed images and both charts (OCI `1.0.2`; `polyforge` 0.2.2,
-      `polyforge-operator` 0.3.2, appVersion `v1.0.2`) all green. **Install
-      v1.0.2.** See `docs/SECURITY.md`.
-- [ ] v1.0.3, not released: seven advisories published after v1.0.2, six in the
+      `polyforge-operator` 0.3.2, appVersion `v1.0.2`) all green; superseded by
+      v1.0.3 (below). See `docs/SECURITY.md`.
+- [x] Tag `v1.0.3` (2027-01-02): seven advisories published after v1.0.2, six in the
       standard library and `x/net` (GO-2026-6859, 7037, 7039, 7049, 7051, 7052) and
       one in OpenTelemetry (GO-2026-6974), and three of 2026-12-29 on its trace
       exporter, are fixed in `go.mod` (go1.26.12, `x/net` v0.64.0, OpenTelemetry
-      v1.48.0). The v1.0.2 images still carry them. The Go Dockerfiles pinned
+      v1.48.0). The v1.0.2 images carry them. The Go Dockerfiles had pinned
       `golang:1.26.10` for H8's sake; H8 is not run, so they and the planner's base
       image were moved on 2027-01-01, and CI now builds and starts all four images.
-      **Human:** the release itself (chart `appVersion`s, then the tag).
+      Run 53259508133: release gate, four signed images and both charts (OCI `1.0.3`;
+      `polyforge` 0.2.3, `polyforge-operator` 0.3.3, appVersion `v1.0.3`) all green.
+      Verified anonymously: all six manifests answer HTTP 200, and `helm pull` of both
+      charts succeeds with no login. **Install v1.0.3.**
 - [ ] Optional: register the chart on artifacthub.io.
 
 ## 6. Live evidence — done
