@@ -272,7 +272,7 @@ published images and charts carry the fix.
 CI scan on every push is what caught this; releases need the same scan
 re-run, and a patch release when it turns red.
 
-## 2026-12-24: seven advisories published after v1.0.2 (fixed in the source, NOT in the published images)
+## 2026-12-24: seven advisories published after v1.0.2 (fixed in v1.0.3; the v1.0.2 images carry them)
 
 `govulncheck` v1.8.0 on the source of the `v1.0.2` tag, with its own toolchain
 (go1.26.10), reports seven reachable advisories:
@@ -305,6 +305,8 @@ source with OpenTelemetry v1.48.0. The services send traces only when an exporte
 endpoint is set; the published v1.0.2 images carry the old version. The Go base
 images are pinned to `golang:1.26.12` from the same day on, because H8, for which
 they had been held, is not run (`testbed/hvpa/DEVIATIONS.md`).
+
+**Released as v1.0.3** on 2027-01-02, with all ten fixed. Install it in place of v1.0.2.
 
 ## Session-43 finding: unbounded metric cardinality, remotely triggerable (FIXED)
 

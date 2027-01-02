@@ -155,8 +155,8 @@ kubectl apply -f deploy/operator/samples/tenant-acme.yaml
 ```
 
 Chart details: [deploy/helm/polyforge-operator/README.md](deploy/helm/polyforge-operator/README.md).
-The published v1.0.2 images carry seven advisories that came out after them; read
-[docs/SECURITY.md](docs/SECURITY.md) before you expose them to clients you do not trust.
+Install v1.0.3: the v1.0.2 images carry ten advisories that came out after them
+([docs/SECURITY.md](docs/SECURITY.md)).
 
 ## Current Phase
 

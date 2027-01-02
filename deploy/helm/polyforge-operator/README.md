@@ -11,15 +11,15 @@ From the OCI registry:
 
 ```bash
 helm install polyforge-operator oci://ghcr.io/mohaimin-8/polyforge/charts/polyforge-operator \
-  --version 1.0.2 \
+  --version 1.0.3 \
   --namespace polyforge-system --create-namespace
 kubectl apply -f deploy/operator/samples/tenant-acme.yaml
 kubectl get tenants.polyforge.io
 ```
 
-Never install 1.0.0: it is superseded (`CHANGELOG.md`). The 1.0.2 images carry
-seven advisories published after them; read `docs/SECURITY.md` before you expose
-them to clients you do not trust.
+Do not install an older one: 1.0.0 is superseded (`CHANGELOG.md`), and the 1.0.2
+images carry ten advisories published after them. `docs/SECURITY.md` lists the
+advisories of every release.
 
 From a local checkout:
 
@@ -46,7 +46,7 @@ Example:
 
 ```bash
 helm install polyforge-operator oci://ghcr.io/mohaimin-8/polyforge/charts/polyforge-operator \
-  --version 1.0.2 \
+  --version 1.0.3 \
   --set planner.enabled=true \
   --set features.url=http://polyforge-control-plane.polyforge.svc:80 \
   --set features.adminKeySecret.name=polyforge-admin \
