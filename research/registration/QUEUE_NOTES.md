@@ -65,6 +65,8 @@ here has 1.2 to 1.3% and 8.1%.
 - **A planner that is not told the queue never beats the best plan that never moves.** `unseen`, `fresh` and `ahead` have a
   higher mean J than the best fixed plan in hindsight at all five loads. The two planners that are told have a lower one from
   4 times the demand on. Only the two sums of H12g, at 16 times, are tested.
+- **Under load the loss is not a matter of a few workloads.** From WP9's own demand to 16 times it, `ahead` has a higher J
+  than `sees` on 35, 139, 377, 391 and 398 of the 400 workloads.
 - **A few plans make a large loss.** At 4 times the demand the sight would change 1.2% of the plans of `ahead`, and `ahead`
   loses 8.1%. So a small share of changed decisions does not by itself show that the sight is worth nothing.
 - **Within a load that share says little.** At 16 times the demand the workloads in which more plans would change are hardly
@@ -95,4 +97,5 @@ here has 1.2 to 1.3% and 8.1%.
 ## The score computed a second time
 
 `test_queue_record.py`, written before the draw from the protocol's text, works out the draw, the coverage, the seven
-claims and Holm's correction again and compares them with `queue/SCORE.md`. It runs with the other tests on every push.
+claims and Holm's correction again and compares them with `queue/SCORE.md`. It runs with the other tests on every push, as
+does `test_queue_notes.py`, which holds the numbers on this page against the runs and the two reports.
