@@ -667,6 +667,10 @@ UNGATED = {
         "theory, not a measurement record",
 }
 
+# Written by hand beside a frozen protocol, which names the file for whatever has to be said later about its run.
+# They hold no result, so they are not records.
+PROTOCOL_NOTES = {"REFUSAL_NOTES.md"}
+
 
 def uncovered_records() -> list[str]:
     """Published records that are neither gated nor excused."""
@@ -676,7 +680,7 @@ def uncovered_records() -> list[str]:
     # the audit, which is how COORD_GAP could be hand-extended and VTC_FAIRNESS
     # could regenerate as zeros with nothing noticing either.
     found = ({p.name for p in ANALYSIS.glob("*.md")
-              if not p.name.startswith("PREREG_")}
+              if not p.name.startswith("PREREG_") and p.name not in PROTOCOL_NOTES}
              | {p.name for p in RESULTS.rglob("RESULTS_*.md")})
     return sorted(n for n in found if n not in gated and n not in UNGATED)
 

@@ -20,10 +20,11 @@ Programme 1 ends at tag `programme-1-final`. Programme 2 follows the plan
 | WP9 comparators and tuning | `research/comparators/` | `python tune.py --plant A\|B --mix own\|native --budget enforced\|plant --references` | `full/*/report.md` (six campaigns), `pilot/*/report.md`, `SAMPLE_SIZE.md` |
 | WP9's controllers counted, and compared where the replicas have work (exploratory) | `research/analysis/` | `python exploratory_knobs.py` (about 15 h) | `EXPLORATORY_RERUNS.md`, section 20 |
 | H9, the registered load test | `research/registration/` | `python load_campaign.py` (once, from `LOAD_DRAW.json`), `python load_score.py` | `PROTOCOL_LOAD.md` (public before the draw), `load/runs.csv.gz`, `load/SCORE.md`; `LOAD_NOTES.md` says how it ran |
+| what a refused request costs on the testbed, which REFUSAL's protocol left open | `testbed/measure/` | `python refusal_cost.py --out refusal_cost --report-only` (the measurement itself: about 15 min on the running testbed) | `refusal_cost/REFUSAL_COST.md` (0.07% of a served request's processor time); `research/analysis/REFUSAL_NOTES.md` says what it means for REFUSAL and how that campaign ran |
 | H10, the registered memory campaign (a simulation) | `research/registration/`, `research/plant2/` | `python memory_campaign.py` (once, from `MEMORY_DRAW.json`), `python memory_score.py` | `PROTOCOL_MEMORY.md` (time-stamped before the draw), `memory/runs.csv.gz`, `memory/SCORE.md`; `MEMORY_NOTES.md` says how it ran and what WP11c found about its plant |
 | H10's runs again, every request followed by itself | `research/registration/`, `research/plant2/` | `python request_check.py run`, `join`, `score` | `CHECK_REQUESTS.md` (time-stamped before the runs), `requests/` |
 | WP10 testbed | `testbed/` | runbook in `testbed/README.md`; `python scripts/bringup.py` | built and up on kind (2026-11-14) |
-| WP11 simulator against the testbed | `testbed/validation/` | `cell_schedules.py`, `predict.py`, `run_cells.py`, `score.py`, `diagnose.py`, `coupling.py` | `predictions.json` (committed before the runs), `VALIDATION.md`, `DIAGNOSE.md`, `COUPLING.md` (exploratory: the two tiers share one host); WP11b by the rule in `testbed/hvpa/after_wp11.py` |
+| WP11 simulator against the testbed | `testbed/validation/` | `cell_schedules.py`, `predict.py`, `run_cells.py`, `score.py`, `diagnose.py`, `coupling.py` | `predictions.json` (committed before the runs), `VALIDATION.md`, `DIAGNOSE.md`, `COUPLING.md` (exploratory: the two tiers share one host); WP11b by the rule in `testbed/hvpa/after_wp11.py`: `predictions_v2.json`, `VALIDATION_V2.md`, `DIAGNOSE_V2.md` |
 | WP11c a queue model of the testbed against the testbed | `testbed/validation/` | `wp11c.py`, `calibrate_queue.py`, `predict_queue.py`, `run_cells.py`, `score_queue.py`, `rejected_runs.py`, `moving_runs.py` | `PROTOCOL_V3.md` and `predictions_v3.json` (both time-stamped before the first run), `VALIDATION_V3.md`, `REJECTED_V3.md`; its result counted a second time from the raw requests: `testbed/validation_recount/WP11C.md`; exploratory, on WP12's runs: `MOVING_RUNS.md`; `DEVIATIONS_V3.md` says how it ran |
 | WP19 step 2: the same queue model on two T4 cards | `testbed/gpu/` | `gpu_session.py` on the rented machine, `gpu_score.py`; before the protocol: `gpu_rehearsal.py`, `probe_table.py` | `PROTOCOL_GPU.md` and `cells.json` (time-stamped), `rehearsal/REHEARSAL.md`, `probe/PROBE.md`; the test's two sessions have not run |
 | WP12 live pilot of the main contrast | `testbed/wp12/` | `tb_planner.py`, `plans.py`, `pairs.py`, `after_wp11b.py` | `regimes.json`, `design.json`, `tuning/`, `plans.json` (all committed before any live run), then `PILOT.md` with gate G3 and `pilot.json`; started by `testbed/hvpa/after_wp11.py` after WP11b |
@@ -56,8 +57,8 @@ with the CI run named.
 
 Tests: `python -m pytest research/theory research/control2 research/plant2 research/population
 research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity research/gpu research/paper-p2 tools/index-probe research/registration research/test_run_queue.py research/test_offload.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q`
-(CI runs the same line), and `python -m pytest testbed -q` in a process of its own (326 tests; CI runs it
-too since 2026-11-20).
+(CI runs the same line), and `python -m pytest testbed -q` in a process of its own (CI runs it too
+since 2026-11-20).
 
 What the pilots say so far, in one line each (details in the files above):
 
