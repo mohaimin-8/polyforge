@@ -1,0 +1,432 @@
+{
+ "workloads": 400,
+ "alpha": 0.05,
+ "settings": {
+  "load 1": {
+   "plant": "B",
+   "mix": "own",
+   "budget": "enforced",
+   "load": 1.0,
+   "quality": 0.0,
+   "width": 2,
+   "arms": {
+    "joint_unseen": {
+     "switch_penalty": 0.00428324,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 0.3267,
+     "weight_gamma": 1.58775,
+     "headroom": 0.3707
+    },
+    "joint_told": {
+     "switch_penalty": 0.0522477,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 0.404433,
+     "weight_gamma": 0.783455,
+     "headroom": 0.5
+    },
+    "joint_fresh": {
+     "switch_penalty": 0.0132066,
+     "horizon_steps": 3,
+     "forecast_method": "seasonal",
+     "weight_beta": 3.16322,
+     "weight_gamma": 0.730378,
+     "headroom": 1.43787
+    },
+    "joint_ahead": {
+     "switch_penalty": 0.0566923,
+     "horizon_steps": 5,
+     "forecast_method": "holt",
+     "weight_beta": 2.43206,
+     "weight_gamma": 0.598535,
+     "headroom": 1.23513
+    },
+    "joint_sees": {
+     "switch_penalty": 0.00728102,
+     "horizon_steps": 4,
+     "forecast_method": "persistence",
+     "weight_beta": 1.27501,
+     "weight_gamma": 0.776468,
+     "headroom": 1.2
+    },
+    "static": {}
+   }
+  },
+  "load 2": {
+   "plant": "B",
+   "mix": "own",
+   "budget": "enforced",
+   "load": 2.0,
+   "quality": 0.0,
+   "width": 2,
+   "arms": {
+    "joint_unseen": {
+     "switch_penalty": 0.0051076,
+     "horizon_steps": 3,
+     "forecast_method": "holt",
+     "weight_beta": 0.255614,
+     "weight_gamma": 0.575678,
+     "headroom": 0.787271
+    },
+    "joint_told": {
+     "switch_penalty": 0.0522477,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 0.404433,
+     "weight_gamma": 0.783455,
+     "headroom": 0.561231
+    },
+    "joint_fresh": {
+     "switch_penalty": 0.00149762,
+     "horizon_steps": 4,
+     "forecast_method": "holt",
+     "weight_beta": 0.350161,
+     "weight_gamma": 0.920769,
+     "headroom": 2.27565
+    },
+    "joint_ahead": {
+     "switch_penalty": 0.0566923,
+     "horizon_steps": 5,
+     "forecast_method": "holt",
+     "weight_beta": 2.43206,
+     "weight_gamma": 0.598535,
+     "headroom": 1.12246
+    },
+    "joint_sees": {
+     "switch_penalty": 0.00152727,
+     "horizon_steps": 5,
+     "forecast_method": "holt",
+     "weight_beta": 1.26836,
+     "weight_gamma": 1.50219,
+     "headroom": 1.12127
+    },
+    "static": {}
+   }
+  },
+  "load 4": {
+   "plant": "B",
+   "mix": "own",
+   "budget": "enforced",
+   "load": 4.0,
+   "quality": 0.0,
+   "width": 2,
+   "arms": {
+    "joint_unseen": {
+     "switch_penalty": 0.0051076,
+     "horizon_steps": 3,
+     "forecast_method": "holt",
+     "weight_beta": 0.255614,
+     "weight_gamma": 0.575678,
+     "headroom": 0.939537
+    },
+    "joint_told": {
+     "switch_penalty": 0.00647669,
+     "horizon_steps": 1,
+     "forecast_method": "persistence",
+     "weight_beta": 0.64674,
+     "weight_gamma": 1.66328,
+     "headroom": 0.521755
+    },
+    "joint_fresh": {
+     "switch_penalty": 0.00626434,
+     "horizon_steps": 4,
+     "forecast_method": "trend",
+     "weight_beta": 2.26554,
+     "weight_gamma": 0.517998,
+     "headroom": 1.6498
+    },
+    "joint_ahead": {
+     "switch_penalty": 0.0409407,
+     "horizon_steps": 5,
+     "forecast_method": "trend",
+     "weight_beta": 2.65808,
+     "weight_gamma": 1.51205,
+     "headroom": 1.18536
+    },
+    "joint_sees": {
+     "switch_penalty": 0.10029,
+     "horizon_steps": 6,
+     "forecast_method": "persistence",
+     "weight_beta": 2.07707,
+     "weight_gamma": 1.98242,
+     "headroom": 0.957812
+    },
+    "static": {}
+   }
+  },
+  "load 8": {
+   "plant": "B",
+   "mix": "own",
+   "budget": "enforced",
+   "load": 8.0,
+   "quality": 0.0,
+   "width": 2,
+   "arms": {
+    "joint_unseen": {
+     "switch_penalty": 0.026034,
+     "horizon_steps": 3,
+     "forecast_method": "holt",
+     "weight_beta": 0.834059,
+     "weight_gamma": 0.82666,
+     "headroom": 0.834902
+    },
+    "joint_told": {
+     "switch_penalty": 0.00428324,
+     "horizon_steps": 2,
+     "forecast_method": "persistence",
+     "weight_beta": 0.3267,
+     "weight_gamma": 1.58775,
+     "headroom": 0.588448
+    },
+    "joint_fresh": {
+     "switch_penalty": 0.191609,
+     "horizon_steps": 5,
+     "forecast_method": "holt",
+     "weight_beta": 9.01976,
+     "weight_gamma": 0.256787,
+     "headroom": 1.63285
+    },
+    "joint_ahead": {
+     "switch_penalty": 0.00247933,
+     "horizon_steps": 5,
+     "forecast_method": "holt",
+     "weight_beta": 16.665,
+     "weight_gamma": 1.42997,
+     "headroom": 1.2
+    },
+    "joint_sees": {
+     "switch_penalty": 0.10029,
+     "horizon_steps": 6,
+     "forecast_method": "persistence",
+     "weight_beta": 2.07707,
+     "weight_gamma": 1.98242,
+     "headroom": 0.956798
+    },
+    "static": {}
+   }
+  },
+  "load 16": {
+   "plant": "B",
+   "mix": "own",
+   "budget": "enforced",
+   "load": 16.0,
+   "quality": 0.0,
+   "width": 2,
+   "arms": {
+    "joint_unseen": {
+     "switch_penalty": 0.026034,
+     "horizon_steps": 3,
+     "forecast_method": "holt",
+     "weight_beta": 0.834059,
+     "weight_gamma": 0.82666,
+     "headroom": 0.814517
+    },
+    "joint_told": {
+     "switch_penalty": 0.0500017,
+     "horizon_steps": 5,
+     "forecast_method": "persistence",
+     "weight_beta": 1.11045,
+     "weight_gamma": 0.434513,
+     "headroom": 0.515038
+    },
+    "joint_fresh": {
+     "switch_penalty": 0.00576713,
+     "horizon_steps": 6,
+     "forecast_method": "seasonal",
+     "weight_beta": 1.33234,
+     "weight_gamma": 0.933499,
+     "headroom": 4.43546
+    },
+    "joint_ahead": {
+     "switch_penalty": 0.0632285,
+     "horizon_steps": 6,
+     "forecast_method": "persistence",
+     "weight_beta": 29.8597,
+     "weight_gamma": 0.248283,
+     "headroom": 1.18236
+    },
+    "joint_sees": {
+     "switch_penalty": 0.00124695,
+     "horizon_steps": 4,
+     "forecast_method": "persistence",
+     "weight_beta": 1.65954,
+     "weight_gamma": 1.93035,
+     "headroom": 1.0024
+    },
+    "static": {}
+   }
+  }
+ },
+ "tests": {
+  "H12a": {
+   "measure": "J",
+   "claim": "a planner that is not told the queue costs more than the one with the same law that is, by more than 10%, whichever of the two laws that is",
+   "contrasts": [
+    {
+     "load 16": {
+      "joint_ahead": 1,
+      "joint_sees": -1.1
+     }
+    },
+    {
+     "load 16": {
+      "joint_unseen": 1,
+      "joint_told": -1.1
+     }
+    }
+   ]
+  },
+  "H12b": {
+   "measure": "J",
+   "claim": "where one replica is mostly enough, none of the other four planners differs from the one that sees by more than 2%",
+   "contrasts": [
+    {
+     "load 1": {
+      "joint_sees": 1.02,
+      "joint_unseen": -1
+     }
+    },
+    {
+     "load 1": {
+      "joint_unseen": 1,
+      "joint_sees": -0.98
+     }
+    },
+    {
+     "load 1": {
+      "joint_sees": 1.02,
+      "joint_told": -1
+     }
+    },
+    {
+     "load 1": {
+      "joint_told": 1,
+      "joint_sees": -0.98
+     }
+    },
+    {
+     "load 1": {
+      "joint_sees": 1.02,
+      "joint_fresh": -1
+     }
+    },
+    {
+     "load 1": {
+      "joint_fresh": 1,
+      "joint_sees": -0.98
+     }
+    },
+    {
+     "load 1": {
+      "joint_sees": 1.02,
+      "joint_ahead": -1
+     }
+    },
+    {
+     "load 1": {
+      "joint_ahead": 1,
+      "joint_sees": -0.98
+     }
+    }
+   ]
+  },
+  "H12c": {
+   "measure": "J",
+   "claim": "in between the sight is worth less: with the plant's law, more than 2% and less than 10%",
+   "contrasts": [
+    {
+     "load 4": {
+      "joint_ahead": 1,
+      "joint_sees": -1.02
+     }
+    },
+    {
+     "load 4": {
+      "joint_sees": 1.1,
+      "joint_ahead": -1
+     }
+    }
+   ]
+  },
+  "H12d": {
+   "measure": "J",
+   "claim": "told the queue and with a tuned headroom, the planner with the registered law costs less than 10% more than the one with the plant's law",
+   "contrasts": [
+    {
+     "load 4": {
+      "joint_sees": 1.1,
+      "joint_told": -1
+     }
+    },
+    {
+     "load 8": {
+      "joint_sees": 1.1,
+      "joint_told": -1
+     }
+    },
+    {
+     "load 16": {
+      "joint_sees": 1.1,
+      "joint_told": -1
+     }
+    }
+   ]
+  },
+  "H12e": {
+   "measure": "J",
+   "claim": "the sight is worth more than the law: a planner that is told the queue and has the registered law costs less than one that has the plant's law and is not told",
+   "contrasts": [
+    {
+     "load 4": {
+      "joint_ahead": 1,
+      "joint_told": -1.0
+     }
+    },
+    {
+     "load 8": {
+      "joint_ahead": 1,
+      "joint_told": -1.0
+     }
+    },
+    {
+     "load 16": {
+      "joint_ahead": 1,
+      "joint_told": -1.0
+     }
+    }
+   ]
+  },
+  "H12f": {
+   "measure": "J",
+   "claim": "not carrying on what one step ahead leaves to the next costs more than not being told the queue",
+   "contrasts": [
+    {
+     "load 16": {
+      "joint_fresh": 1,
+      "joint_ahead": -2,
+      "joint_sees": 1
+     }
+    }
+   ]
+  },
+  "H12g": {
+   "measure": "J",
+   "claim": "the planner that sees costs less than the best fixed plan in hindsight, and the one that is not told costs more",
+   "contrasts": [
+    {
+     "load 16": {
+      "static": 1,
+      "joint_sees": -1.0
+     }
+    },
+    {
+     "load 16": {
+      "joint_ahead": 1,
+      "static": -1.0
+     }
+    }
+   ]
+  }
+ }
+}

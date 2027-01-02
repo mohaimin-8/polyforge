@@ -5,8 +5,8 @@ memory. The first forget at the end of every step, but they are told the queue: 
 it came again. And they work out lateness by the registered model, while the planners that remember have the plant's own
 law. So H10 does not say what a planner loses that is not told the queue at all, as most of the published ones
 (research/LITERATURE_QUEUE.md, section 3), nor how much of the difference is the memory and how much the law. And none
-of them could keep a margin, which H11's live planners could: there the sight of the queue was worth nothing that could
-be measured (testbed/h11/main/H11.md).
+of them could plan for more or less than the demand it expects, which H11's live planners could: there the sight of the
+queue was worth nothing that could be measured (testbed/h11/main/H11.md).
 
 This module has the five planners that take these apart. All have WP9's objective, moves, searches, budget and tuning
 ranges, and one range more, the same for all: a `headroom`, the times the expected demand for which a candidate's
