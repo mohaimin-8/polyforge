@@ -79,6 +79,13 @@ the queue, as 20 of the 30 published ones in `research/LITERATURE_QUEUE.md`. Non
 headroom either. H11, live, found no gain for the sight of the queue between two planners that could
 (`testbed/h11/main/H11.md`, H11d and H11h). H12 takes these apart (`research/plant2/queue_sight.py`).
 
+**What H12 found (2027-01-02, `queue/SCORE.md`, all seven claims supported).** Its planners are H10's with a headroom that
+was tuned with the rest. At 16 times the demand the planner that H10 calls the one that forgets then costs 3.7% more than
+the one that remembers [+3.1, +4.2], and not 41%. So most of H10a's 41% came from a law that nothing could correct. A
+planner that is not told the queue at all costs 17.5% more with the plant's law and 22.7% more with the registered one.
+At WP9's own demand none of them is 2% away from the one that remembers. Every sentence about H10a goes with this
+(`QUEUE_NOTES.md`).
+
 ## The score computed a second time
 
 `test_memory_record.py` computes the draw's rules, the demand seeds, the ten claims, their intervals and

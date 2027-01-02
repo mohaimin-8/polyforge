@@ -156,6 +156,7 @@ STEPS = [
     ("H12's tuning, round by round", R / "registration", ["queue_effort.py"], ["queue/TUNING.md"], []),
     ("H12 exploration", R / "registration", ["queue_score.py", "--explored", "queue/explored"],
      ["queue/explored/EXPLORED.md"], ["queue/explored/runs.csv.gz"]),
+    ("H12 queue score", R / "registration", ["queue_score.py"], ["queue/SCORE.md"], ["queue/runs.csv.gz"]),
     ("WP14, counted a second time", R / "registration",
      ["wp14_recount.py", "--results", "confirmatory", "--out", "CONFIRMATORY_RECOUNT.md"], ["CONFIRMATORY_RECOUNT.md"],
      ["confirmatory/SHA256SUMS"]),
