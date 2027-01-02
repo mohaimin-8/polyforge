@@ -37,8 +37,10 @@ campaigns have run and are scored: the load test H9 (`../research/registration/l
 (`../research/registration/confirmatory/score/SCORE.md`), H10 with its check (`../research/registration/memory/SCORE.md`,
 `../research/registration/requests/SCORE.md`) and the live one, H11 (`../testbed/h11/main/H11.md`), which was run in
 place of H8 for the reasons in `../testbed/hvpa/DEVIATIONS.md`. The last, H12, says from which load on a planner has to
-be told the requests that wait (`../research/registration/queue/SCORE.md`). The texts do not have the results since
-2026-12-27 yet; where they wait for one, they say that it is pending.
+be told the requests that wait (`../research/registration/queue/SCORE.md`). The model of the waiting requests was held
+against real servers twice: on the laptop's testbed (`../testbed/validation/VALIDATION_V3.md`) and on two T4 cards
+(`../testbed/gpu/GPU_VALIDATION.md`). The texts do not have the results since 2026-12-27 yet; where they wait for one,
+they say that it is pending.
 
 | Document | What it is |
 |---|---|
