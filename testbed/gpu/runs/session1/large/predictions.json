@@ -1,0 +1,158 @@
+{
+ "cell08": {
+  "requests": 4122,
+  "passes": 1,
+  "dispersion_10s": 6.887,
+  "cell": 8,
+  "scored": 3363,
+  "batches": {
+   "attainment": 0.20190306274159978,
+   "mean_latency_s": 20.242756102147005,
+   "p95_latency_s": 48.75409503903658,
+   "throughput_rps": 7.00625,
+   "attainment_sd_between_runs": 0.0
+  },
+  "steps": {
+   "attainment": 0.2584703811144295,
+   "mean_latency_s": 17.869544147344904,
+   "p95_latency_s": 43.70926163467928,
+   "throughput_rps": 7.00625
+  },
+  "static": {
+   "attainment": 0.1371006626567101,
+   "mean_latency_s": 33.52032040419354,
+   "p95_latency_s": 91.87527789124658,
+   "throughput_rps": 7.00625
+  }
+ },
+ "cell16": {
+  "requests": 4900,
+  "passes": 1,
+  "dispersion_10s": 1.104,
+  "cell": 16,
+  "scored": 3890,
+  "batches": {
+   "attainment": 0.0,
+   "mean_latency_s": 30.321656301457008,
+   "p95_latency_s": 45.36223796421512,
+   "throughput_rps": 8.104166666666666,
+   "attainment_sd_between_runs": 0.0
+  },
+  "steps": {
+   "attainment": 0.0,
+   "mean_latency_s": 27.717760074628842,
+   "p95_latency_s": 44.76052847662885,
+   "throughput_rps": 8.104166666666666
+  },
+  "static": {
+   "attainment": 0.006017304797217847,
+   "mean_latency_s": 36.05428216149292,
+   "p95_latency_s": 76.24921699303266,
+   "throughput_rps": 8.104166666666666
+  }
+ },
+ "cell05": {
+  "requests": 2602,
+  "passes": 1,
+  "dispersion_10s": 1.911,
+  "cell": 5,
+  "scored": 2114,
+  "batches": {
+   "attainment": 0.6684011352885525,
+   "mean_latency_s": 4.276015468539092,
+   "p95_latency_s": 10.528131522385655,
+   "throughput_rps": 4.404166666666667,
+   "attainment_sd_between_runs": 0.0
+  },
+  "steps": {
+   "attainment": 0.7648388995549202,
+   "mean_latency_s": 4.1820523876376035,
+   "p95_latency_s": 12.230359912969579,
+   "throughput_rps": 4.404166666666667
+  },
+  "static": {
+   "attainment": 0.4744471171133554,
+   "mean_latency_s": 6.370934115578341,
+   "p95_latency_s": 13.147136422652027,
+   "throughput_rps": 4.404166666666667
+  }
+ },
+ "cell01": {
+  "requests": 3791,
+  "passes": 1,
+  "dispersion_10s": 5.568,
+  "cell": 1,
+  "scored": 3046,
+  "batches": {
+   "attainment": 0.4927774130006566,
+   "mean_latency_s": 6.924469528108514,
+   "p95_latency_s": 17.303368376596687,
+   "throughput_rps": 6.345833333333333,
+   "attainment_sd_between_runs": 0.0
+  },
+  "steps": {
+   "attainment": 0.5829112250415347,
+   "mean_latency_s": 6.527295559031418,
+   "p95_latency_s": 18.859438595147246,
+   "throughput_rps": 6.345833333333333
+  },
+  "static": {
+   "attainment": 0.1731568155118912,
+   "mean_latency_s": 24.21077682261014,
+   "p95_latency_s": 85.90485584387602,
+   "throughput_rps": 6.345833333333333
+  }
+ },
+ "cell17": {
+  "requests": 2421,
+  "passes": 1,
+  "dispersion_10s": 1.278,
+  "cell": 17,
+  "scored": 1906,
+  "batches": {
+   "attainment": 0.6820566631689402,
+   "mean_latency_s": 3.9860113587765587,
+   "p95_latency_s": 8.930050756831925,
+   "throughput_rps": 3.970833333333333,
+   "attainment_sd_between_runs": 0.0
+  },
+  "steps": {
+   "attainment": 0.7841507301208384,
+   "mean_latency_s": 3.939351391551733,
+   "p95_latency_s": 11.414661774824726,
+   "throughput_rps": 3.970833333333333
+  },
+  "static": {
+   "attainment": 0.5861628883632504,
+   "mean_latency_s": 5.365054006319477,
+   "p95_latency_s": 10.167517437041244,
+   "throughput_rps": 3.970833333333333
+  }
+ },
+ "cell07": {
+  "requests": 2731,
+  "passes": 1,
+  "dispersion_10s": 1.51,
+  "cell": 7,
+  "scored": 2244,
+  "batches": {
+   "attainment": 0.6573083778966132,
+   "mean_latency_s": 4.4047432301941445,
+   "p95_latency_s": 10.74276156369892,
+   "throughput_rps": 4.675,
+   "attainment_sd_between_runs": 0.0
+  },
+  "steps": {
+   "attainment": 0.7544552168923945,
+   "mean_latency_s": 4.296118985434901,
+   "p95_latency_s": 12.463907451947584,
+   "throughput_rps": 4.675
+  },
+  "static": {
+   "attainment": 0.4370893676012686,
+   "mean_latency_s": 6.483244474729627,
+   "p95_latency_s": 12.74857282169025,
+   "throughput_rps": 4.675
+  }
+ }
+}

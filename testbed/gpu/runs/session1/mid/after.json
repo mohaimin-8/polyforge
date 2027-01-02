@@ -1,0 +1,38 @@
+{
+ "x1_k1_after": {
+  "workers": [
+   1,
+   0
+  ],
+  "started_unix": 1798863927.8397145,
+  "skip_s": 15.0,
+  "seconds": 60.0
+ },
+ "x1_k64_after": {
+  "workers": [
+   64,
+   0
+  ],
+  "started_unix": 1798863988.7807558,
+  "skip_s": 15.0,
+  "seconds": 60.0
+ },
+ "x2_k1_after": {
+  "workers": [
+   1,
+   1
+  ],
+  "started_unix": 1798864054.3542259,
+  "skip_s": 15.0,
+  "seconds": 60.0
+ },
+ "x2_k64_after": {
+  "workers": [
+   64,
+   64
+  ],
+  "started_unix": 1798864115.35491,
+  "skip_s": 15.0,
+  "seconds": 60.0
+ }
+}
