@@ -1,0 +1,19 @@
+{
+  "protocol": "PROTOCOL_QUEUE.md",
+  "protocol_sha256": "ea1e10045e23d93505f15db49cbb8e7333e00f17004cf287708f84eb6b7fbde2",
+  "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+  "round": 35351149,
+  "round_due_utc": "2027-01-02T02:26:51Z",
+  "randomness": "1e73a93fc7210fcf5f7da66bfd86562b9b12a7db3dec39411a85aaf5baf21836",
+  "signature": "b994ff23cd2d57d9790fea14ec116ec03cf4106c8e55bce7044d726f412df9c2b71179994c5dd5a76bc7a48cd71c5d0b",
+  "relays": [
+    "https://api.drand.sh",
+    "https://api2.drand.sh"
+  ],
+  "master_seed": "f044fe206730d5d1357784825d958b03094ad25ee70b485d442b0e563de8768a",
+  "fetched_utc": "2027-01-02T02:27:06.005809Z",
+  "genesis_time": 1692803367,
+  "period": 3,
+  "t0": "2027-01-02T01:56:49Z",
+  "commit": "1920baf69705281774d8334a697f7cb0328fae0e"
+}
