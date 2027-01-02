@@ -67,28 +67,44 @@ def test_the_page_is_what_the_table_gives():
 
 
 def test_every_protocol_is_in_the_table_and_every_late_one_is_disclosed():
-    assert [r.path for r in ROWS] == anchors.protocols()
+    assert [r.path for r in ROWS if r.is_protocol] == anchors.protocols()
     assert anchors.problems(ROWS, anchors.LATE) == []
 
 
 def test_the_table_is_what_githubs_log_says():
     if anchors.git("rev-parse", "--is-shallow-repository") == "true":
         pytest.skip("the history is not here")
-    parents = anchors.history()
-    got = anchors.received(anchors.read_log(), parents, anchors.read_maps())
+    parents, maps, paths = anchors.history(), anchors.read_maps(), [r.path for r in ROWS]
+    got = anchors.received(anchors.read_log(), parents, maps)
+    here, everywhere = anchors.versions(paths), anchors.versions(paths, *anchors.EVERYWHERE)
     for r in ROWS:
-        if anchors.today(r.pushed, anchors.read_maps()) not in parents:
+        if anchors.today(r.pushed, maps) not in parents:
             continue  # it was pushed on a branch that this clone does not have
-        text, _ = anchors.registered_text(r.path)
-        found = anchors.anchor(r.path, text, got)
+        text, _ = anchors.registered(r.path, here[r.path])
+        found = anchors.anchor(text, everywhere[r.path], got)
         assert (r.text, r.github, r.pushed) == (text, found.time, found.after), r.path
+
+
+def test_the_live_tests_whose_predictions_came_late_are_named():
+    rows = [r for r in ROWS if not r.is_protocol]
+    assert [r.path for r in rows] == list(anchors.PREDICTIONS)
+    assert [anchors.PREDICTIONS[r.path][0] for r in rows if r.is_late] == ["WP11", "WP11b", "WP12", "WP17's pilot"]
+    assert all(r.committed < r.runs == anchors.first_live_run(anchors.PREDICTIONS[r.path][1]) for r in rows)
+
+
+def test_no_record_calls_a_late_protocol_pushed_before_its_run():
+    late = [r.name for r in ROWS if r.is_late and r.is_protocol]
+    wrong = [f"{p.name}: {line[:90]}" for p in anchors.ANALYSIS.glob("*.md") if not p.name.startswith("PREREG_")
+             for line in p.read_text(encoding="utf-8").splitlines()
+             if re.search(r"pushed\W+before", line, re.I) and any(re.search(rf"`?{n}(\.md)?`", line) for n in late)]
+    assert wrong == []
 
 
 NUMBER = {2: "two", 7: "seven", 9: "nine"}
 
 
 def test_the_documents_give_the_tables_numbers():
-    late = [r for r in ROWS if r.is_late]
+    late = [r for r in ROWS if r.is_late and r.is_protocol]
     after = [r for r in late if r.runs < r.committed]
     assert (len(after), len(late) - len(after)) == (2, 7)
     for name in ("README.md", "docs/INDEX.md", "docs/DEFENSE_QA.md"):

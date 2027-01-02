@@ -109,3 +109,17 @@ For these the order of text and run rests on times that the author controls, or 
 | `PREREG_LIVE_SOAK_V2` | 2026-08-16T17:43:35Z | 2026-08-16T17:43:40Z | not recorded |
 | `PREREG_WAVE4_REPLICATION` | 2026-09-26T15:40:59Z | 2026-09-26T15:41:02Z | not recorded |
 | `PROTOCOL_H8` | 2026-11-21T18:15:55Z | 2026-11-21T18:15:59Z | never run |
+
+## Predictions of the live tests without a protocol of their own
+
+These tests are exploratory. What was expected was committed before each of them. By GitHub's clock the files
+of WP11, WP11b, WP12 and WP17's pilot arrived only after the first run, with the push of
+2026-11-17, so their order rests on times that the author controls.
+
+| test | file | committed | on GitHub | first run | on GitHub before |
+|---|---|---|---|---|---|
+| WP11 | `testbed/validation/predictions.json` | 2026-11-14T15:01:02Z | 2026-11-17T13:41:28Z | 2026-11-14T15:04:13Z | **no** |
+| WP11b | `testbed/validation/predictions_v2.json` | 2026-11-15T02:14:16Z | 2026-11-17T13:41:28Z | 2026-11-15T02:14:27Z | **no** |
+| WP12 | `testbed/wp12/plans.json` | 2026-11-15T19:42:53Z | 2026-11-17T13:41:28Z | 2026-11-15T19:43:57Z | **no** |
+| WP17's pilot | `research/hvpa/predictions.json` | 2026-11-16T03:56:11Z | 2026-11-17T13:41:28Z | 2026-11-17T11:51:54Z | **no** |
+| WP11c | `testbed/validation/predictions_v3.json` | 2026-12-27T17:36:57Z | 2026-12-27T17:37:14Z | 2026-12-27T17:42:43Z | yes |

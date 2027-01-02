@@ -8,6 +8,9 @@ Bundles exactly what the FGCS reproducibility checklist wants:
 - SMOKE_BUGS.md and the burn log
 - a MANIFEST with sha256 of every file
 
+A file that git tracks goes in with the bytes of the last commit, whatever line
+ends the checkout has; one that was changed since then refuses the build.
+
 Publishing needs a human with a Zenodo account (the DOI is minted on
 publish); this script stops at a ready-to-upload bundle.
 
@@ -25,6 +28,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 import zipfile
 from datetime import date
@@ -96,6 +100,12 @@ REPO_INCLUDE = [
     "docs/commit-map*.txt",
     # Which campaigns ran after their protocol was committed, and the two that did not.
     "docs/REGISTRATION_LEDGER.md",
+    # The same order by GitHub's clock: the page, its table and the log that they were read from.
+    "docs/PUSH_ANCHORS.md",
+    "docs/push-anchors.csv",
+    "docs/push-log-*.csv.gz",
+    # What the measured cost of a refused request means for REFUSAL's records, and how that campaign ran.
+    "research/analysis/REFUSAL_NOTES.md",
     # RESULTS_SEPARATION_MT_V3.md reads its expensive rows from this artifact
     # (the 268,435,456-vector walk is ~2 h and cannot live in the gate). Ship it
     # or the deposit carries a record nobody can regenerate -- the same defect
@@ -171,7 +181,9 @@ DEPOSIT_METADATA = {
             "verdict can be audited against the hypothesis registered for its "
             "campaign. docs/REGISTRATION_LEDGER.md (included) names the two "
             "campaigns whose first run came before the commit of their "
-            "protocol, by 37 and 4 minutes. Restoring the DuckDB files into "
+            "protocol, by 37 and 4 minutes; docs/PUSH_ANCHORS.md (included) "
+            "gives GitHub's own time for every protocol and names nine that "
+            "reached GitHub only after their first run. Restoring the DuckDB files into "
             "eval/results/ of the PolyForge repository "
             "(https://github.com/mohaimin-8/polyforge) enables the archive "
             "tier of docs/REPRODUCE.md (included): scripts/reproduce.py then "
@@ -251,12 +263,46 @@ def deposit_metadata(creator_list: list[dict]) -> dict:
     return {"metadata": meta}
 
 
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+def head_blobs(repo: Path) -> dict[str, str]:
+    """Path -> git's object id of every file in the last commit."""
+    tree = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD"], cwd=repo, capture_output=True, check=True).stdout
+    entries = (line.split(b"\t", 1) for line in tree.split(b"\0") if line)
+    return {path.decode("utf-8"): meta.split()[2].decode("ascii") for meta, path in entries}
+
+
+def object_id(data: bytes) -> str:
+    """The name git gives a file with these bytes."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
+
+
+def committed_bytes(path: Path, blobs: dict[str, str]) -> bytes | None:
+    """A tracked file as the last commit holds it: a Windows checkout may have CRLF where git has LF, and the
+    record promises a comparison byte for byte. A file that git does not hold (the databases) as it is on disk.
+    None for a tracked file that was changed since the commit."""
+    data = path.read_bytes()
+    wanted = blobs.get(path.relative_to(REPO_DIR).as_posix())
+    if wanted is None or object_id(data) == wanted:
+        return data
+    data = data.replace(b"\r\n", b"\n")
+    return data if object_id(data) == wanted else None
+
+
+def write_bundle(bundle: Path, manifest_path: Path, entries: list[tuple[Path, str]], blobs: dict[str, str]) -> None:
+    """The zip, its last entry the manifest of the sums of all others; a changed file refuses before the zip exists."""
+    changed = [name for path, name in entries if committed_bytes(path, blobs) is None]
+    if changed:
+        print("refusing to build: changed since the last commit, so not what the repository shows:")
+        for name in changed:
+            print("  " + name)
+        raise SystemExit(1)
+    manifest = {}
+    with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as z:
+        for path, name in entries:
+            data = committed_bytes(path, blobs)
+            z.writestr(zipfile.ZipInfo.from_file(path, name), data, zipfile.ZIP_DEFLATED)
+            manifest[name] = hashlib.sha256(data).hexdigest()
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        z.write(manifest_path, arcname="MANIFEST.sha256.json")
 
 
 def collect(root: Path, includes: list[str]) -> tuple[list[Path], list[str]]:
@@ -333,15 +379,9 @@ def main() -> None:
             print("  " + m)
         raise SystemExit(1)
 
-    manifest = {arc: sha256(p) for p, arc in entries}
     manifest_path = out_dir / "MANIFEST.sha256.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-
     bundle = out_dir / f"polyforge-eval-artifact-{date.today()}.zip"
-    with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as z:
-        for p, arc in entries:
-            z.write(p, arcname=arc)
-        z.write(manifest_path, arcname="MANIFEST.sha256.json")
+    write_bundle(bundle, manifest_path, entries, head_blobs(REPO_DIR))
 
     (out_dir / "deposit.json").write_text(
         json.dumps(deposit_metadata(creator_list), indent=2), encoding="utf-8"

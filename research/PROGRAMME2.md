@@ -3,6 +3,10 @@
 Programme 1 ends at tag `programme-1-final`. Programme 2 follows the plan
 `PolyForge_Q1_Research_Plan_v2_detailed_2026-11-12.md` (outside the repository). Everything below is
 **exploratory** until a registration says otherwise; proofs are drafts until a second person reads them.
+Every registered claim with what came out of it, the failed ones too, is on one page: `EVIDENCE.md`
+(`python research/evidence.py` reads it from the score files). "Committed before the runs" below means the
+author's clock; GitHub received the predictions of WP11, WP11b, WP12 and WP17's pilot only after their first
+runs (`docs/PUSH_ANCHORS.md`).
 
 | work package | directory | run | result |
 |---|---|---|---|
@@ -41,7 +45,8 @@ Reproduce every report built from committed data and check it against the commit
 
 The deposit (WP16: one DOI with code, protocols, run data and the audit scripts):
 `python scripts/bundle_programme2.py --audit research/out/PolyForge_Audit_2026-11-11_scripts` (`--confirmatory <dir>` adds
-WP14's workflow artifact) writes the zip of one commit's tracked tree and the audit scripts, its `MANIFEST.sha256`
+WP14's workflow artifact a second time, `--drafts` says that the texts in the tree are older than the results) writes
+the zip of a short guide, one commit's tracked tree and the audit scripts, its `MANIFEST.sha256`
 and `deposit.json` to `research/out/zenodo/` (or `--out <dir>`); a folder holds one deposit, so the bundler refuses one that
 holds another commit's zip, and never replaces a built one. Publishing it on Zenodo is the author's step.
 
@@ -57,7 +62,7 @@ pushing a branch `offload/<campaign>`), while the laptop keeps the live campaign
 with the CI run named.
 
 Tests: `python -m pytest research/theory research/control2 research/plant2 research/population
-research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity research/gpu research/paper-p2 tools/index-probe research/registration research/test_run_queue.py research/test_offload.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q`
+research/speccurve research/comparators research/controls research/cachereplay research/hvpa research/benchmark research/sensitivity research/gpu research/paper-p2 tools/index-probe research/registration research/test_run_queue.py research/test_offload.py research/test_evidence.py scripts/test_reproduce_programme2.py scripts/test_bundle_programme2.py scripts/test_codecheck_manifest.py -q`
 (CI runs the same line), and `python -m pytest testbed -q` in a process of its own (CI runs it too
 since 2026-11-20).
 
@@ -161,10 +166,9 @@ What is left is the author's, in this order (each step names the file that prepa
    `research/out/` is not tracked, and every deposit holds the audit's scripts under `audit_scripts/`;
    the bundler refuses a folder holding another deposit), check it against its manifest and the commit's tree,
    then publish that zip on Zenodo (its `deposit.json` holds the metadata, licence MIT as the author chose).
-   Only the folder named after the latest pushed commit is to be published. All older ones are superseded, above all
-   `research/out/zenodo/` (built from e172c25, whose reproduction predates its fix of 2026-11-20, which read a run
-   outside a git checkout as identical) and `research/out/zenodo-23b718e/` (built from C, cc-by-4.0). After WP14, a
-   new version with `--confirmatory`, into a folder of its own again.
+   Only the folder named after the latest pushed commit is to be published; every older one is superseded. WP14's
+   sealed artifact is in the tree (`research/registration/confirmatory/`), so `--confirmatory` is not needed. Until
+   the texts hold the last results, build with `--drafts`; the final texts then go in as a new version.
 3. WP20: fill `codecheck.yml`'s `paper` fields and request a CODECHECK; declare the tolerances in
    `testbed/REPLICATION.md` and send it to a site B. Part A's proposal is our own 95% interval, which a
    site whose true values equal ours misses about one time in six per metric;

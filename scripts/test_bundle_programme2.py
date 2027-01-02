@@ -53,7 +53,9 @@ def test_the_deposit_holds_the_commit_the_audit_scripts_and_a_manifest_of_both(t
     zpath, sha, meta = build(repo, audit, creators, tmp_path / "out")
     with zipfile.ZipFile(zpath) as zf:
         names = zf.namelist()
-        assert names == ["repository/a.txt", "repository/sub/b.bin", "audit_scripts/check.py", "MANIFEST.sha256"]
+        assert names == ["README.md", "repository/a.txt", "repository/sub/b.bin", "audit_scripts/check.py",
+                         "MANIFEST.sha256"]
+        assert sha in zf.read("README.md").decode("utf-8")
         assert zf.read("repository/a.txt") == b"alpha\n"
         assert zf.read("repository/sub/b.bin") == bytes(range(256))
         manifest = zf.read("MANIFEST.sha256").decode("utf-8")
@@ -68,6 +70,30 @@ def test_the_deposit_holds_the_commit_the_audit_scripts_and_a_manifest_of_both(t
     assert [c["name"] for c in meta["creators"]] == ["Doe, Jane"]
     assert [c["type"] for c in meta["contributors"]] == ["Supervisor"]
     assert not list((tmp_path / "out").glob("*.partial"))
+
+
+def test_the_record_and_the_guide_begin_with_what_the_study_asks(tmp_path, inputs):
+    zpath, _, meta = build(*inputs, tmp_path / "out")
+    assert meta["description"].startswith(bundle.STUDY + "\n\n")
+    with zipfile.ZipFile(zpath) as zf:
+        guide = zf.read("README.md").decode("utf-8").splitlines()
+    assert guide[0].startswith("# PolyForge") and " ".join(guide[2:guide.index("", 2)]) == bundle.STUDY
+    assert "LLM serving" in meta["title"]
+
+
+def test_the_guide_names_only_files_that_the_repository_has():
+    text = bundle.guide("0" * 40, drafts=True)
+    named = re.findall(r"`repository/([\w./-]+)`", text)
+    assert {"research/EVIDENCE.md", "research/PROGRAMME2.md", "docs/PUSH_ANCHORS.md"} <= set(named)
+    assert [n for n in named if not (bundle.REPO / n).exists()] == []
+
+
+def test_the_texts_are_called_drafts_only_when_the_builder_says_so(tmp_path, inputs):
+    for folder, extra, said in (("plain", (), False), ("drafts", ("--drafts",), True)):
+        zpath, _, meta = build(*inputs, tmp_path / folder, *extra)
+        with zipfile.ZipFile(zpath) as zf:
+            assert ("drafts" in zf.read("README.md").decode("utf-8")) is said
+        assert ("drafts" in meta["description"]) is said
 
 
 def test_the_record_carries_the_repositorys_own_licence(tmp_path, inputs):

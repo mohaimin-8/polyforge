@@ -4,6 +4,7 @@ ready for a Zenodo upload. Publishing mints the DOI and needs the author's
 Zenodo account; this script stops at the files.
 
 The zip holds
+  README.md        a short guide: what is where, and how to rebuild every report;
   repository/      the tracked tree of one commit as `git archive` gives it,
                    the committed bytes (.gitattributes pins LF): code,
                    protocols, predictions committed before their runs, every
@@ -21,7 +22,7 @@ The same inputs give the same zip byte for byte: entries in a fixed order,
 all dated at the commit. The working tree never enters the deposit.
 
     python scripts/bundle_programme2.py --audit research/out/PolyForge_Audit_2026-11-11_scripts \
-        [--commit HEAD] [--confirmatory DIR] [--out research/out/zenodo]
+        [--commit HEAD] [--confirmatory DIR] [--drafts] [--out research/out/zenodo]
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import textwrap
 import zipfile
 from collections.abc import Iterator
 from datetime import date, datetime, timezone
@@ -51,7 +53,18 @@ SEAL_LINE = re.compile(r"([0-9a-f]{64})  (\S.*)")
 # record say the same (the author's choice, 2026-11-21; it was cc-by-4.0 until then). Third-party
 # data keep their own terms, listed in research/DATA_LICENCES.md.
 LICENCE = "mit"
-KEYWORDS = ["kubernetes", "autoscaling", "LLM serving", "joint control", "interaction index",
+TITLE = ("PolyForge programme 2: joint and separate autoscaling for multi-tenant LLM serving (code, protocols, "
+         "run data, reports)")
+# What a reader who knows nothing of the project needs first; opens the record's description and the zip's guide.
+STUDY = ("PolyForge asks when a platform that serves language models and ordinary requests for many tenants gains "
+         "from deciding its replicas, its cache and its model tier together, and when a separate autoscaler for each "
+         "does as well. Programme 2 answers with a theory of what separate decisions can lose, with simulations, with "
+         "live runs on Kubernetes and with a test on two T4 graphics cards. The protocol of every registered claim "
+         "was public before its runs.")
+DRAFTS = ("The manuscripts, the thesis and its slides in the tree are drafts from before the last results; where they "
+          "differ from the records, the records are right.")
+GUIDE_WIDTH = 110                            # characters in a line of the zip's README.md
+KEYWORDS = ["kubernetes", "autoscaling", "LLM serving", "multi-tenancy", "joint control", "interaction index",
             "vertical pod autoscaling", "pre-registration", "reproducibility"]
 
 
@@ -164,7 +177,33 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def build(repo: Path, rev: str, audit: Path, confirmatory: Path | None, out: Path) -> dict:
+def guide(sha: str, drafts: bool, sealed: bool = False) -> str:
+    """README.md of the zip: what a reader opens first."""
+    lines = [
+        "# PolyForge, programme 2: what is in this deposit", "",
+        *textwrap.wrap(STUDY, GUIDE_WIDTH), "",
+        f"- `repository/`: every tracked file of {REPOSITORY} at commit `{sha}`.",
+        "- `audit_scripts/`: the scripts of the audit of November 2026, which the repository does not track.",
+        *(["- `confirmatory/`: the confirmatory campaign's sealed workflow artifact."] if sealed else []),
+        "- `MANIFEST.sha256`: the SHA-256 of every other file here. To check them: `sha256sum -c MANIFEST.sha256`.", "",
+        "Start with `repository/research/EVIDENCE.md`: every registered claim with its numbers, its verdict and the",
+        "file that holds it, the failed ones too, and what the records do not show.",
+        "`repository/research/PROGRAMME2.md` leads from each piece of work to its files, and",
+        "`repository/docs/PUSH_ANCHORS.md` says when GitHub received each protocol.", "",
+        *([*textwrap.wrap(DRAFTS, GUIDE_WIDTH), ""] if drafts else []),
+        "## Rebuild every report and compare it", "",
+        "In `repository/`, with git and Python 3.13 (the comparison uses git, so the files are committed once):", "",
+        "```", "git init -q && git add -A",
+        "git -c user.name=deposit -c user.email=deposit@invalid commit -qm deposit",
+        "pip install -r research/requirements-campaigns.txt", "python scripts/reproduce_programme2.py", "```", "",
+        "On Windows, unpack the zip into a folder with a short path: some file names are long.", "",
+        "`repository/docs/REPRODUCE.md` says how long it takes and which reports differ in their last digits from one",
+        "processor to another. `repository/research/DATA_LICENCES.md` names the data of others and their terms.", "",
+    ]
+    return "\n".join(lines)
+
+
+def build(repo: Path, rev: str, audit: Path, confirmatory: Path | None, out: Path, drafts: bool = False) -> dict:
     """Write the zip and MANIFEST.sha256 into out; what went in."""
     sha, stamp = commit_of(repo, rev)
     folders = {"audit_scripts": folder_listing(audit, "audit_scripts")}
@@ -183,6 +222,8 @@ def build(repo: Path, rev: str, audit: Path, confirmatory: Path | None, out: Pat
     manifest, counts = [], {}
     try:
         with zipfile.ZipFile(partial, "w") as zf:
+            text = guide(sha, drafts, confirmatory is not None)
+            manifest.append(f"{add(zf, 'README.md', text.encode('utf-8'), stamp)}  README.md")
             for prefix, files in parts:
                 counts[prefix] = 0
                 for rel, data in files:
@@ -202,7 +243,7 @@ def build(repo: Path, rev: str, audit: Path, confirmatory: Path | None, out: Pat
     return {"commit": sha, "zip": zip_path, "counts": counts}
 
 
-def deposit(sha: str, people: list[dict], counts: dict, audit_name: str, today: str) -> dict:
+def deposit(sha: str, people: list[dict], counts: dict, audit_name: str, today: str, drafts: bool = False) -> dict:
     """Zenodo's deposit metadata; entries with a "type" are contributors, as in programme 1's."""
     parts = [f"repository/, the tracked tree of the PolyForge repository ({REPOSITORY}) at commit {sha} "
              f"({counts['repository']} files: code, protocols, predictions committed before the runs they "
@@ -211,18 +252,20 @@ def deposit(sha: str, people: list[dict], counts: dict, audit_name: str, today: 
     if "confirmatory" in counts:
         parts.append(f"confirmatory/, the confirmatory campaign's workflow artifact ({counts['confirmatory']} files)")
     meta = {
-        "title": "PolyForge programme 2: code, protocols, run data and audit scripts",
+        "title": TITLE,
         "upload_type": "dataset",
         "version": sha[:12],
-        "description": ("Programme 2 of PolyForge: " + "; ".join(parts) + ". MANIFEST.sha256 gives every file's "
-                        "sha256. In repository/ (a git archive: commit its files once, git init -q && git add -A && "
-                        "git -c user.name=deposit -c user.email=deposit@invalid commit -qm deposit, or clone "
-                        "that commit), with Python 3.13 and pip install -r research/requirements-campaigns.txt, "
-                        "python scripts/reproduce_programme2.py rebuilds every report from the committed data and "
-                        "compares it with the committed text; "
-                        "research/PROGRAMME2.md maps the work packages to their files; "
-                        "research/DATA_LICENCES.md names the third-party data included and those fetched by "
-                        "script."),
+        "description": "\n\n".join([
+            STUDY,
+            "This record holds " + "; ".join(parts) + ". README.md is a short guide; research/EVIDENCE.md in "
+            "repository/ lists every registered claim with its numbers and its verdict, the failed ones too. "
+            + (f"{DRAFTS} " if drafts else "") + "MANIFEST.sha256 gives every file's sha256.",
+            "To rebuild every report from the committed data and compare it with the committed text: in repository/ "
+            "(a git archive: commit its files once, git init -q && git add -A && git -c user.name=deposit -c "
+            "user.email=deposit@invalid commit -qm deposit, or clone that commit), with Python 3.13 and pip install "
+            "-r research/requirements-campaigns.txt, run python scripts/reproduce_programme2.py.",
+            "research/PROGRAMME2.md maps the work packages to their files; research/DATA_LICENCES.md names the "
+            "third-party data included and those fetched by script."]),
         "creators": [c for c in people if "type" not in c],
         "keywords": KEYWORDS,
         "license": LICENCE,
@@ -239,14 +282,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--audit", type=Path, required=True, help="the audit scripts folder (outside the repository)")
     ap.add_argument("--commit", default="HEAD", help="the commit whose tracked tree is deposited (default HEAD)")
     ap.add_argument("--confirmatory", type=Path, help="WP14's downloaded workflow artifact, when the campaign ran")
+    ap.add_argument("--drafts", action="store_true",
+                    help="say that the manuscripts and the thesis in the tree are older than the last results")
     ap.add_argument("--out", type=Path, default=REPO / "research" / "out" / "zenodo")
     ap.add_argument("--creators", type=Path, default=CREATORS)
     ap.add_argument("--repo", type=Path, default=REPO, help="the repository (default: this one)")
     args = ap.parse_args(argv)
     p1 = programme1()
     people = p1.creators(args.creators)     # a malformed file refuses before anything is built
-    result = build(args.repo, args.commit, args.audit, args.confirmatory, args.out)
-    meta = deposit(result["commit"], people, result["counts"], args.audit.resolve().name, str(date.today()))
+    result = build(args.repo, args.commit, args.audit, args.confirmatory, args.out, args.drafts)
+    meta = deposit(result["commit"], people, result["counts"], args.audit.resolve().name, str(date.today()),
+                   args.drafts)
     (args.out / "deposit.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     z = result["zip"]
     print(f"{z} ({z.stat().st_size / 1e6:.1f} MB, sha256 {file_sha256(z)}): "

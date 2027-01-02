@@ -30,6 +30,9 @@ LOG = DOCS / "push-log-2027-01-02.csv.gz"
 TABLE, PAGE = DOCS / "push-anchors.csv", DOCS / "PUSH_ANCHORS.md"
 MAPS = ("commit-map.txt", "commit-map-2026-11-01.txt", "commit-map-2026-11-17.txt")
 
+# All branches, and no side branch left out: git drops those on which none of several files changed in the end.
+EVERYWHERE = ("--all", "--full-history")
+
 # Programme 2: the file with the public random round that a campaign's seeds come from; no run is older than it.
 DRAWS = {
     "research/registration/PROTOCOL.md": "research/registration/confirmatory/draw/draw.json",
@@ -44,6 +47,15 @@ STARTED = {"research/registration/CHECK_REQUESTS.md": ("2027-01-01T15:36:55Z", "
 NOT_RUN = {"research/registration/PROTOCOL_H8.md"}
 SOAKS = {f"research/analysis/PREREG_LIVE_SOAK_V{v}.md": f"eval/results/live_soak_attempt{n}_evidence/observer.csv"
          for v, n in ((3, 5), (4, 6), (5, 7), (6, 8), (7, 9), (8, 10))}
+
+# The live tests without a protocol of their own: the file that fixed what was expected, and the records of the runs.
+PREDICTIONS = {
+    "testbed/validation/predictions.json": ("WP11", "testbed/validation/runs/**/run*.json"),
+    "testbed/validation/predictions_v2.json": ("WP11b", "testbed/validation/runs_v2/**/run*.json"),
+    "testbed/wp12/plans.json": ("WP12", "testbed/wp12/runs/**/run*.json"),
+    "research/hvpa/predictions.json": ("WP17's pilot", "testbed/hvpa/pilot_runs/**/*.json"),
+    "testbed/validation/predictions_v3.json": ("WP11c", "testbed/validation/runs_v3/**/run*.json"),
+}
 
 LATE = {
     "PREREG_EVICTION_PARITY": "committed 37 minutes after its first run; disclosed since 2026-09-26",
@@ -81,6 +93,10 @@ class Row:
     @property
     def name(self) -> str:
         return Path(self.path).stem
+
+    @property
+    def is_protocol(self) -> bool:
+        return self.path not in PREDICTIONS
 
     @property
     def is_late(self) -> bool:
@@ -130,28 +146,41 @@ def utc(stamp: datetime) -> str:
     return stamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def registered_text(path: str) -> tuple[str, str]:
+def versions(paths: Iterable[str], *refs: str) -> dict[str, list[tuple[str, str, str]]]:
+    """Every version of the files in the history, newest first: the commit, its time, git's number of the text."""
+    found: dict[str, list[tuple[str, str, str]]] = {path: [] for path in paths}
+    commit = when = ""
+    for line in git("log", *refs, "--no-renames", "--raw", "--abbrev=40", "--format=%H %cI", "--", *found).splitlines():
+        if line.startswith(":"):
+            entry, path = line.split("\t")
+            if not entry.endswith("D"):
+                found[path].append((commit, when, entry.split()[3]))
+        elif line:
+            commit, when = line.split()
+    return found
+
+
+def registered(path: str, versions_: list[tuple[str, str, str]]) -> tuple[str, str]:
     """The text that counts, and when it was committed: programme 1's first version (amendments follow in the open),
     and programme 2's as it is today, which is the one that carries the time stamps."""
-    commits = git("log", "--format=%H %cI", "--no-renames", "--", path).splitlines()
-    commit, when = (commits[-1] if "/analysis/" in path else commits[0]).split()
-    return git("rev-parse", f"{commit}:{path}"), utc(datetime.fromisoformat(when))
+    _, when, text = versions_[-1 if "/analysis/" in path else 0]
+    return text, utc(datetime.fromisoformat(when))
 
 
-def anchor(path: str, text: str, first: dict[str, Push]) -> Push:
+def anchor(text: str, versions_: list[tuple[str, str, str]], first: dict[str, Push]) -> Push:
     """The first push that brought exactly this text, on whatever branch."""
-    found, commit = [], ""
-    for line in git("log", "--all", "--no-renames", "--raw", "--abbrev=40", "--format=%H", "--", path).splitlines():
-        if re.fullmatch(r"[0-9a-f]{40}", line):
-            commit = line
-        elif line.startswith(":") and line.split()[3] == text and commit in first:
-            found.append(first[commit])
-    return min(found, key=lambda p: p.time)
+    return min((first[c] for c, _, t in versions_ if t == text and c in first), key=lambda p: p.time)
 
 
 def protocols() -> list[str]:
     programme1 = sorted(p.relative_to(REPO).as_posix() for p in ANALYSIS.glob("PREREG_*.md"))
     return programme1 + sorted([*DRAWS, *STARTED, *NOT_RUN])
+
+
+def first_live_run(pattern: str) -> str:
+    """The earliest start that a test's own run records name."""
+    times = (re.search(r'"start_unix": ([\d.]+)', p.read_text(encoding="utf-8")) for p in REPO.glob(pattern))
+    return utc(datetime.fromtimestamp(min(float(t[1]) for t in times if t), timezone.utc))
 
 
 def first_runs() -> dict[str, tuple[str, str]]:
@@ -177,6 +206,8 @@ def begun(path: str, runs: dict[str, tuple[str, str]]) -> tuple[str, str]:
     if path in DRAWS:
         draw = json.loads((REPO / DRAWS[path]).read_text(encoding="utf-8"))
         return draw["round_due_utc"], "the random round of its seeds"
+    if path in PREDICTIONS:
+        return first_live_run(PREDICTIONS[path][1]), f"first run of {PREDICTIONS[path][0]}"
     if path in SOAKS:
         times = re.findall(r"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ", (REPO / SOAKS[path]).read_text(encoding="utf-8"))
         return min(times), "first line of its observer"
@@ -184,10 +215,12 @@ def begun(path: str, runs: dict[str, tuple[str, str]]) -> tuple[str, str]:
 
 
 def build() -> list[Row]:
+    paths = [*protocols(), *PREDICTIONS]
     first, runs, rows = received(read_log(), history(), read_maps()), first_runs(), []
-    for path in protocols():
-        text, committed = registered_text(path)
-        push = anchor(path, text, first)
+    here, everywhere = versions(paths), versions(paths, *EVERYWHERE)
+    for path in paths:
+        text, committed = registered(path, here[path])
+        push = anchor(text, everywhere[path], first)
         rows.append(Row(path, text, committed, push.time, push.branch, push.after, *begun(path, runs)))
     return rows
 
@@ -205,7 +238,7 @@ def read_table() -> list[Row]:
 
 
 def problems(rows: list[Row], disclosed: dict[str, str]) -> list[str]:
-    late = {r.name for r in rows if r.is_late}
+    late = {r.name for r in rows if r.is_late and r.is_protocol}
     return ([f"{n} reached GitHub after its first run and is not disclosed" for n in sorted(late - set(disclosed))]
             + [f"{n} is disclosed as late, and is not" for n in sorted(set(disclosed) - late)])
 
@@ -246,7 +279,22 @@ def head(rows: list[Row], good: int, late: int) -> list[str]:
     ]
 
 
-def page(rows: list[Row]) -> str:
+def live(rows: list[Row]) -> list[str]:
+    """The predictions of the live tests that had no protocol of their own."""
+    late = [PREDICTIONS[r.path][0] for r in rows if r.is_late]
+    return [
+        "## Predictions of the live tests without a protocol of their own", "",
+        "These tests are exploratory. What was expected was committed before each of them. By GitHub's clock the files",
+        f"of {', '.join(late[:-1])} and {late[-1]} arrived only after the first run, with the push of",
+        "2026-11-17, so their order rests on times that the author controls.", "",
+        "| test | file | committed | on GitHub | first run | on GitHub before |", "|---|---|---|---|---|---|",
+        *(f"| {PREDICTIONS[r.path][0]} | `{r.path}` | {r.committed} | {r.github} | {r.runs} | "
+          f"{'**no**' if r.is_late else 'yes'} |" for r in rows), "",
+    ]
+
+
+def page(everything: list[Row]) -> str:
+    rows, predictions = ([r for r in everything if r.is_protocol is kind] for kind in (True, False))
     late = sorted((r for r in rows if r.is_late), key=lambda r: r.committed)
     good = sorted((r for r in rows if r.runs and not r.is_late), key=lambda r: r.github)
     open_ = sorted((r for r in rows if not r.runs), key=lambda r: r.github)
@@ -263,6 +311,7 @@ def page(rows: list[Row]) -> str:
         "## Begin of the runs not recorded", "",
         "| protocol | committed | on GitHub | |", "|---|---|---|---|",
         *(f"| `{r.name}` | {r.committed} | {r.github} | {r.source} |" for r in open_), "",
+        *live(predictions),
     ]
     return "\n".join(lines)
 
@@ -271,10 +320,10 @@ def main(argv: list[str]) -> int:
     if "--build" in argv:
         write_table(build())
     rows = read_table()
+    late = sum(r.is_late for r in rows if r.is_protocol)
     PAGE.write_text(page(rows), encoding="utf-8", newline="\n")
     found = problems(rows, LATE)
-    late = sum(r.is_late for r in rows)
-    print(f"{len(rows)} protocols, {late} reached GitHub after their first run", *found, sep="\n")
+    print(f"{len(rows) - len(PREDICTIONS)} protocols, {late} reached GitHub after their first run", *found, sep="\n")
     return 1 if found else 0
 
 
