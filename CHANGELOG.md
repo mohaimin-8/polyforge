@@ -5,17 +5,15 @@ charts and the service code. The evidence base has its own history:
 `research/analysis/RECORDS_INDEX.md` lists every record and
 `research/analysis/RESULTS_MASTER.md` what each campaign changed.
 
-Install **v1.0.2**. Version numbers are the release tags; each chart also has
+Install **v1.0.3**. Version numbers are the release tags; each chart also has
 its own version, given in brackets.
 
-## Unreleased
-
-In the repository, not yet in the published images.
+## 1.0.3 (2027-01-02)
 
 - Go toolchain 1.26.12, `golang.org/x/net` 0.64.0 and OpenTelemetry 1.48.0, for
   advisories GO-2026-6859, 6974, 7037, 7039, 7049, 7051 and 7052 and three on the
   OTLP trace exporter (GHSA-49pp-h3pg-v763, GHSA-fjhj-hvgg-j937,
-  GHSA-g3pw-h497-xqr9), all published after v1.0.2. The v1.0.2 images still carry
+  GHSA-g3pw-h497-xqr9), all published after v1.0.2. The v1.0.2 images carry
   them (`docs/SECURITY.md`).
 - The operator chart installs the corrected planner by default: moves anchored at
   the running configuration, sweeps repeated until no tenant changes, and demand
@@ -26,6 +24,8 @@ In the repository, not yet in the published images.
   provider that names another issuer; it reads at most 1 MiB of an answer. No
   service uses this client yet (ADR 0010).
 - Dependency updates: gRPC, `golang.org/x/crypto`, `klauspost/compress`.
+- Both charts install the v1.0.3 images (`polyforge` 0.2.3,
+  `polyforge-operator` 0.3.3).
 
 ## 1.0.2 (2026-10-22)
 
