@@ -128,6 +128,14 @@ def test_every_commit_map_the_guide_names_is_in_the_deposit():
         assert f"docs/{name}" in names, f"COMMIT_MAP.md sends the reader to {name}"
 
 
+def test_the_deposit_says_when_github_received_each_protocol():
+    """The page, its table and the saved log: whoever has only the deposit can check the order of text and run."""
+    files, missing = az.collect(az.REPO_DIR, az.REPO_INCLUDE)
+    names = {p.name for p in files}
+    assert not missing and {"PUSH_ANCHORS.md", "push-anchors.csv", "push-log-2027-01-02.csv.gz"} <= names
+    assert "docs/PUSH_ANCHORS.md (included)" in az.DEPOSIT_METADATA["metadata"]["description"]
+
+
 def test_every_document_the_description_names_is_in_the_deposit():
     """The deposit's page points to eval/README.md for the database schema; a
     reader who has only the deposit must find it there."""

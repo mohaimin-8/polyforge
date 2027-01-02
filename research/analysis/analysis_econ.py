@@ -58,6 +58,8 @@ CAMPAIGNS = {
         "title": "Tier-price ratio rerun at the CORRECTED GPU corner "
                  "(1:1.475:1.518) — as measured",
         "prereg": "PREREG_TIER_RATIO_V2.md",
+        "order": "committed 3 minutes before the run; by GitHub's own log pushed only after it, "
+                 "`docs/PUSH_ANCHORS.md`, corrected 2027-01-02",
         "primary_metric": "total_cost_usd",
         "primary_name": "TR2-H1 cost win vs every baseline",
         "secondary_metric": "J",
@@ -196,7 +198,7 @@ def main() -> None:
     w = lines.append
     w(f"# {spec['title']}")
     w("")
-    w(f"Campaign of `{spec['prereg']}` (pushed before the run); "
+    w(f"Campaign of `{spec['prereg']}` ({spec.get('order', 'pushed before the run')}); "
       f"database `{spec['db']}`, {len(df)} valid runs. Tests and pairing are the")
     w("frozen ones: 300 per-cell pairs per baseline, one-sample t on paired")
     w(f"differences, alpha {ALPHA}. The v1 headline matrix (published economy) is")

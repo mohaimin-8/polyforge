@@ -726,7 +726,11 @@ against by-construction winners; framing documented in `RESULTS.md`), **cache hi
    were first committed after their campaigns' first runs. `scripts/check_prereg_timing.py`
    now judges every campaign against its protocol's first commit in CI (47 of 49
    campaigns judged at 2026-10-14; the other two have no run data; runs under two
-   minutes after the commit are flagged "tight"). The count below is the state at
+   minutes after the commit are flagged "tight"). **Corrected 2027-01-02:** the commit
+   is not the push. By GitHub's own log seven more protocols, committed before their
+   first run, arrived there only after it: V2 and TIER_RATIO_V2, and the five of October
+   and November 2026 that were published together on 2026-11-09 (`docs/PUSH_ANCHORS.md`
+   has GitHub's time for every protocol). The count below is the state at
    session 44; **52 protocols** exist as of 2026-10-14. `OSF_REGISTRATION.md` now
    records one OSF registration (2026-09-19, DOI 10.17605/OSF.IO/DYZKV) freezing the
    first 48 — made after every campaign had run, so it is a non-editable post-run

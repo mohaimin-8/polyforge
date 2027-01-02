@@ -92,6 +92,14 @@ def test_the_live_tests_whose_predictions_came_late_are_named():
     assert all(r.committed < r.runs == anchors.first_live_run(anchors.PREDICTIONS[r.path][1]) for r in rows)
 
 
+def test_no_record_calls_a_late_protocol_pushed_before_its_run():
+    late = [r.name for r in ROWS if r.is_late and r.is_protocol]
+    wrong = [f"{p.name}: {line[:90]}" for p in anchors.ANALYSIS.glob("*.md") if not p.name.startswith("PREREG_")
+             for line in p.read_text(encoding="utf-8").splitlines()
+             if re.search(r"pushed\W+before", line, re.I) and any(re.search(rf"`?{n}(\.md)?`", line) for n in late)]
+    assert wrong == []
+
+
 NUMBER = {2: "two", 7: "seven", 9: "nine"}
 
 
